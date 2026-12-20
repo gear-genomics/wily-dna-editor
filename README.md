@@ -17,7 +17,7 @@ Download Program and Source Code
 
 `git clone https://github.com/gear-genomics/wily-dna-editor.git`
 
-`cd wily-dna-editor/client/src/`
+`cd wily-dna-editor/site/`
 
 `python3 -m http.server`
 
@@ -26,7 +26,7 @@ Open http://0.0.0.0:8000/ in your browser.
 The Wily DNA Editor can do basic DNA/RNA operations
 ---------------------------------------------------
 
-<p align="center"><img src="client/src/static/img/main.jpg"></p>
+<p align="center"><img src="site/static/img/main.jpg"></p>
 
 Reverse-Complement DNA, remove non-IUPAC letters and change upper/lower case...
 
@@ -34,34 +34,34 @@ Reverse-Complement DNA, remove non-IUPAC letters and change upper/lower case...
 The Wily DNA Editor finds restriction sites
 -------------------------------------------
 
-<p align="center"><img src="client/src/static/img/digest.jpg"></p>
+<p align="center"><img src="site/static/img/digest.jpg"></p>
 
 Find restriction sites, select them and highlight the selected in sequence...
 
 The Wily DNA Editor draws graphic maps
 --------------------------------------
 
-<p align="center"><img src="client/src/static/img/map.jpg"></p>
+<p align="center"><img src="site/static/img/map.jpg"></p>
 
 Draw restriction maps with or without features for linear an circular sequences...
 
 The Wily DNA Editor visualize a digest as gel picture
 -----------------------------------------------------
-<p align="center"><img src="client/src/static/img/gel.jpg"></p>
+<p align="center"><img src="site/static/img/gel.jpg"></p>
 
 Simulate band indensity or draw all bands black...
 
 The Wily DNA Editor translates DNA sequences
 --------------------------------------------
 
-<p align="center"><img src="client/src/static/img/translate.jpg"></p>
+<p align="center"><img src="site/static/img/translate.jpg"></p>
 
 Translate DNA in one, three or six frames...
 
 The Wily DNA Editor handles genbank features
 --------------------------------------------
 
-<p align="center"><img src="client/src/static/img/features.jpg"></p>
+<p align="center"><img src="site/static/img/features.jpg"></p>
 
 Use features to annotate regions in the DNA...
 
