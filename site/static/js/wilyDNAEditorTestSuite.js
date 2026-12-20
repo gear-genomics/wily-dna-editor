@@ -312,6 +312,73 @@ function wdeTestAll() {
     wdeTestOutComp(wdeTestDataString_028(), wdeDigCreateSVG(), "No", testName, downloadDiff);
     wdeTGDigGelBandBlack(0,0);
 
+    testName = "Sites and cuts over the start of a ring";
+    wdeTestAddToOutput(testName + " - ");
+    wdeTestOutComp(wdeTestDataString_063(), wdeTestTurnedRings(), "No", testName, downloadDiff);
+
+    testName = "wdeHighlight() over the start and with both indices";
+    wdeTestAddToOutput(testName + " - ");
+    wdeTestOutComp(wdeTestDataString_064(), wdeTestMarkedSites(), "No", testName, downloadDiff);
+
+    testName = "wdeDigList() on linear";
+    wdeTestAddToOutput(testName + " - ");
+    wdeTestOutComp(wdeTestDataString_065(), wdeTestLinearDigest(), "No", testName, downloadDiff);
+
+    testName = "wdeTGCircularLinear() searches again";
+    wdeTestAddToOutput(testName + " - ");
+    wdeTestOutComp(wdeTestDataString_066(), wdeTestCircularButton(), "No", testName, downloadDiff);
+
+    testName = "Digest without a cut";
+    wdeTestAddToOutput(testName + " - ");
+    wdeTestOutComp(wdeTestDataString_067(), wdeTestNoCuts(), "No", testName, downloadDiff);
+
+    testName = "Labels at the start of the circular map";
+    wdeTestAddToOutput(testName + " - ");
+    wdeTestOutComp(wdeTestDataString_068(), wdeTestMapLabels(), "No", testName, downloadDiff);
+
+    testName = "wdeSelREOutsidesSel()";
+    wdeTestAddToOutput(testName + " - ");
+    wdeTestOutComp(wdeTestDataString_069(), wdeTestOutsides(), "No", testName, downloadDiff);
+
+    testName = "Own sequence on the map";
+    wdeTestAddToOutput(testName + " - ");
+    wdeTestOutComp(wdeTestDataString_070(), wdeTestOwnOnMap(), "No", testName, downloadDiff);
+
+    testName = "Sites after an edit";
+    wdeTestAddToOutput(testName + " - ");
+    wdeTestOutComp(wdeTestDataString_071(), wdeTestAfterEdits(), "No", testName, downloadDiff);
+
+    testName = "Methylation over the start of a ring";
+    wdeTestAddToOutput(testName + " - ");
+    wdeTestOutComp(wdeTestDataString_072(), wdeTestMethylation(), "No", testName, downloadDiff);
+
+    testName = "wdeTGDamDcm() searches again";
+    wdeTestAddToOutput(testName + " - ");
+    wdeTestOutComp(wdeTestDataString_073(), wdeTestDamDcmBox(), "No", testName, downloadDiff);
+
+    testName = "wdeHighlight() without a site";
+    wdeTestAddToOutput(testName + " - ");
+    wdeTestOutComp(wdeTestDataString_074(), wdeTestNoMarks(), "No", testName, downloadDiff);
+
+    testName = "Unknown bases n in the sequence";
+    wdeTestAddToOutput(testName + " - ");
+    wdeTestOutComp(wdeTestDataString_075(), wdeTestUnknownBases(), "No", testName, downloadDiff);
+
+    testName = "Special characters in the name of the own sequence";
+    wdeTestAddToOutput(testName + " - ");
+    wdeTestOutComp(wdeTestDataString_076(), wdeTestOwnName(), "No", testName, downloadDiff);
+
+    testName = "Ambiguous bases in the sequence";
+    wdeTestAddToOutput(testName + " - ");
+    wdeTestOutComp(wdeTestDataString_077(), wdeTestAmbiguousBases(), "No", testName, downloadDiff);
+
+    testName = "wdeStringToSettings() with = in a value";
+    wdeTestAddToOutput(testName + " - ");
+    wdeTestOutComp(wdeTestDataString_078(), wdeTestSettingsText(), "No", testName, downloadDiff);
+
+    wdeSelREdeselect();
+    wdeTGUserSel(0);
+
     wdeTestAddToOutput("\nTest Translate Functions:\n\n");
 
     testName = "wdeTransInAll()";
@@ -467,6 +534,18 @@ function wdeTestAll() {
     testName = "wdeUndo() and wdeRedo()";
     wdeTestAddToOutput(testName + " - ");
     wdeTestOutComp(wdeTestDataString_059(), wdeTestUndoAll() + wdeTestUndoRules(), "No", testName, downloadDiff);
+
+    testName = "Selection and view after the buttons";
+    wdeTestAddToOutput(testName + " - ");
+    wdeTestOutComp(wdeTestDataString_060(), wdeTestButtons(), "No", testName, downloadDiff);
+
+    testName = "wdeNewFeaturesFromSel() with several parts";
+    wdeTestAddToOutput(testName + " - ");
+    wdeTestOutComp(wdeTestDataString_061(), wdeTestNewFeatures(), "No", testName, downloadDiff);
+
+    testName = "Colors and list follow the features";
+    wdeTestAddToOutput(testName + " - ");
+    wdeTestOutComp(wdeTestDataString_062(), wdeTestFeatureColors(), "No", testName, downloadDiff);
 
     wdeTestAddToOutput("\nTest Special Cases:\n\n");
 
@@ -1319,6 +1398,131 @@ function wdeTestUndoRules() {
     return out;
 }
 
+window.wdeTestButtons = wdeTestButtons;
+function wdeTestButtons() {
+    var win = window.frames['WDE_RTF'];
+    var buttons = [["Lower case", wdeUpToLow],
+                   ["Reverse complement of a selection", wdeRCompSel],
+                   ["Reverse complement of all", wdeRComp]];
+    var out = "";
+    for (var i = 0; i < buttons.length; i++) {
+        // With colored features
+        out += wdeTestEdit(buttons[i][0], 14, 35, function() {
+            wdeShowFeatures();
+            wdeSetSelBases(14, 35);
+            buttons[i][1]();
+            return document.getElementById("wdeFeatButton").value;
+        });
+    }
+    out += wdeTestEdit("Reverse complement over the start of a feature", 5, 20, wdeRCompSel);
+    for (var i = 0; i < 2; i++) {
+        out += wdeTestEdit(buttons[i][0] + " without a selection", 20, 20, function() {
+            wdeForgetStates();
+            buttons[i][1]();
+            return "steps for undo " + wdeUndoList.length;
+        });
+    }
+    // Everything is selected, but the view stays at the start
+    for (var i = 0; i < buttons.length; i++) {
+        wdeTestLoadSmallGeneBank();
+        wdeSetSelBases(0, 3182, true);
+        win.scrollTo(0, 0);
+        buttons[i][1]();
+        out += buttons[i][0] + " of 3182 bases: " + wdeGetSelBases() + ", view at " + win.scrollY + "\n";
+    }
+    out += "x is no base: " + wdeCleanSeq("AxCXG") + "\n";
+    return out;
+}
+
+window.wdeTestNewFeature = wdeTestNewFeature;
+function wdeTestNewFeature(parts) {
+    // Chrome selects only one part, so this pretends that the parts are selected
+    var win = window.frames['WDE_RTF'];
+    var ranges = [];
+    wdeTestLoadEditSeq();
+    for (var i = 0; i < parts.length; i++) {
+        wdeSetSelBases(parts[i][0], parts[i][1]);
+        ranges.push(win.getSelection().getRangeAt(0).cloneRange());
+    }
+    var browserSelection = win.getSelection;
+    win.getSelection = function() {
+        return {rangeCount: ranges.length, getRangeAt: function(i) { return ranges[i]; }};
+    };
+    wdeNewFeaturesFromSel();
+    win.getSelection = browserSelection;
+    var opened = (document.getElementById('WDE_features').style.display != "none");
+    return "'" + document.getElementById('WDE_FEAT_LOC').value + "', features tab " + opened + "\n";
+}
+
+window.wdeTestNewFeatures = wdeTestNewFeatures;
+function wdeTestNewFeatures() {
+    var out = "One part: " + wdeTestNewFeature([[14, 35]]);
+    out += "Two parts: " + wdeTestNewFeature([[5, 15], [40, 50]]);
+    out += "One base and a cursor: " + wdeTestNewFeature([[14, 15], [20, 20]]);
+    out += "Only a cursor: " + wdeTestNewFeature([[20, 20]]);
+    out += "Nothing: " + wdeTestNewFeature([]);
+    return out;
+}
+
+window.wdeTestShowColors = wdeTestShowColors;
+function wdeTestShowColors() {
+    // The colored bases in the main field and the button
+    var parts = window.frames['WDE_RTF'].document.body.getElementsByTagName("a");
+    var out = "";
+    for (var i = 0; i < parts.length; i++) {
+        out += wdeCleanSeq(parts[i].textContent) + " ";
+    }
+    return out + document.getElementById("wdeFeatButton").value;
+}
+
+window.wdeTestFeatureColors = wdeTestFeatureColors;
+function wdeTestFeatureColors() {
+    var body = window.frames['WDE_RTF'].document.body;
+    var library = wdeFeatureLib;
+    wdeFeatureLib = [["gene","1..6","lib","U","D","D","D","","",1,"TTTACA"]];
+    wdeTestLoadEditSeq();
+    wdeShowFeatures();
+    wdeSetSelBases(14, 35);
+    wdeTestOpenTab('WDE_features');
+    wdeFeatFocUpdate(0);
+    wdeSetFFeatDel();
+    var out = "Delete feature: " + wdeTestShowColors() + "\n";
+    body.getElementsByTagName("a")[0].click();
+    out += "Click on the color: " + wdeFeatSelFeat[2] + "\n";
+    wdeSetFFeatNew("3..9");
+    wdeSetFFeatSave();
+    out += "New feature: " + wdeTestShowColors() + "\n";
+    wdeSelFeatures({checked: false}, 0);
+    out += "Check box off: " + wdeTestShowColors() + "\n";
+    wdeSelFeatSelMod(-1);
+    out += "Check boxes inverted: " + wdeTestShowColors() + "\n";
+    wdeAnnotateSequence();
+    out += "Feature from the library: " + wdeTestShowColors() + "\n";
+    wdeFeatureLib = library;
+    // The selection of the main tab is still known
+    wdeTransInSel();
+    out += "Translate selection: " + wdeVTransDNAStart + " " + wdeVTransDNA + "\n";
+    browseTabFunctionality('WDE_main_tab');
+    wdeSetSelBases(2, 4);
+    wdeUndo();
+    out += "Undo on the main tab: " + wdeTestShowColors() + ", selected " + wdeMainSel + "\n";
+    wdeSelFeatSelMod(0);
+    out += "No check box: " + wdeTestShowColors() + "\n";
+    // Everything is selected, but the view stays at the start
+    wdeTestLoadSmallGeneBank();
+    wdeShowFeatures();
+    wdeSetSelBases(0, 3182, true);
+    window.frames['WDE_RTF'].scrollTo(0, 0);
+    wdeSelFeatures({checked: false}, 0);
+    out += "Check box off with 3182 bases: " + wdeGetSelBases() + ", view at " + window.frames['WDE_RTF'].scrollY + "\n";
+    // FASTA files have no features
+    wdeFeatFocUpdate(1);
+    wdeReadFile(">x\nACGT\n", "x.fa");
+    var rows = window.frames['WDE_FEAT_L'].document.body.getElementsByTagName("tr").length - 1;
+    out += "FASTA file: " + rows + " features in the list, selected " + wdeFeatSelNum + ", kept selection " + wdeMainSel + "\n";
+    return out;
+}
+
 window.wdeTestCatchAlerts = wdeTestCatchAlerts;
 function wdeTestCatchAlerts(funct) {
     // Collects the messages, the browser would wait for a click
@@ -1440,6 +1644,524 @@ function wdeTestSpecialNames() {
     wdeLibFocUpdate(-1);
     out += "Library:\n" + wdeTestShowTable('WDE_LIB_L');
     return out;
+}
+
+window.wdeTestFindSites = wdeTestFindSites;
+function wdeTestFindSites(seq, names) {
+    // Searches in a new sequence and selects only the sites with these names.
+    // User_Seq is the own sequence of the user, AGC^MGCT
+    wdeTestLoadSeq("Sites", seq, []);
+    wdeFindRE();
+    wdeFindUserSeq();
+    for (var k = 0; k < wdeEnzy.length; k++) {
+        wdeEnzy[k][2] = 0;
+        if (names.indexOf(wdeEnzy[k][0]) > -1) {
+            wdeEnzy[k][2] = 1;
+        }
+    }
+    wdeTGUserSel(0);
+    if (names.indexOf("User_Seq") > -1) {
+        wdeTGUserSel(1);
+    }
+}
+
+window.wdeTestShowMarks = wdeTestShowMarks;
+function wdeTestShowMarks() {
+    // The sequence of the main field, only the marked bases are capital letters
+    var nodes = window.frames['WDE_RTF'].document.getElementById("wdeStartNode").childNodes;
+    var out = "";
+    for (var i = 0; i < nodes.length; i++) {
+        var bases = wdeCleanSeq(nodes[i].textContent);
+        if (nodes[i].nodeName == "A") {
+            out += bases.toUpperCase();
+        } else {
+            out += bases.toLowerCase();
+        }
+    }
+    return out;
+}
+
+window.wdeTestShowDigest = wdeTestShowDigest;
+function wdeTestShowDigest() {
+    // The messages of "Digest as List", then one line for every fragment
+    var out = wdeTestCatchAlerts(wdeDigList);
+    var rows = window.frames['WDE_DIGEST'].document.body.getElementsByTagName("tr");
+    for (var i = 1; i < rows.length; i++) {
+        var cells = rows[i].getElementsByTagName("td");
+        var texts = [];
+        for (var k = 0; k < cells.length; k++) {
+            texts.push(cells[k].textContent.trim());
+        }
+        out += "  " + texts.join(" ") + "\n";
+    }
+    return out;
+}
+
+window.wdeTestTurnRing = wdeTestTurnRing;
+function wdeTestTurnRing(name, ring) {
+    // Every base of the ring is the first one once, so the site and its cuts also lie over the start.
+    // Counted on the given ring the result is always the same, so there is only one
+    var results = [];
+    wdeTestFindSites(ring, [name]);
+    for (var i = 0; i < ring.length; i++) {
+        var result = wdeTestTurnedRing(ring, i);
+        if (results.indexOf(result) == -1) {
+            results.push(result);
+        }
+    }
+    return name + ": " + results.join(", but also ") + "\n";
+}
+
+window.wdeTestTurnedRing = wdeTestTurnedRing;
+function wdeTestTurnedRing(ring, start) {
+    // Cuts, fragments and marks of the ring with another start, counted on the given ring
+    var length = ring.length;
+    var seq = ring.substring(start) + ring.substring(0, start);
+    var cuts = [];
+    var sizes = [];
+    var messages = wdeTestCatchAlerts(function() {
+        wdeSetSeq(seq);
+        // The index is only for the display, wdeFindRE() would also draw the table and is slow
+        wdeTGViewZeroOne(0, 0);
+        wdeFindREOnSeq(seq.toLowerCase());
+        wdeFindUserSeq();
+        wdeTGViewZeroOne(1, 0);
+        wdeHighlight();
+        var digest = wdeDigCleanDigList(1);
+        for (var k = 0; k < digest.length; k++) {
+            var cut = digest[k][2];
+            if ((cut < 1) || (cut > length)) {
+                cuts.push("outside of the ring " + cut);
+            } else {
+                cuts.push((cut + start) % length);
+            }
+            sizes.push(digest[k][0]);
+        }
+    });
+    var marks = wdeTestShowMarks();
+    marks = marks.substring(length - start) + marks.substring(0, length - start);
+    return messages + "cut behind " + cuts.join(" and ") + ", fragments " + sizes.join(" and ") + ", marked " + marks;
+}
+
+window.wdeTestTurnedRings = wdeTestTurnedRings;
+function wdeTestTurnedRings() {
+    var out = "";
+    out += wdeTestTurnRing("EcoRI", "acacacacacGAATTCacacacacacacac");
+    // BsaI cuts 1 base behind GGTCTC and 5 bases in front of GAGACC
+    out += wdeTestTurnRing("BsaI", "acacacacacGGTCTCacacacacacacac");
+    out += wdeTestTurnRing("BsaI", "acacacacacGAGACCacacacacacacac");
+    // BsaXI cuts 9 bases in front and 10 behind, on the other strand 7 in front and 12 behind
+    out += wdeTestTurnRing("BsaXI", "acacacacacacACTTTTTCTCCacacacacacacacac");
+    out += wdeTestTurnRing("BsaXI", "acacacacacacGGAGTTTTTGTacacacacacacacac");
+    out += wdeTestTurnRing("User_Seq", "acacacacacAGCCGCTacacacacacaca");
+    out += wdeTestTurnRing("User_Seq", "acacacacacAGCGGCTacacacacacaca");
+    return out;
+}
+
+window.wdeTestMarkedSites = wdeTestMarkedSites;
+function wdeTestMarkedSites() {
+    // The index only changes the numbers, EcoRI lies over the start
+    var indices = [[1, 1], [1, 0], [0, 1], [0, 0]];
+    var out = "";
+    for (var i = 0; i < indices.length; i++) {
+        wdeTGViewZeroOne(indices[i][0], 1);
+        wdeTestFindSites("TTCacacacAGCCGCTacacacGAA", ["EcoRI", "User_Seq"]);
+        wdeTGViewZeroOne(indices[i][1], 1);
+        wdeHighlight();
+        out += "Found with index " + indices[i][0] + ", shown with " + indices[i][1] + ": " + wdeTestShowMarks() + "\n";
+    }
+    wdeTGViewZeroOne(1, 1);
+    window.frames['WDE_RTF'].document.body.getElementsByTagName("a")[0].click();
+    out += "Click on the first bases: " + document.getElementById('wdeInfoField').value + "\n";
+    return out;
+}
+
+window.wdeTestLinearDigest = wdeTestLinearDigest;
+function wdeTestLinearDigest() {
+    var out = "";
+    wdeTGCircularLinear(0);
+    wdeTestFindSites("acacacacacGAATTCacacacacacacac", ["EcoRI"]);
+    out += "One cut:\n" + wdeTestShowDigest();
+    wdeTGViewZeroOne(0, 1);
+    out += "One cut with index 0:\n" + wdeTestShowDigest();
+    wdeTGViewZeroOne(1, 1);
+    wdeTestFindSites("acacacacacGAATTCacacacacacacac", ["NotI"]);
+    out += "No cut:\n" + wdeTestShowDigest();
+    // The first BsaI site would cut in front of the sequence, the last one behind it
+    wdeTestFindSites("acacGAGACCacacacGGTCTCacacacacGGTCTC", ["BsaI"]);
+    out += "Two of three cuts beside the ends:\n" + wdeTestShowDigest();
+    wdeTestFindSites("AATTacacacacacacacCATG", ["MluCI", "NlaIII"]);
+    out += "Cuts directly at the ends:\n" + wdeTestShowDigest();
+    wdeTestFindSites("GAATTCacacacacGACGTC", ["EcoRI", "AatII"]);
+    out += "Cuts one base beside the ends:\n" + wdeTestShowDigest();
+    wdeTGCircularLinear(1);
+    return out;
+}
+
+window.wdeTestTableHits = wdeTestTableHits;
+function wdeTestTableHits(name) {
+    // The number of hits in the table on the restriction sites tab
+    var cells = document.getElementById("WDE_enzymes_spacer").getElementsByTagName("td");
+    var hits = "";
+    for (var i = 1; i < cells.length; i++) {
+        if (cells[i].textContent == name) {
+            hits = cells[i - 1].textContent.trim();
+        }
+    }
+    return hits;
+}
+
+window.wdeTestShowHits = wdeTestShowHits;
+function wdeTestShowHits() {
+    // The button and the numbers on the restriction sites tab
+    return document.getElementById("wdeCircularButton").value + ": EcoRI " + wdeTestTableHits("EcoRI") +
+           ", User_Seq " + document.getElementById("WDE_USER_COUNT").textContent + "\n";
+}
+
+window.wdeTestCircularButton = wdeTestCircularButton;
+function wdeTestCircularButton() {
+    // One site over the start and one inside
+    var rings = [["EcoRI", "TTCacacGAATTCacacAGCCGCTacacGAA"],
+                 ["User_Seq", "GCTacacAGCCGCTacacGAATTCacacAGCC"]];
+    var out = "";
+    for (var i = 0; i < rings.length; i++) {
+        wdeTestFindSites(rings[i][1], [rings[i][0]]);
+        wdeHighlight();
+        out += wdeTestShowHits() + wdeTestShowMarks() + "\n";
+        for (var k = 0; k < 2; k++) {
+            wdeTGCircularLinear(-1);
+            out += wdeTestShowHits() + wdeTestShowMarks() + "\n";
+            wdeHighlight();
+            out += wdeTestShowMarks() + "\n" + wdeTestShowDigest();
+        }
+    }
+    // Without a search before there is nothing to repeat
+    wdeSequenceModified();
+    wdeTGCircularLinear(-1);
+    out += "Nothing found before, " + wdeTestShowHits();
+    wdeFindUserSeq();
+    wdeTGCircularLinear(-1);
+    out += "Only User_Seq found before, " + wdeTestShowHits();
+    return out;
+}
+
+window.wdeTestDrawMap = wdeTestDrawMap;
+function wdeTestDrawMap(kind) {
+    // The messages and the texts of the map, kind is S or with U for the unique enzymes
+    var texts = "";
+    var messages = wdeTestCatchAlerts(function() {
+        wdeDigMapDis(kind);
+        texts = wdeTestShowMapTexts();
+    });
+    return messages + texts;
+}
+
+window.wdeTestNoCuts = wdeTestNoCuts;
+function wdeTestNoCuts() {
+    var frame = window.frames['WDE_DIGEST'].document.body;
+    wdeTestFindSites("acacacacacGAATTCacacacacacacac", ["NotI"]);
+    var out = "Map:\n" + wdeTestDrawMap('S');
+    var map = frame.innerHTML;
+    out += "List: " + wdeTestCatchAlerts(wdeDigList);
+    out += "Gel: " + wdeTestCatchAlerts(wdeDigAsGelPic);
+    out += "The map is still there: " + (frame.innerHTML == map) + " " + wdeDigUserChoice + "\n";
+    wdeSelREdeselect();
+    out += "Nothing selected: " + wdeTestCatchAlerts(wdeDigList);
+    return out;
+}
+
+window.wdeTestMapLabels = wdeTestMapLabels;
+function wdeTestMapLabels() {
+    // EcoRI cuts directly at the start, BamHI in front of it and KpnI behind it. Labels on the same
+    // side need a distance of 50
+    wdeTestFindSites("AATTCaGGTACC" + "act".repeat(60) + "GGATCCG", ["EcoRI", "BamHI", "KpnI"]);
+    var texts = new DOMParser().parseFromString(wdeMapSVG('S')[0], "image/svg+xml").getElementsByTagName("text");
+    var out = "";
+    for (var i = 0; i < texts.length; i++) {
+        out += texts[i].textContent + ": " + texts[i].getAttribute("x") + " " + texts[i].getAttribute("y") + "\n";
+    }
+    return out;
+}
+
+window.wdeTestOutside = wdeTestOutside;
+function wdeTestOutside(seq, start, end) {
+    // Selects the bases behind start up to end. Returns them, the chosen enzymes and their marks.
+    // NotI was chosen before and has to disappear. The sites are not known, like after an edit
+    wdeTestFindSites(seq, ["NotI"]);
+    wdeSequenceModified();
+    wdeSetSelBases(start, end);
+    var messages = wdeTestCatchAlerts(wdeSelREOutsidesSel);
+    var names = [];
+    for (var k = 0; k < wdeEnzy.length; k++) {
+        if (document.getElementById("WDE_" + k).checked) {
+            names.push(wdeEnzy[k][0]);
+        }
+    }
+    return seq.substring(start, end) + " - " + names.join(" ") + " - " + wdeTestShowMarks() + "\n" + messages;
+}
+
+window.wdeTestOutsides = wdeTestOutsides;
+function wdeTestOutsides() {
+    var out = "";
+    // First as ring, then linear
+    for (var i = 1; i >= 0; i--) {
+        wdeTGCircularLinear(i);
+        out += document.getElementById("wdeCircularButton").value + ":\n";
+        out += "Ends like a site: " + wdeTestOutside("acacGAATTCacacTTCacacacGAAacac", 14, 26);
+        out += "One complete site: " + wdeTestOutside("acacGAATTCacac", 4, 10);
+        out += "Without the first base: " + wdeTestOutside("acacGAATTCacac", 5, 12);
+        out += "Without the last base: " + wdeTestOutside("acacGAATTCacac", 2, 9);
+        out += "One site of two: " + wdeTestOutside("acacGAATTCacacGAATTCacac", 2, 12);
+        out += "Site over the start: " + wdeTestOutside("TTCacacacacacGAA", 3, 13);
+        out += "Everything: " + wdeTestOutside("TTCacacacacacGAA", 0, 16);
+        // The first site is ATCGATC, gatc is methylated and can not be cut
+        out += "Methylated: " + wdeTestOutside("acacATCGATCacacacATCGATaacac", 4, 10);
+    }
+    wdeTGCircularLinear(1);
+    // Marks from before go away, the restriction sites tab opens
+    wdeTestFindSites("acacGAATTCacac", ["EcoRI"]);
+    wdeHighlight();
+    wdeSetSelBases(0, 14);
+    out += "Marked before:\n" + wdeTestCatchAlerts(wdeSelREOutsidesSel) + wdeTestShowMarks();
+    out += ", restriction sites tab " + (document.getElementById("WDE_restriction_sites").style.display != "none") + "\n";
+    return out;
+}
+
+window.wdeTestOwnOnMap = wdeTestOwnOnMap;
+function wdeTestOwnOnMap() {
+    var out = "";
+    wdeSelREdeselect();
+    wdeTGUserSel(1);
+    // First as ring, then linear, nobody searched the enzymes
+    for (var i = 1; i >= 0; i--) {
+        wdeTGCircularLinear(i);
+        wdeTestLoadSeq("Own", "acacAGCCGCTacacGAATTCacacacac", []);
+        wdeFindUserSeq();
+        var map = wdeTestDrawMap('S');
+        out += wdeTestShowHits() + map;
+    }
+    wdeTGCircularLinear(1);
+    wdeTestFindSites("acacAGCCGCTacacGAATTCacacacac", ["User_Seq", "EcoRI"]);
+    out += "Together with EcoRI:\n" + wdeTestDrawMap('S');
+    wdeTestFindSites("acacacacacacGAATTCacacacac", ["User_Seq"]);
+    out += "Without a hit:\n" + wdeTestDrawMap('S');
+    out += "List: " + wdeTestCatchAlerts(wdeDigList);
+    return out;
+}
+
+window.wdeTestAfterEdit = wdeTestAfterEdit;
+function wdeTestAfterEdit(names, searchAgain, show) {
+    // Two new bases at the start move all sites, then the numbers before and after the view
+    wdeTestFindSites("acacAGCCGCTacacGAATTCacacacac", names);
+    wdeReplaceBases(0, 0, "aa");
+    searchAgain();
+    var out = wdeTestShowHits();
+    var view = "";
+    out += wdeTestCatchAlerts(function() { view = show(); });
+    return out + wdeTestShowHits() + view;
+}
+
+window.wdeTestAfterEdits = wdeTestAfterEdits;
+function wdeTestAfterEdits() {
+    // Every edit forgets the sites, the views have to search again what is selected
+    var both = ["EcoRI", "User_Seq"];
+    var nothing = function() { };
+    var map = function() { return wdeTestDrawMap('S'); };
+    var unique = function() { return wdeTestDrawMap('U'); };
+    var gel = function() { wdeDigAsGelPic(); return "Shown: " + wdeDigUserChoice + "\n"; };
+    var marks = function() { wdeHighlight(); return wdeTestShowMarks() + "\n"; };
+    var out = "";
+    out += "Map:\n" + wdeTestAfterEdit(both, nothing, map);
+    out += "Map without a selection:\n" + wdeTestAfterEdit([], nothing, map);
+    out += "Map + Unique:\n" + wdeTestAfterEdit([], nothing, unique);
+    out += "List:\n" + wdeTestAfterEdit(both, nothing, wdeTestShowDigest);
+    out += "List, only the enzymes are known:\n" + wdeTestAfterEdit(both, wdeFindRE, wdeTestShowDigest);
+    out += "List, only the own sequence is known:\n" + wdeTestAfterEdit(both, wdeFindUserSeq, wdeTestShowDigest);
+    out += "Gel:\n" + wdeTestAfterEdit(both, nothing, gel);
+    out += "Marks:\n" + wdeTestAfterEdit(both, nothing, marks);
+    return out;
+}
+
+window.wdeTestMethylatedRing = wdeTestMethylatedRing;
+function wdeTestMethylatedRing(name, seq) {
+    // The hits with and without methylation, every base is the first one once. In a ring the start
+    // does not matter, so there is only one number for both
+    var results = [];
+    for (var dam = 1; dam >= 0; dam--) {
+        var numbers = [];
+        wdeTGDamDcm(dam);
+        for (var i = 0; i < seq.length; i++) {
+            wdeFindREOnSeq((seq.substring(i) + seq.substring(0, i)).toLowerCase());
+            for (var k = 0; k < wdeEnzy.length; k++) {
+                if ((wdeEnzy[k][0] == name) && (numbers.indexOf(wdeEnzy[k][3]) == -1)) {
+                    numbers.push(wdeEnzy[k][3]);
+                }
+            }
+        }
+        results.push(numbers.join(" or "));
+    }
+    wdeTGDamDcm(1);
+    return name + " in " + seq + ": methylated " + results[0] + ", without methylation " + results[1] + "\n";
+}
+
+window.wdeTestMethylation = wdeTestMethylation;
+function wdeTestMethylation() {
+    var out = "";
+    // Dam methylates gatc, Dcm methylates ccagg and cctgg
+    out += wdeTestMethylatedRing("ClaI", "acacATCGATCacacac");
+    out += wdeTestMethylatedRing("ClaI", "acacATCGATacacac");
+    out += wdeTestMethylatedRing("PspGI", "acacCCAGGacacac");
+    out += wdeTestMethylatedRing("PspGI", "acacCCTGGacacac");
+    // No enzyme of the table is sensitive to both
+    for (var k = 0; k < wdeEnzy.length; k++) {
+        if (wdeEnzy[k][0] == "ClaI") {
+            wdeEnzy[k][5] = "D";
+            out += "Sensitive to both, " + wdeTestMethylatedRing("ClaI", "acacATCGATCacacac");
+            wdeEnzy[k][5] = "A";
+        }
+    }
+    // Only in a ring the last base G and the first bases ATC are methylated
+    wdeTestFindSites("ATCGATacacacG", []);
+    out += "ATCGATacacacG, circular: ClaI " + wdeTestTableHits("ClaI");
+    wdeTGCircularLinear(0);
+    out += ", linear: ClaI " + wdeTestTableHits("ClaI") + "\n";
+    wdeTGCircularLinear(1);
+    return out;
+}
+
+window.wdeTestDamDcmBox = wdeTestDamDcmBox;
+function wdeTestDamDcmBox() {
+    // The first site is ATCGATC and methylated
+    var out = "";
+    wdeTestFindSites("acacATCGATCacacacATCGATacacac", ["ClaI"]);
+    for (var i = 0; i < 3; i++) {
+        wdeHighlight();
+        out += "Box " + document.getElementById("WDE_DAM_DCM").checked + ", ClaI " + wdeTestTableHits("ClaI") + ", ";
+        out += wdeTestShowMarks() + "\n" + wdeTestShowDigest();
+        wdeTGDamDcm(-1);
+        out += "Marks after the click: " + wdeTestShowMarks() + "\n";
+    }
+    // Without a search before there is nothing to repeat
+    wdeSequenceModified();
+    wdeTGDamDcm(-1);
+    out += "Nothing found before: ClaI " + wdeTestTableHits("ClaI") + "\n";
+    wdeTGDamDcm(1);
+    return out;
+}
+
+window.wdeTestNoMarks = wdeTestNoMarks;
+function wdeTestNoMarks() {
+    var choices = [["NotI"], ["User_Seq"], [], ["NotI", "EcoRI"]];
+    var out = "";
+    for (var i = 0; i < choices.length; i++) {
+        wdeTestFindSites("acacGAATTCacacac", choices[i]);
+        out += "Selected " + choices[i].join(" and ") + "\n" + wdeTestCatchAlerts(wdeHighlight) + wdeTestShowMarks();
+        out += ", restriction sites tab " + (document.getElementById("WDE_restriction_sites").style.display != "none") + "\n";
+    }
+    return out;
+}
+
+window.wdeTestHitsIn = wdeTestHitsIn;
+function wdeTestHitsIn(seq, names) {
+    // The number of hits of the given enzymes, User_Seq is the own sequence AGC^MGCT
+    wdeTestFindSites(seq, []);
+    var hits = [];
+    for (var i = 0; i < names.length; i++) {
+        if (names[i] == "User_Seq") {
+            hits.push(names[i] + " " + wdeUser[3]);
+        }
+        for (var k = 0; k < wdeEnzy.length; k++) {
+            if (wdeEnzy[k][0] == names[i]) {
+                hits.push(names[i] + " " + wdeEnzy[k][3]);
+            }
+        }
+    }
+    return seq + ": " + hits.join(", ") + "\n";
+}
+
+window.wdeTestUnknownBases = wdeTestUnknownBases;
+function wdeTestUnknownBases() {
+    // n of a site fits every base, n of the sequence only fits an n of the site
+    wdeTestFindSites("acac" + "n".repeat(40) + "acac", []);
+    var count = 0;
+    for (var k = 0; k < wdeEnzy.length; k++) {
+        if (wdeEnzy[k][3] > 0) {
+            count++;
+        }
+    }
+    var out = "40 times n: " + count + " enzymes with sites\n";
+    out += wdeTestHitsIn("acacGTATACacac", ["AccI"]);
+    out += wdeTestHitsIn("acacGTNNACacac", ["AccI"]);
+    out += wdeTestHitsIn("acacacacacACNNNNNCTCCacacacacacac", ["BsaXI"]);
+    out += wdeTestHitsIn("acacacacacANNNNNNCTCCacacacacacac", ["BsaXI"]);
+    out += wdeTestHitsIn("acacAGCAGCTacac", ["User_Seq"]);
+    out += wdeTestHitsIn("acacAGCNGCTacac", ["User_Seq"]);
+    out += wdeTestHitsIn("acacGANTTCacac", ["EcoRI"]);
+    // A methylated base also blocks an n of the site
+    out += "Methylated, " + wdeTestHitsIn("acacGATGATCATCacac", ["BsaBI"]);
+    wdeTGDamDcm(0);
+    out += "Without methylation, " + wdeTestHitsIn("acacGATGATCATCacac", ["BsaBI"]);
+    wdeTGDamDcm(1);
+    return out;
+}
+
+window.wdeTestOwnName = wdeTestOwnName;
+function wdeTestOwnName() {
+    // Separators of the program and HTML in the name have to stay as they are
+    var field = document.getElementById('WDE_USER_NAME');
+    var name = field.value;
+    field.value = "my;site,1 <b> & x";
+    wdeTestFindSites("acacAGCCGCTacacGAATTCacacacac", ["User_Seq", "EcoRI"]);
+    var out = "List:\n" + wdeTestShowDigest();
+    out += "Map:\n" + wdeTestDrawMap('S');
+    wdeTGCircularLinear(0);
+    out += "Linear map:\n" + wdeTestDrawMap('S');
+    wdeTGCircularLinear(1);
+    wdeHighlight();
+    window.frames['WDE_RTF'].document.body.getElementsByTagName("a")[0].click();
+    out += "Click on the mark: " + document.getElementById('wdeInfoField').value + "\n";
+    field.value = name;
+    return out;
+}
+
+window.wdeTestAmbiguousBases = wdeTestAmbiguousBases;
+function wdeTestAmbiguousBases() {
+    // A base of the sequence fits a letter of a site only if every base it stands for is allowed there.
+    // One line for every letter of the sequence, x is a methylated base
+    var letters = "acgtryswkmbdhvn";
+    var bases = letters + "x";
+    var out = "";
+    for (var i = 0; i < bases.length; i++) {
+        var fits = [];
+        for (var k = 0; k < letters.length; k++) {
+            if (wdeIsSameSeq(bases.charAt(i), letters.charAt(k))) {
+                fits.push(letters.charAt(k));
+            }
+        }
+        out += bases.charAt(i) + " fits " + fits.join(" ") + "\n";
+    }
+    // The same in the search, sites without ambiguous letters like EcoRI only fit a, c, g and t
+    out += wdeTestHitsIn("acacGRATTCacac", ["EcoRI", "ApoI"]);
+    out += wdeTestHitsIn("acacRAATTYacac", ["EcoRI", "ApoI"]);
+    out += wdeTestHitsIn("acacGRGCYCacac", ["Bsp1286I"]);
+    out += wdeTestHitsIn("acacGVGCYCacac", ["Bsp1286I"]);
+    out += wdeTestHitsIn("acacAGCMGCTacac", ["User_Seq"]);
+    out += wdeTestHitsIn("acacAGCHGCTacac", ["User_Seq"]);
+    return out;
+}
+
+window.wdeTestSettingsText = wdeTestSettingsText;
+function wdeTestSettingsText() {
+    // Writes the settings and reads them again, the name of the own sequence contains =
+    var field = document.getElementById('WDE_USER_NAME');
+    var before = wdeSettingsToString();
+    field.value = "a=b==c";
+    var text = wdeSettingsToString();
+    field.value = "User_Seq";
+    wdeStringToSettings(text);
+    var out = "Read again: " + field.value + ", all settings the same: " + (wdeSettingsToString() == text) + "\n";
+    wdeStringToSettings(before);
+    return out + "Back: " + field.value + "\n";
 }
 
 ////////////////////////////////////////////////////////
@@ -8010,7 +8732,7 @@ function wdeTestDataString_013() {
     '["CviAII","C^ATG",0,13,";947,4;1271,4;1436,4;1795,4;1808,4;' +
     '2349,4;2500,4;2515,4;2655,4;2889,4;3095,4;3133,4;3182,4","N"' +
     ',";947;1271;1436;1795;1808;2349;2500;2515;2655;2889;3095;313' +
-    '3;4"],' +
+    '3;3182"],' +
     '["CviQI","G^TAC",0,5,";79,4;605,4;1852,4;2051,4;3052,4","N"' +
     ',";79;605;1852;2051;3052"],' +
     '["DdeI","C^TNAG",0,11,";102,5;123,5;134,5;163,5;1150,5;1156' +
@@ -8040,7 +8762,7 @@ function wdeTestDataString_013() {
     '["FatI","^CATG",0,13,";947,4;1271,4;1436,4;1795,4;1808,4;23' +
     '49,4;2500,4;2515,4;2655,4;2889,4;3095,4;3133,4;3182,4","N","' +
     ';946;1270;1435;1794;1807;2348;2499;2514;2654;2888;3094;3132;' +
-    '3"],' +
+    '3181"],' +
     '["FauI","CCCGC(4/6)",0,5,";866,5;1232,5;1485,5;2634,5;2691,' +
     '5","N",";859;1240;1478;2642;2684"],' +
     '["Fnu4HI","GC^NGC",0,9,";510,5;1223,5;1667,5;1697,5;2300,5;' +
@@ -8163,7 +8885,7 @@ function wdeTestDataString_013() {
     '["NlaIII","CATG^",0,13,";947,4;1271,4;1436,4;1795,4;1808,4;' +
     '2349,4;2500,4;2515,4;2655,4;2889,4;3095,4;3133,4;3182,4","N"' +
     ',";950;1274;1439;1798;1811;2352;2503;2518;2658;2892;3098;313' +
-    '6;7"],' +
+    '6;3185"],' +
     '["NlaIV","GGN^NCC",0,14,";461,6;1004,6;1144,6;1347,6;1420,6' +
     ';1421,6;1464,6;1790,6;1824,6;2039,6;2183,6;2522,6;2533,6;268' +
     '2,6","C",";463;1006;1146;1349;1422;1423;1466;1792;1826;2041;' +
@@ -8421,7 +9143,7 @@ function wdeTestDataString_014() {
     '["CviAII","C^ATG",0,13,";947,4;1271,4;1436,4;1795,4;1808,4;' +
     '2349,4;2500,4;2515,4;2655,4;2889,4;3095,4;3133,4;3182,4","N"' +
     ',";947;1271;1436;1795;1808;2349;2500;2515;2655;2889;3095;313' +
-    '3;4"],' +
+    '3;3182"],' +
     '["CviQI","G^TAC",0,5,";79,4;605,4;1852,4;2051,4;3052,4","N"' +
     ',";79;605;1852;2051;3052"],' +
     '["DdeI","C^TNAG",0,11,";102,5;123,5;134,5;163,5;1150,5;1156' +
@@ -8454,7 +9176,7 @@ function wdeTestDataString_014() {
     '["FatI","^CATG",0,13,";947,4;1271,4;1436,4;1795,4;1808,4;23' +
     '49,4;2500,4;2515,4;2655,4;2889,4;3095,4;3133,4;3182,4","N","' +
     ';946;1270;1435;1794;1807;2348;2499;2514;2654;2888;3094;3132;' +
-    '3"],' +
+    '3181"],' +
     '["FauI","CCCGC(4/6)",0,5,";866,5;1232,5;1485,5;2634,5;2691,' +
     '5","N",";859;1240;1478;2642;2684"],' +
     '["Fnu4HI","GC^NGC",0,9,";510,5;1223,5;1667,5;1697,5;2300,5;' +
@@ -8581,7 +9303,7 @@ function wdeTestDataString_014() {
     '["NlaIII","CATG^",0,13,";947,4;1271,4;1436,4;1795,4;1808,4;' +
     '2349,4;2500,4;2515,4;2655,4;2889,4;3095,4;3133,4;3182,4","N"' +
     ',";950;1274;1439;1798;1811;2352;2503;2518;2658;2892;3098;313' +
-    '6;7"],' +
+    '6;3185"],' +
     '["NlaIV","GGN^NCC",0,15,";461,6;1004,6;1144,6;1347,6;1420,6' +
     ';1421,6;1464,6;1770,6;1790,6;1824,6;2039,6;2183,6;2522,6;253' +
     '3,6;2682,6","C",";463;1006;1146;1349;1422;1423;1466;1772;179' +
@@ -8843,7 +9565,7 @@ function wdeTestDataString_015() {
     '["CviAII","C^ATG",0,13,";947,4;1271,4;1436,4;1795,4;1808,4;' +
     '2349,4;2500,4;2515,4;2655,4;2889,4;3095,4;3133,4;3182,4","N"' +
     ',";947;1271;1436;1795;1808;2349;2500;2515;2655;2889;3095;313' +
-    '3;4"],' +
+    '3;3182"],' +
     '["CviQI","G^TAC",0,5,";79,4;605,4;1852,4;2051,4;3052,4","N"' +
     ',";79;605;1852;2051;3052"],' +
     '["DdeI","C^TNAG",0,11,";102,5;123,5;134,5;163,5;1150,5;1156' +
@@ -8873,7 +9595,7 @@ function wdeTestDataString_015() {
     '["FatI","^CATG",0,13,";947,4;1271,4;1436,4;1795,4;1808,4;23' +
     '49,4;2500,4;2515,4;2655,4;2889,4;3095,4;3133,4;3182,4","N","' +
     ';946;1270;1435;1794;1807;2348;2499;2514;2654;2888;3094;3132;' +
-    '3"],' +
+    '3181"],' +
     '["FauI","CCCGC(4/6)",0,5,";866,5;1232,5;1485,5;2634,5;2691,' +
     '5","N",";859;1240;1478;2642;2684"],' +
     '["Fnu4HI","GC^NGC",0,9,";510,5;1223,5;1667,5;1697,5;2300,5;' +
@@ -8996,7 +9718,7 @@ function wdeTestDataString_015() {
     '["NlaIII","CATG^",0,13,";947,4;1271,4;1436,4;1795,4;1808,4;' +
     '2349,4;2500,4;2515,4;2655,4;2889,4;3095,4;3133,4;3182,4","N"' +
     ',";950;1274;1439;1798;1811;2352;2503;2518;2658;2892;3098;313' +
-    '6;7"],' +
+    '6;3185"],' +
     '["NlaIV","GGN^NCC",0,14,";461,6;1004,6;1144,6;1347,6;1420,6' +
     ';1421,6;1464,6;1790,6;1824,6;2039,6;2183,6;2522,6;2533,6;268' +
     '2,6","C",";463;1006;1146;1349;1422;1423;1466;1792;1826;2041;' +
@@ -9252,7 +9974,7 @@ function wdeTestDataString_016() {
     '["CviAII","C^ATG",1,13,";947,4;1271,4;1436,4;1795,4;1808,4;' +
     '2349,4;2500,4;2515,4;2655,4;2889,4;3095,4;3133,4;3182,4","N"' +
     ',";947;1271;1436;1795;1808;2349;2500;2515;2655;2889;3095;313' +
-    '3;4"],' +
+    '3;3182"],' +
     '["CviQI","G^TAC",1,5,";79,4;605,4;1852,4;2051,4;3052,4","N"' +
     ',";79;605;1852;2051;3052"],' +
     '["DdeI","C^TNAG",1,11,";102,5;123,5;134,5;163,5;1150,5;1156' +
@@ -9282,7 +10004,7 @@ function wdeTestDataString_016() {
     '["FatI","^CATG",1,13,";947,4;1271,4;1436,4;1795,4;1808,4;23' +
     '49,4;2500,4;2515,4;2655,4;2889,4;3095,4;3133,4;3182,4","N","' +
     ';946;1270;1435;1794;1807;2348;2499;2514;2654;2888;3094;3132;' +
-    '3"],' +
+    '3181"],' +
     '["FauI","CCCGC(4/6)",1,5,";866,5;1232,5;1485,5;2634,5;2691,' +
     '5","N",";859;1240;1478;2642;2684"],' +
     '["Fnu4HI","GC^NGC",1,9,";510,5;1223,5;1667,5;1697,5;2300,5;' +
@@ -9405,7 +10127,7 @@ function wdeTestDataString_016() {
     '["NlaIII","CATG^",1,13,";947,4;1271,4;1436,4;1795,4;1808,4;' +
     '2349,4;2500,4;2515,4;2655,4;2889,4;3095,4;3133,4;3182,4","N"' +
     ',";950;1274;1439;1798;1811;2352;2503;2518;2658;2892;3098;313' +
-    '6;7"],' +
+    '6;3185"],' +
     '["NlaIV","GGN^NCC",1,14,";461,6;1004,6;1144,6;1347,6;1420,6' +
     ';1421,6;1464,6;1790,6;1824,6;2039,6;2183,6;2522,6;2533,6;268' +
     '2,6","C",";463;1006;1146;1349;1422;1423;1466;1792;1826;2041;' +
@@ -9661,7 +10383,7 @@ function wdeTestDataString_017() {
     '["CviAII","C^ATG",0,13,";947,4;1271,4;1436,4;1795,4;1808,4;' +
     '2349,4;2500,4;2515,4;2655,4;2889,4;3095,4;3133,4;3182,4","N"' +
     ',";947;1271;1436;1795;1808;2349;2500;2515;2655;2889;3095;313' +
-    '3;4"],' +
+    '3;3182"],' +
     '["CviQI","G^TAC",0,5,";79,4;605,4;1852,4;2051,4;3052,4","N"' +
     ',";79;605;1852;2051;3052"],' +
     '["DdeI","C^TNAG",0,11,";102,5;123,5;134,5;163,5;1150,5;1156' +
@@ -9691,7 +10413,7 @@ function wdeTestDataString_017() {
     '["FatI","^CATG",0,13,";947,4;1271,4;1436,4;1795,4;1808,4;23' +
     '49,4;2500,4;2515,4;2655,4;2889,4;3095,4;3133,4;3182,4","N","' +
     ';946;1270;1435;1794;1807;2348;2499;2514;2654;2888;3094;3132;' +
-    '3"],' +
+    '3181"],' +
     '["FauI","CCCGC(4/6)",0,5,";866,5;1232,5;1485,5;2634,5;2691,' +
     '5","N",";859;1240;1478;2642;2684"],' +
     '["Fnu4HI","GC^NGC",0,9,";510,5;1223,5;1667,5;1697,5;2300,5;' +
@@ -9814,7 +10536,7 @@ function wdeTestDataString_017() {
     '["NlaIII","CATG^",0,13,";947,4;1271,4;1436,4;1795,4;1808,4;' +
     '2349,4;2500,4;2515,4;2655,4;2889,4;3095,4;3133,4;3182,4","N"' +
     ',";950;1274;1439;1798;1811;2352;2503;2518;2658;2892;3098;313' +
-    '6;7"],' +
+    '6;3185"],' +
     '["NlaIV","GGN^NCC",0,14,";461,6;1004,6;1144,6;1347,6;1420,6' +
     ';1421,6;1464,6;1790,6;1824,6;2039,6;2183,6;2522,6;2533,6;268' +
     '2,6","C",";463;1006;1146;1349;1422;1423;1466;1792;1826;2041;' +
@@ -10070,7 +10792,7 @@ function wdeTestDataString_018() {
     '["CviAII","C^ATG",0,13,";947,4;1271,4;1436,4;1795,4;1808,4;' +
     '2349,4;2500,4;2515,4;2655,4;2889,4;3095,4;3133,4;3182,4","N"' +
     ',";947;1271;1436;1795;1808;2349;2500;2515;2655;2889;3095;313' +
-    '3;4"],' +
+    '3;3182"],' +
     '["CviQI","G^TAC",0,5,";79,4;605,4;1852,4;2051,4;3052,4","N"' +
     ',";79;605;1852;2051;3052"],' +
     '["DdeI","C^TNAG",0,11,";102,5;123,5;134,5;163,5;1150,5;1156' +
@@ -10100,7 +10822,7 @@ function wdeTestDataString_018() {
     '["FatI","^CATG",0,13,";947,4;1271,4;1436,4;1795,4;1808,4;23' +
     '49,4;2500,4;2515,4;2655,4;2889,4;3095,4;3133,4;3182,4","N","' +
     ';946;1270;1435;1794;1807;2348;2499;2514;2654;2888;3094;3132;' +
-    '3"],' +
+    '3181"],' +
     '["FauI","CCCGC(4/6)",0,5,";866,5;1232,5;1485,5;2634,5;2691,' +
     '5","N",";859;1240;1478;2642;2684"],' +
     '["Fnu4HI","GC^NGC",0,9,";510,5;1223,5;1667,5;1697,5;2300,5;' +
@@ -10223,7 +10945,7 @@ function wdeTestDataString_018() {
     '["NlaIII","CATG^",0,13,";947,4;1271,4;1436,4;1795,4;1808,4;' +
     '2349,4;2500,4;2515,4;2655,4;2889,4;3095,4;3133,4;3182,4","N"' +
     ',";950;1274;1439;1798;1811;2352;2503;2518;2658;2892;3098;313' +
-    '6;7"],' +
+    '6;3185"],' +
     '["NlaIV","GGN^NCC",0,14,";461,6;1004,6;1144,6;1347,6;1420,6' +
     ';1421,6;1464,6;1790,6;1824,6;2039,6;2183,6;2522,6;2533,6;268' +
     '2,6","C",";463;1006;1146;1349;1422;1423;1466;1792;1826;2041;' +
@@ -10479,7 +11201,7 @@ function wdeTestDataString_019() {
     '["CviAII","C^ATG",0,13,";947,4;1271,4;1436,4;1795,4;1808,4;' +
     '2349,4;2500,4;2515,4;2655,4;2889,4;3095,4;3133,4;3182,4","N"' +
     ',";947;1271;1436;1795;1808;2349;2500;2515;2655;2889;3095;313' +
-    '3;4"],' +
+    '3;3182"],' +
     '["CviQI","G^TAC",0,5,";79,4;605,4;1852,4;2051,4;3052,4","N"' +
     ',";79;605;1852;2051;3052"],' +
     '["DdeI","C^TNAG",0,11,";102,5;123,5;134,5;163,5;1150,5;1156' +
@@ -10509,7 +11231,7 @@ function wdeTestDataString_019() {
     '["FatI","^CATG",0,13,";947,4;1271,4;1436,4;1795,4;1808,4;23' +
     '49,4;2500,4;2515,4;2655,4;2889,4;3095,4;3133,4;3182,4","N","' +
     ';946;1270;1435;1794;1807;2348;2499;2514;2654;2888;3094;3132;' +
-    '3"],' +
+    '3181"],' +
     '["FauI","CCCGC(4/6)",0,5,";866,5;1232,5;1485,5;2634,5;2691,' +
     '5","N",";859;1240;1478;2642;2684"],' +
     '["Fnu4HI","GC^NGC",0,9,";510,5;1223,5;1667,5;1697,5;2300,5;' +
@@ -10632,7 +11354,7 @@ function wdeTestDataString_019() {
     '["NlaIII","CATG^",0,13,";947,4;1271,4;1436,4;1795,4;1808,4;' +
     '2349,4;2500,4;2515,4;2655,4;2889,4;3095,4;3133,4;3182,4","N"' +
     ',";950;1274;1439;1798;1811;2352;2503;2518;2658;2892;3098;313' +
-    '6;7"],' +
+    '6;3185"],' +
     '["NlaIV","GGN^NCC",0,14,";461,6;1004,6;1144,6;1347,6;1420,6' +
     ';1421,6;1464,6;1790,6;1824,6;2039,6;2183,6;2522,6;2533,6;268' +
     '2,6","C",";463;1006;1146;1349;1422;1423;1466;1792;1826;2041;' +
@@ -10888,7 +11610,7 @@ function wdeTestDataString_020() {
     '["CviAII","C^ATG",0,13,";947,4;1271,4;1436,4;1795,4;1808,4;' +
     '2349,4;2500,4;2515,4;2655,4;2889,4;3095,4;3133,4;3182,4","N"' +
     ',";947;1271;1436;1795;1808;2349;2500;2515;2655;2889;3095;313' +
-    '3;4"],' +
+    '3;3182"],' +
     '["CviQI","G^TAC",0,5,";79,4;605,4;1852,4;2051,4;3052,4","N"' +
     ',";79;605;1852;2051;3052"],' +
     '["DdeI","C^TNAG",0,11,";102,5;123,5;134,5;163,5;1150,5;1156' +
@@ -10918,7 +11640,7 @@ function wdeTestDataString_020() {
     '["FatI","^CATG",0,13,";947,4;1271,4;1436,4;1795,4;1808,4;23' +
     '49,4;2500,4;2515,4;2655,4;2889,4;3095,4;3133,4;3182,4","N","' +
     ';946;1270;1435;1794;1807;2348;2499;2514;2654;2888;3094;3132;' +
-    '3"],' +
+    '3181"],' +
     '["FauI","CCCGC(4/6)",0,5,";866,5;1232,5;1485,5;2634,5;2691,' +
     '5","N",";859;1240;1478;2642;2684"],' +
     '["Fnu4HI","GC^NGC",0,9,";510,5;1223,5;1667,5;1697,5;2300,5;' +
@@ -11041,7 +11763,7 @@ function wdeTestDataString_020() {
     '["NlaIII","CATG^",0,13,";947,4;1271,4;1436,4;1795,4;1808,4;' +
     '2349,4;2500,4;2515,4;2655,4;2889,4;3095,4;3133,4;3182,4","N"' +
     ',";950;1274;1439;1798;1811;2352;2503;2518;2658;2892;3098;313' +
-    '6;7"],' +
+    '6;3185"],' +
     '["NlaIV","GGN^NCC",0,14,";461,6;1004,6;1144,6;1347,6;1420,6' +
     ';1421,6;1464,6;1790,6;1824,6;2039,6;2183,6;2522,6;2533,6;268' +
     '2,6","C",";463;1006;1146;1349;1422;1423;1466;1792;1826;2041;' +
@@ -18942,6 +19664,366 @@ function wdeTestDataString_059() {
     "Change after undo: 1 0\n" +
     "Title: false 61, digest tab: false 61, feature list: true 60, main tab: true 61\n" +
     "Many changes: 199 1, after a new file: 0 0\n";
+    return str;
+}
+
+window.wdeTestDataString_060 = wdeTestDataString_060;
+function wdeTestDataString_060() {
+    var str = "Lower case: Hide Features | 14,35 | 11..30 complement(41..50) | " +
+    "AAAAACCCCCGGGGgtttttacacacacacgtgtgTGTGTAGAGAGAGAGCTCTCTCTCT\n" +
+    "Reverse complement of a selection: Hide Features | 14,35 | 11..14 complement(20..35) complement(41..50) | " +
+    "AAAAACCCCCGGGGCACACGTGTGTGTGTAAAAACTGTGTAGAGAGAGAGCTCTCTCTCT\n" +
+    "Reverse complement of all: Hide Features | 25,46 | 11..20 complement(31..50) | " +
+    "AGAGAGAGAGCTCTCTCTCTACACACACACGTGTGTGTGTAAAAACCCCCGGGGGTTTTT\n" +
+    "Reverse complement over the start of a feature: undefined | 5,20 | complement(6..15) 21..30 complement(41..50) | " +
+    "AAAAAAAAAACCCCCGGGGGACACACACACGTGTGTGTGTAGAGAGAGAGCTCTCTCTCT\n" +
+    "Lower case without a selection: steps for undo 0 | 20,20 | 11..30 complement(41..50) | " +
+    "AAAAACCCCCGGGGGTTTTTACACACACACGTGTGTGTGTAGAGAGAGAGCTCTCTCTCT\n" +
+    "Reverse complement of a selection without a selection: steps for undo 0 | 20,20 | 11..30 complement(41..50) | " +
+    "AAAAACCCCCGGGGGTTTTTACACACACACGTGTGTGTGTAGAGAGAGAGCTCTCTCTCT\n" +
+    "Lower case of 3182 bases: 0,3182, view at 0\n" +
+    "Reverse complement of a selection of 3182 bases: 0,3182, view at 0\n" +
+    "Reverse complement of all of 3182 bases: 0,3182, view at 0\n" +
+    "x is no base: ACG\n";
+    return str;
+}
+
+window.wdeTestDataString_061 = wdeTestDataString_061;
+function wdeTestDataString_061() {
+    var str = "One part: '15..35', features tab true\n" +
+    "Two parts: 'join(6..15,41..50)', features tab true\n" +
+    "One base and a cursor: '15..15', features tab true\n" +
+    "Only a cursor: '', features tab true\n" +
+    "Nothing: '', features tab true\n";
+    return str;
+}
+
+window.wdeTestDataString_062 = wdeTestDataString_062;
+function wdeTestDataString_062() {
+    var str = "Delete feature: AGAGAGAGAG Hide Features\n" +
+    "Click on the color: two\n" +
+    "New feature: AAACCCC AGAGAGAGAG Hide Features\n" +
+    "Check box off: AGAGAGAGAG Hide Features\n" +
+    "Check boxes inverted: AAACCCC Hide Features\n" +
+    "Feature from the library: AAACCCC TTTACA Hide Features\n" +
+    "Translate selection: 14 GTTTTTACACACACACGTGTG\n" +
+    "Undo on the main tab: AAACCCC Hide Features, selected 2,4\n" +
+    "No check box: Show Features\n" +
+    "Check box off with 3182 bases: 0,3182, view at 0\n" +
+    "FASTA file: 0 features in the list, selected -1, kept selection null\n";
+    return str;
+}
+
+window.wdeTestDataString_063 = wdeTestDataString_063;
+function wdeTestDataString_063() {
+    var str = "EcoRI: cut behind 11, fragments 30, marked acacacacacGAATTCacacacacacacac\n" +
+    "BsaI: cut behind 17, fragments 30, marked acacacacacGGTCTCacacacacacacac\n" +
+    "BsaI: cut behind 5, fragments 30, marked acacacacacGAGACCacacacacacacac\n" +
+    "BsaXI: cut behind 33 and 3, fragments 30 and 9, marked acacacacacacACTTTTTCTCCacacacacacacacac\n" +
+    "BsaXI: cut behind 35 and 5, fragments 30 and 9, marked acacacacacacGGAGTTTTTGTacacacacacacacac\n" +
+    "User_Seq: cut behind 13, fragments 30, marked acacacacacAGCCGCTacacacacacaca\n" +
+    "User_Seq: cut behind 14, fragments 30, marked acacacacacAGCGGCTacacacacacaca\n";
+    return str;
+}
+
+window.wdeTestDataString_064 = wdeTestDataString_064;
+function wdeTestDataString_064() {
+    var str = "Found with index 1, shown with 1: TTCacacacAGCCGCTacacacGAA\n" +
+    "Found with index 1, shown with 0: TTCacacacAGCCGCTacacacGAA\n" +
+    "Found with index 0, shown with 1: TTCacacacAGCCGCTacacacGAA\n" +
+    "Found with index 0, shown with 0: TTCacacacAGCCGCTacacacGAA\n" +
+    "Click on the first bases: EcoRI - G^AATTC\n";
+    return str;
+}
+
+window.wdeTestDataString_065 = wdeTestDataString_065;
+function wdeTestDataString_065() {
+    var str = "One cut:\n" +
+    "  19 EcoRI(1) 11 End 30 316.67 ng\n" +
+    "  11 Start 1 EcoRI(1) 11 183.33 ng\n" +
+    "One cut with index 0:\n" +
+    "  19 EcoRI(1) 10 End 29 316.67 ng\n" +
+    "  11 Start 0 EcoRI(1) 10 183.33 ng\n" +
+    "No cut:\n" +
+    "  30 Start 1 End 30 500.00 ng\n" +
+    "Two of three cuts beside the ends:\n" +
+    "  23 Start 1 BsaI(3) 23 319.44 ng\n" +
+    "  13 BsaI(3) 23 End 36 180.56 ng\n" +
+    "Cuts directly at the ends:\n" +
+    "  22 Start 1 End 22 500.00 ng\n" +
+    "Cuts one base beside the ends:\n" +
+    "  18 EcoRI(1) 1 AatII(1) 19 450.00 ng\n" +
+    "  1 Start 1 EcoRI(1) 1 25.00 ng\n" +
+    "  1 AatII(1) 19 End 20 25.00 ng\n";
+    return str;
+}
+
+window.wdeTestDataString_066 = wdeTestDataString_066;
+function wdeTestDataString_066() {
+    var str = "Circular: EcoRI 2, User_Seq Hits: 1\n" +
+    "TTCacacGAATTCacacagccgctacacGAA\n" +
+    "Linear: EcoRI 1, User_Seq Hits: 1\n" +
+    "ttcacacgaattcacacagccgctacacgaa\n" +
+    "ttcacacGAATTCacacagccgctacacgaa\n" +
+    "  23 EcoRI(1) 8 End 31 370.97 ng\n" +
+    "  8 Start 1 EcoRI(1) 8 129.03 ng\n" +
+    "Circular: EcoRI 2, User_Seq Hits: 1\n" +
+    "ttcacacgaattcacacagccgctacacgaa\n" +
+    "TTCacacGAATTCacacagccgctacacGAA\n" +
+    "  21 EcoRI(2) 8 EcoRI(2) 29 338.71 ng\n" +
+    "  10 EcoRI(2) 29 EcoRI(2) 8 161.29 ng\n" +
+    "Circular: EcoRI 1, User_Seq Hits: 2\n" +
+    "GCTacacAGCCGCTacacgaattcacacAGCC\n" +
+    "Linear: EcoRI 1, User_Seq Hits: 1\n" +
+    "gctacacagccgctacacgaattcacacagcc\n" +
+    "gctacacAGCCGCTacacgaattcacacagcc\n" +
+    "  22 User_Seq(1) 10 End 32 343.75 ng\n" +
+    "  10 Start 1 User_Seq(1) 10 156.25 ng\n" +
+    "Circular: EcoRI 1, User_Seq Hits: 2\n" +
+    "gctacacagccgctacacgaattcacacagcc\n" +
+    "GCTacacAGCCGCTacacgaattcacacAGCC\n" +
+    "  21 User_Seq(2) 10 User_Seq(2) 31 328.13 ng\n" +
+    "  11 User_Seq(2) 31 User_Seq(2) 10 171.88 ng\n" +
+    "Nothing found before, Linear: EcoRI -, User_Seq Hits: -\n" +
+    "Only User_Seq found before, Circular: EcoRI -, User_Seq Hits: 2\n";
+    return str;
+}
+
+window.wdeTestDataString_067 = wdeTestDataString_067;
+function wdeTestDataString_067() {
+    var str = "Map:\n" +
+    "Sites - black\n" +
+    "30 bp - black\n" +
+    "List: Message: No cuts found! The selected restriction enzymes do not cut the circular sequence.\n" +
+    "Gel: Message: No cuts found! The selected restriction enzymes do not cut the circular sequence.\n" +
+    "The map is still there: true M\n" +
+    "Nothing selected: Message: Find & Select Restriction Enzymes first!\n";
+    return str;
+}
+
+window.wdeTestDataString_068 = wdeTestDataString_068;
+function wdeTestDataString_068() {
+    var str = "Sites: 0 -70\n" +
+    "199 bp: 0 70\n" +
+    "11 KpnI(1): 200 -460\n" +
+    "193 BamHI(1): -124 -481\n" +
+    "199 EcoRI(1): -30 -531\n";
+    return str;
+}
+
+window.wdeTestDataString_069 = wdeTestDataString_069;
+function wdeTestDataString_069() {
+    var str = "Circular:\n" +
+    "Ends like a site: TTCacacacGAA - ApoI EcoRI MluCI - acacGAATTCacacttcacacacgaaacac\n" +
+    "One complete site: GAATTC -  - acacgaattcacac\n" +
+    "Message: No restriction enzymes found! No enzyme has sites only outside of the selection.\n" +
+    "Without the first base: AATTCac - ApoI EcoRI - acacGAATTCacac\n" +
+    "Without the last base: acGAATT - ApoI EcoRI - acacGAATTCacac\n" +
+    "One site of two: acGAATTCac -  - acacgaattcacacgaattcacac\n" +
+    "Message: No restriction enzymes found! No enzyme has sites only outside of the selection.\n" +
+    "Site over the start: acacacacac - ApoI EcoRI MluCI - TTCacacacacacGAA\n" +
+    "Everything: TTCacacacacacGAA -  - ttcacacacacacgaa\n" +
+    "Message: No restriction enzymes found! No enzyme has sites only outside of the selection.\n" +
+    "Methylated: ATCGAT - BfuCI BspDI ClaI DpnI Sau3AI TaqI - acacatcGATCacacacATCGATaacac\n" +
+    "Linear:\n" +
+    "Ends like a site: TTCacacacGAA - ApoI EcoRI MluCI - acacGAATTCacacttcacacacgaaacac\n" +
+    "One complete site: GAATTC -  - acacgaattcacac\n" +
+    "Message: No restriction enzymes found! No enzyme has sites only outside of the selection.\n" +
+    "Without the first base: AATTCac - ApoI EcoRI - acacGAATTCacac\n" +
+    "Without the last base: acGAATT - ApoI EcoRI - acacGAATTCacac\n" +
+    "One site of two: acGAATTCac -  - acacgaattcacacgaattcacac\n" +
+    "Message: No restriction enzymes found! No enzyme has sites only outside of the selection.\n" +
+    "Site over the start: acacacacac -  - ttcacacacacacgaa\n" +
+    "Message: No restriction enzymes found! No enzyme has sites only outside of the selection.\n" +
+    "Everything: TTCacacacacacGAA -  - ttcacacacacacgaa\n" +
+    "Message: No restriction enzymes found! No enzyme has sites only outside of the selection.\n" +
+    "Methylated: ATCGAT - BfuCI BspDI ClaI DpnI Sau3AI TaqI - acacatcGATCacacacATCGATaacac\n" +
+    "Marked before:\n" +
+    "Message: No restriction enzymes found! No enzyme has sites only outside of the selection.\n" +
+    "acacgaattcacac, restriction sites tab true\n";
+    return str;
+}
+
+window.wdeTestDataString_070 = wdeTestDataString_070;
+function wdeTestDataString_070() {
+    var str = "Circular: EcoRI -, User_Seq Hits: 1\n" +
+    "Own - black\n" +
+    "29 bp - black\n" +
+    "7 User_Seq(1) - #000000\n" +
+    "Linear: EcoRI -, User_Seq Hits: 1\n" +
+    "Own (1..29) - black\n" +
+    "7 User_Seq(1) - black\n" +
+    "29 End - black\n" +
+    "Together with EcoRI:\n" +
+    "Sites - black\n" +
+    "29 bp - black\n" +
+    "7 User_Seq(1) - #000000\n" +
+    "16 EcoRI(1) - #000000\n" +
+    "Without a hit:\n" +
+    "Sites - black\n" +
+    "26 bp - black\n" +
+    "List: Message: No cuts found! The selected restriction enzymes do not cut the circular sequence.\n";
+    return str;
+}
+
+window.wdeTestDataString_071 = wdeTestDataString_071;
+function wdeTestDataString_071() {
+    var str = "Map:\n" +
+    "Circular: EcoRI -, User_Seq Hits: -\n" +
+    "Circular: EcoRI 1, User_Seq Hits: 1\n" +
+    "Sites - black\n" +
+    "31 bp - black\n" +
+    "9 User_Seq(1) - #000000\n" +
+    "18 EcoRI(1) - #000000\n" +
+    "Map without a selection:\n" +
+    "Circular: EcoRI -, User_Seq Hits: -\n" +
+    "Circular: EcoRI -, User_Seq Hits: -\n" +
+    "Sites - black\n" +
+    "31 bp - black\n" +
+    "Map + Unique:\n" +
+    "Circular: EcoRI -, User_Seq Hits: -\n" +
+    "Circular: EcoRI 1, User_Seq Hits: -\n" +
+    "Sites - black\n" +
+    "31 bp - black\n" +
+    "9 AciI(1) - #000000\n" +
+    "9 Fnu4HI(1) - #000000\n" +
+    "18 ApoI(1) - #000000\n" +
+    "18 EcoRI(1) - #000000\n" +
+    "18 MluCI(1) - #000000\n" +
+    "List:\n" +
+    "Circular: EcoRI -, User_Seq Hits: -\n" +
+    "Circular: EcoRI 1, User_Seq Hits: 1\n" +
+    "  22 EcoRI(1) 18 User_Seq(1) 9 354.84 ng\n" +
+    "  9 User_Seq(1) 9 EcoRI(1) 18 145.16 ng\n" +
+    "List, only the enzymes are known:\n" +
+    "Circular: EcoRI 1, User_Seq Hits: -\n" +
+    "Circular: EcoRI 1, User_Seq Hits: 1\n" +
+    "  22 EcoRI(1) 18 User_Seq(1) 9 354.84 ng\n" +
+    "  9 User_Seq(1) 9 EcoRI(1) 18 145.16 ng\n" +
+    "List, only the own sequence is known:\n" +
+    "Circular: EcoRI -, User_Seq Hits: 1\n" +
+    "Circular: EcoRI 1, User_Seq Hits: 1\n" +
+    "  22 EcoRI(1) 18 User_Seq(1) 9 354.84 ng\n" +
+    "  9 User_Seq(1) 9 EcoRI(1) 18 145.16 ng\n" +
+    "Gel:\n" +
+    "Circular: EcoRI -, User_Seq Hits: -\n" +
+    "Circular: EcoRI 1, User_Seq Hits: 1\n" +
+    "Shown: G\n" +
+    "Marks:\n" +
+    "Circular: EcoRI -, User_Seq Hits: -\n" +
+    "Circular: EcoRI 1, User_Seq Hits: 1\n" +
+    "aaacacAGCCGCTacacGAATTCacacacac\n";
+    return str;
+}
+
+window.wdeTestDataString_072 = wdeTestDataString_072;
+function wdeTestDataString_072() {
+    var str = "ClaI in acacATCGATCacacac: methylated 0, without methylation 1\n" +
+    "ClaI in acacATCGATacacac: methylated 1, without methylation 1\n" +
+    "PspGI in acacCCAGGacacac: methylated 0, without methylation 1\n" +
+    "PspGI in acacCCTGGacacac: methylated 0, without methylation 1\n" +
+    "Sensitive to both, ClaI in acacATCGATCacacac: methylated 0, without methylation 1\n" +
+    "ATCGATacacacG, circular: ClaI 0, linear: ClaI 1\n";
+    return str;
+}
+
+window.wdeTestDataString_073 = wdeTestDataString_073;
+function wdeTestDataString_073() {
+    var str = "Box true, ClaI 1, acacatcgatcacacacATCGATacacac\n" +
+    "  29 ClaI(1) 19 ClaI(1) 19 500.00 ng\n" +
+    "Marks after the click: acacatcgatcacacacatcgatacacac\n" +
+    "Box false, ClaI 2, acacATCGATcacacacATCGATacacac\n" +
+    "  16 ClaI(2) 19 ClaI(2) 6 275.86 ng\n" +
+    "  13 ClaI(2) 6 ClaI(2) 19 224.14 ng\n" +
+    "Marks after the click: acacatcgatcacacacatcgatacacac\n" +
+    "Box true, ClaI 1, acacatcgatcacacacATCGATacacac\n" +
+    "  29 ClaI(1) 19 ClaI(1) 19 500.00 ng\n" +
+    "Marks after the click: acacatcgatcacacacatcgatacacac\n" +
+    "Nothing found before: ClaI -\n";
+    return str;
+}
+
+window.wdeTestDataString_074 = wdeTestDataString_074;
+function wdeTestDataString_074() {
+    var str = "Selected NotI\n" +
+    "Message: No sites found! The selected restriction enzymes have no site in the sequence.\n" +
+    "acacgaattcacacac, restriction sites tab true\n" +
+    "Selected User_Seq\n" +
+    "Message: No sites found! The selected restriction enzymes have no site in the sequence.\n" +
+    "acacgaattcacacac, restriction sites tab true\n" +
+    "Selected \n" +
+    "Message: No restriction enzymes selected! Select at least one restriction enzyme.\n" +
+    "acacgaattcacacac, restriction sites tab true\n" +
+    "Selected NotI and EcoRI\n" +
+    "acacGAATTCacacac, restriction sites tab false\n";
+    return str;
+}
+
+window.wdeTestDataString_075 = wdeTestDataString_075;
+function wdeTestDataString_075() {
+    var str = "40 times n: 0 enzymes with sites\n" +
+    "acacGTATACacac: AccI 1\n" +
+    "acacGTNNACacac: AccI 0\n" +
+    "acacacacacACNNNNNCTCCacacacacacac: BsaXI 1\n" +
+    "acacacacacANNNNNNCTCCacacacacacac: BsaXI 0\n" +
+    "acacAGCAGCTacac: User_Seq 1\n" +
+    "acacAGCNGCTacac: User_Seq 0\n" +
+    "acacGANTTCacac: EcoRI 0\n" +
+    "Methylated, acacGATGATCATCacac: BsaBI 0\n" +
+    "Without methylation, acacGATGATCATCacac: BsaBI 1\n";
+    return str;
+}
+
+window.wdeTestDataString_076 = wdeTestDataString_076;
+function wdeTestDataString_076() {
+    var str = "List:\n" +
+    "  20 EcoRI(1) 16 my;site,1 <b> & x(1) 7 344.83 ng\n" +
+    "  9 my;site,1 <b> & x(1) 7 EcoRI(1) 16 155.17 ng\n" +
+    "Map:\n" +
+    "Sites - black\n" +
+    "29 bp - black\n" +
+    "7 my;site,1 <b> & x(1) - #000000\n" +
+    "16 EcoRI(1) - #000000\n" +
+    "Linear map:\n" +
+    "Sites (1..29) - black\n" +
+    "7 my;site,1 <b> & x(1) - black\n" +
+    "16 EcoRI(1) - black\n" +
+    "29 End - black\n" +
+    "Click on the mark: my;site,1 <b> & x - AGC^MGCT\n";
+    return str;
+}
+
+window.wdeTestDataString_077 = wdeTestDataString_077;
+function wdeTestDataString_077() {
+    var str = "a fits a r w m d h v n\n" +
+    "c fits c y s m b h v n\n" +
+    "g fits g r s k b d v n\n" +
+    "t fits t y w k b d h n\n" +
+    "r fits r d v n\n" +
+    "y fits y b h n\n" +
+    "s fits s b v n\n" +
+    "w fits w d h n\n" +
+    "k fits k b d n\n" +
+    "m fits m h v n\n" +
+    "b fits b n\n" +
+    "d fits d n\n" +
+    "h fits h n\n" +
+    "v fits v n\n" +
+    "n fits n\n" +
+    "x fits \n" +
+    "acacGRATTCacac: EcoRI 0, ApoI 0\n" +
+    "acacRAATTYacac: EcoRI 0, ApoI 1\n" +
+    "acacGRGCYCacac: Bsp1286I 1\n" +
+    "acacGVGCYCacac: Bsp1286I 0\n" +
+    "acacAGCMGCTacac: User_Seq 1\n" +
+    "acacAGCHGCTacac: User_Seq 0\n";
+    return str;
+}
+
+window.wdeTestDataString_078 = wdeTestDataString_078;
+function wdeTestDataString_078() {
+    var str = "Read again: a=b==c, all settings the same: true\n" +
+    "Back: User_Seq\n";
     return str;
 }
 

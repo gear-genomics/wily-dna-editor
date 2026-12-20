@@ -34,7 +34,7 @@
 // OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 // Set here the Version
-var wdeVVersion = "1.3.3";
+var wdeVVersion = "1.4.0";
 
 // Link to Primer3Plus
 const uploadTargetP3P = "https://gear.embl.de/primer3plus/api/v1/upload";
@@ -54,7 +54,7 @@ var wdeEnzy = [];
 // [][1] = sequence
 // [][2] = Selected
 // [][3] = Number of occurences in sequence
-// [][4] = Positions
+// [][4] = Positions, always counted from 1
 // [][5] = Dam/Dcm:
 //       N = no Dam/Dcm
 //       A = Dam
@@ -134,7 +134,7 @@ var wdeRedoList = [];
 // same as wdeUndoList[] with the changes taken back
 var wdeSeqHigh = [];
 var wdeSeqFeat = [];
-var wdeMainRange = null; // Selected on the main tab, see wdeKeepSelection()
+var wdeMainSel = null; // Selected on the main tab as in wdeGetSelBases(), see wdeKeepSelection()
 
 var wdeInTestRun = 0;
 
@@ -186,13 +186,8 @@ window.wdeKeepSelection = wdeKeepSelection;
 function wdeKeepSelection() {
     // Browsers forget the selection when the main tab is hidden, then the kept one stays
     var mainTab = document.getElementById('WDE_main_tab');
-    if (!mainTab || (mainTab.style.display == "none")) {
-        return;
-    }
-    wdeMainRange = null;
-    var sel = window.frames['WDE_RTF'].getSelection();
-    if (sel && sel.rangeCount) {
-        wdeMainRange = sel.getRangeAt(0).cloneRange();
+    if (mainTab && (mainTab.style.display != "none")) {
+        wdeMainSel = wdeGetSelBases();
     }
 }
 
@@ -491,8 +486,10 @@ function wdeStringToSettings(txt){
     txt = txt.replace(/\r\n/g, "\n");
     var all = txt.split("\n");
     for (var i = 0; i < all.length; i++) {
-        var line = all[i].split("=");
-        if (line.length == 2) {
+        // Only the first = separates, the value can contain more
+        var place = all[i].indexOf("=");
+        var line = [all[i].substring(0, place), all[i].substring(place + 1)];
+        if (place > -1) {
             if (line[0] == "Index") {
                 if (line[1] == "0") {
                     wdeTGViewZeroOne(0,0,1);
@@ -768,6 +765,7 @@ function wdeMoveState(from, to){
     // Open the tab that shows the change
     if (state[0] == wdeGetSeq()) {
         wdeFeatFocUpdate(-1);
+        wdeUpdateColors();
         browseTabFunctionality('WDE_features');
         return;
     }
@@ -978,6 +976,8 @@ function wdeReadFile(seq, file) {
     wdeForgetStates();
     wdeCleanInputFields();
     wdeFeatures = [];
+    wdeFeatFocUpdate(-1);
+    wdeMainSel = null;
     // Forget the header of the file loaded before
     wdeVGBAcc = "";
     wdeVGBDBDate = "";
@@ -1633,13 +1633,15 @@ window.wdeCopyPaste = wdeCopyPaste;
 function wdeCopyPaste() {
     // WDE_RTF.document.execCommand('bold',false,null);
     // WDE_RTF.document.execCommand('copy');
-    alert("Due to security policy the Wiley DNA Editor has limited clipboard access.\n\n" +
+    alert("Due to security policy the Wily DNA Editor has limited clipboard access.\n\n" +
           "Only keyboard shortcuts are supported:\n\n" +
           "Cut: Ctrl+X or Cmd+X\n" +
           "Copy: Ctrl+C or Cmd+C\n" +
           "Paste: Ctrl+V or Cmd+V\n" +
-          "Select All: Ctrl+A or Cmd+A\n\n" +
-          "On some keyboards Ctrl is labled Strg\n\n" );
+          "Select All: Ctrl+A or Cmd+A\n" +
+          "Undo: Ctrl+Z or Cmd+Z\n" +
+          "Redo: Ctrl+Y or Cmd+Shift+Z\n\n" +
+          "On some keyboards Ctrl is labeled Strg\n\n" );
 }
 
 window.wdeRCompSel = wdeRCompSel;
@@ -1973,6 +1975,7 @@ function wdeHighlight(){
     if (wdeREdisp) {
         wdeREdisp = 0;
     } else {
+        var chosen = wdeSelFoundCheck();
         var sel = 0;
         // Place user defined Sequence
         if (wdeUser[2] && !(wdeUser[3] == "-") && (wdeUser[3] > 0)) {
@@ -1981,11 +1984,10 @@ function wdeHighlight(){
             for (var i = 1; i < listArr.length; i++) {
                 var posAr = listArr[i].split(",");
                 for (var p = 0; p < parseInt(posAr[1]); p++) {
-                    var curr = parseInt(posAr[0]) - wdeZeroOne + p;
-                    if (curr < end) {
-                        wdeSeqHigh[curr] = "R";
-                        wdeAddDigSeqNote(curr, wdeUser[0] + " - " + wdeUser[1]);          
-                    }
+                    // Over the start of a ring it goes on with base 1
+                    var curr = (parseInt(posAr[0]) - 1 + p) % end;
+                    wdeSeqHigh[curr] = "R";
+                    wdeAddDigSeqNote(curr, wdeUser[0] + " - " + wdeUser[1]);
                 }
             }
         }
@@ -1997,11 +1999,10 @@ function wdeHighlight(){
                 for (var i = 1; i < listArr.length; i++) {
                     var posAr = listArr[i].split(",");
                     for (var p = 0; p < parseInt(posAr[1]); p++) {
-                        var curr = parseInt(posAr[0]) - wdeZeroOne + p;
-                        if (curr < end) {
-                            wdeSeqHigh[curr] = "R";
-                            wdeAddDigSeqNote(curr, wdeEnzy[k][0] + " - " + wdeEnzy[k][1]);
-                        }
+                        // Over the start of a ring it goes on with base 1
+                        var curr = (parseInt(posAr[0]) - 1 + p) % end;
+                        wdeSeqHigh[curr] = "R";
+                        wdeAddDigSeqNote(curr, wdeEnzy[k][0] + " - " + wdeEnzy[k][1]);
                     }
                 }
             }
@@ -2011,7 +2012,11 @@ function wdeHighlight(){
             browseTabFunctionality('WDE_main_tab');
         } else {
             browseTabFunctionality('WDE_restriction_sites');
-            alert("No restriction enzymes selected!\n\nSelect at least one restriction enzyme.");
+            if (chosen > 0) {
+                alert("No sites found!\n\nThe selected restriction enzymes have no site in the sequence.");
+            } else {
+                alert("No restriction enzymes selected!\n\nSelect at least one restriction enzyme.");
+            }
         }
     }
     wdeRepaint();
@@ -2192,6 +2197,7 @@ function wdeSelFeatSelMod (sel) {
         }
     }
     wdeFeatFocRepaint();
+    wdeUpdateColors();
 }
 
 window.wdeShowFeatures = wdeShowFeatures;
@@ -2259,6 +2265,24 @@ function wdeMarkFeatures(length){
     wdeFEdisp = 1;
     document.getElementById("wdeFeatButton").value = "Hide Features";
     return true;
+}
+
+window.wdeUpdateColors = wdeUpdateColors;
+function wdeUpdateColors(){
+    // Has to be called after every change of the features, the main field may show their colors
+    if (!wdeFEdisp) {
+        return;
+    }
+    wdeKeepSelection();
+    if (wdeMarkFeatures(wdeGetSeq().length)) {
+        wdeRepaint();
+    } else {
+        // No feature is left to show
+        wdeHideFeatures();
+    }
+    if (wdeMainSel) {
+        wdeSetSelBases(wdeMainSel[0], wdeMainSel[1], true);
+    }
 }
 
 window.wdeHideFeatures = wdeHideFeatures;
@@ -2862,6 +2886,7 @@ function wdeAnnotateSequence() {
     }
     wdeFeatures.sort(wdeFeatListSort);
     wdeFeatFocUpdate(-1);
+    wdeUpdateColors();
     browseTabFunctionality('WDE_features');
 }
 
@@ -3029,6 +3054,7 @@ function wdeSelFeatures(checkBox, enzId) {
         wdeFeatures[enzId][9] = 0;
     }
     wdeFeatFocRepaint();
+    wdeUpdateColors();
 }
 
 window.wdeSelFFeatMTag = wdeSelFFeatMTag;
@@ -3289,6 +3315,7 @@ function wdeSetFFeatSave() {
         }
     }
     wdeFeatFocRepaint();
+    wdeUpdateColors();
 }
 
 window.wdeSetFLibSave = wdeSetFLibSave;
@@ -3369,6 +3396,7 @@ function wdeSetFFeatDel() {
     wdeFeatSelFeat = ["gene","","Enter Feature Name","U","D","D","arrow","","",1,""];
     wdeFeatSelNum = -1;
     wdeFeatFocRepaint();
+    wdeUpdateColors();
 }
 
 window.wdeSetFLibDel = wdeSetFLibDel;
@@ -3421,14 +3449,14 @@ function wdeFindUserSeq() {
         if ((isATCGonly && (word == restSeq)) ||
             (!isATCGonly && wdeIsSameSeq(word,restSeq))){
             restCount++;
-            var pos = i + wdeZeroOne;
+            var pos = i + 1;
             restPos += ";" + pos + "," + restLength;
             cutPos += wdeGetCutPos(i,cutDiff);
         }
         if ((checkRevComp && isATCGonly && (word == revCompRestSeq)) ||
             (checkRevComp && !isATCGonly && wdeIsSameSeq(word,revCompRestSeq))){
             restCount++;
-            var pos = i + wdeZeroOne;
+            var pos = i + 1;
             restPos += ";" + pos + "," + restLength;
             cutPos += wdeGetCutPos(i,cutDiffRev);
         }
@@ -3440,16 +3468,16 @@ function wdeFindUserSeq() {
             if ((isATCGonly && (word == restSeq)) ||
                 (!isATCGonly && wdeIsSameSeq(word,restSeq))){
                 restCount++;
-                var pos = end + i + wdeZeroOne;
+                var pos = end + i + 1;
                 restPos += ";" + pos + "," + restLength;
-                cutPos += wdeGetCutPos(i,cutDiff);
+                cutPos += wdeGetCutPos(end + i,cutDiff);
             }
             if ((checkRevComp && isATCGonly && (word == revCompRestSeq)) ||
                 (checkRevComp && !isATCGonly && wdeIsSameSeq(word,revCompRestSeq))){
                 restCount++;
-                var pos = end + i + wdeZeroOne;
+                var pos = end + i + 1;
                 restPos += ";" + pos + "," + restLength;
-                cutPos += wdeGetCutPos(i,cutDiffRev);
+                cutPos += wdeGetCutPos(end + i,cutDiffRev);
             }
         }
     }
@@ -3479,16 +3507,16 @@ function wdeFindREOnSeq(seqPure) {
     var dam = seqPure;
     // Mask Dam methylation
     var regEx1 = /gatc/g;
-    dam = dam.replace(regEx1, "gxxc");
+    dam = wdeMaskMethyl(dam, regEx1, "gxxc");
     // Mask Dcm methylation
     var dcm = seqPure;
     var regEx2 = /ccagg/g;
-    dcm = dcm.replace(regEx2, "cxaxg");
+    dcm = wdeMaskMethyl(dcm, regEx2, "cxaxg");
     var regEx3 = /cctgg/g;
-    dcm = dcm.replace(regEx3, "cxtxg");
+    dcm = wdeMaskMethyl(dcm, regEx3, "cxtxg");
     // Do Both  
     var damDcm = dcm;
-    damDcm = damDcm.replace(regEx1, "gxxc");
+    damDcm = wdeMaskMethyl(damDcm, regEx1, "gxxc");
     
     for (var k = 0; k < wdeEnzy.length; k++) {
         if (wdeDamDcmSel) {
@@ -3535,14 +3563,14 @@ function wdeFindREOnSeq(seqPure) {
             if ((isATCGonly && (word == restSeq)) ||
                 (!isATCGonly && wdeIsSameSeq(word,restSeq))){
                 restCount++;
-                var pos = i + wdeZeroOne;
+                var pos = i + 1;
                 restPos += ";" + pos + "," + restLength;
                 cutPos += wdeGetCutPos(i,cutDiff);
             }
             if ((checkRevComp && isATCGonly && (word == revCompRestSeq)) ||
                 (checkRevComp && !isATCGonly && wdeIsSameSeq(word,revCompRestSeq))){
                 restCount++;
-                var pos = i + wdeZeroOne;
+                var pos = i + 1;
                 restPos += ";" + pos + "," + restLength;
                 cutPos += wdeGetCutPos(i,cutDiffRev);
             }
@@ -3554,16 +3582,16 @@ function wdeFindREOnSeq(seqPure) {
                 if ((isATCGonly && (word == restSeq)) ||
                     (!isATCGonly && wdeIsSameSeq(word,restSeq))){
                     restCount++;
-                    var pos = end + i + wdeZeroOne;
+                    var pos = end + i + 1;
                     restPos += ";" + pos + "," + restLength;
-                    cutPos += wdeGetCutPos(i,cutDiff);
+                    cutPos += wdeGetCutPos(end + i,cutDiff);
                 }
                 if ((checkRevComp && isATCGonly && (word == revCompRestSeq)) ||
                     (checkRevComp && !isATCGonly && wdeIsSameSeq(word,revCompRestSeq))){
                     restCount++;
-                    var pos = end + i + wdeZeroOne;
+                    var pos = end + i + 1;
                     restPos += ";" + pos + "," + restLength;
-                    cutPos += wdeGetCutPos(i,cutDiffRev);
+                    cutPos += wdeGetCutPos(end + i,cutDiffRev);
                 }
             }
         }
@@ -3573,36 +3601,69 @@ function wdeFindREOnSeq(seqPure) {
     }
 }
 
+window.wdeMaskMethyl = wdeMaskMethyl;
+function wdeMaskMethyl(seq, regEx, mask) {
+    // Masks methylated bases, so that no enzyme fits there
+    seq = seq.replace(regEx, mask);
+    if (wdeCircular) {
+        // Also over the start: turn the ring by half, so that the start is in the middle, and back
+        var half = Math.floor(seq.length / 2);
+        var back = seq.length - half;
+        var turned = seq.substring(half) + seq.substring(0, half);
+        turned = turned.replace(regEx, mask);
+        seq = turned.substring(back) + turned.substring(0, back);
+    }
+    return seq;
+}
 
 window.wdeSelREOutsidesSel = wdeSelREOutsidesSel;
 function wdeSelREOutsidesSel() {
-    var sel, range;
-    var selRECut = [];
-    if (window.frames['WDE_RTF'].getSelection) {
-        sel = window.frames['WDE_RTF'].getSelection();
-        if (sel.rangeCount) {
-            range = sel.getRangeAt(0);
-            var seqPure = wdeCleanSeq(range.toString()).toLowerCase();
-            wdeFindREOnSeq(seqPure);
-            for (var k = 0; k < wdeEnzy.length; k++) {
-                selRECut.push(wdeEnzy[k][3]);
-            }
-            var seqPure = wdeGetSeq().toLowerCase();
-            wdeFindREOnSeq(seqPure);
-            for (var k = 0; k < wdeEnzy.length; k++) {
-                if ((selRECut[k] == 0) && (wdeEnzy[k][3] > 0)) {
-                    wdeEnzy[k][2] = 1;
-                } else {
-                    wdeEnzy[k][2] = 0;
-                }
-            }
-            wdeDrawEnzymes();
-            wdeREdisp = 0;
-            wdeRepaint();
-            wdeREdisp = 0;
-            wdeHighlight();
+    // Selects the enzymes with sites in the sequence, but without a complete site in the selection
+    var sel = wdeGetSelBases();
+    if (!sel) {
+        return;
+    }
+    wdeFindREOnSeq(wdeGetSeq().toLowerCase());
+    var found = 0;
+    for (var k = 0; k < wdeEnzy.length; k++) {
+        if ((wdeEnzy[k][3] > 0) && !wdeHasSiteInSel(wdeEnzy[k][4], sel)) {
+            wdeEnzy[k][2] = 1;
+            found++;
+        } else {
+            wdeEnzy[k][2] = 0;
         }
     }
+    wdeDrawEnzymes();
+    wdeREdisp = 0;
+    if (found == 0) {
+        wdeRepaint();
+        browseTabFunctionality('WDE_restriction_sites');
+        alert("No restriction enzymes found!\n\nNo enzyme has sites only outside of the selection.");
+        return;
+    }
+    wdeHighlight();
+}
+
+window.wdeHasSiteInSel = wdeHasSiteInSel;
+function wdeHasSiteInSel(positions, sel) {
+    // Is one of the sites completely selected? positions is wdeEnzy[][4], sel as in wdeGetSelBases()
+    var seqLength = wdeGetSeq().length;
+    var listArr = positions.split(";");
+    for (var i = 1; i < listArr.length; i++) {
+        var posAr = listArr[i].split(",");
+        var outside = 0;
+        for (var p = 0; p < parseInt(posAr[1]); p++) {
+            // Over the start of a ring it goes on with base 1
+            var curr = (parseInt(posAr[0]) - 1 + p) % seqLength;
+            if ((curr < sel[0]) || (curr >= sel[1])) {
+                outside++;
+            }
+        }
+        if (outside == 0) {
+            return true;
+        }
+    }
+    return false;
 }
 
 
@@ -3690,6 +3751,28 @@ function wdeEnzyFoundCheck() {
     if (wdeEnzy[0][3] == "-") {
         wdeFindRE();
     }
+}
+
+window.wdeSelFoundCheck = wdeSelFoundCheck;
+function wdeSelFoundCheck() {
+    // Every edit forgets the found sites, so search again if something is selected.
+    // Returns how much is selected, the own sequence of the user counts like an enzyme
+    var sel = 0;
+    for (var k = 0; k < wdeEnzy.length; k++) {
+        if (wdeEnzy[k][2]) {
+            sel++;
+        }
+    }
+    if (sel > 0) {
+        wdeEnzyFoundCheck();
+    }
+    if (wdeUser[2]) {
+        sel++;
+        if (wdeUser[3] == "-") {
+            wdeFindUserSeq();
+        }
+    }
+    return sel;
 }
 
 window.wdeSelEnzymes = wdeSelEnzymes;
@@ -3835,8 +3918,27 @@ function wdePrintEnzy() {
     printWindow.close();
 }
 
+window.wdeDigHasFragments = wdeDigHasFragments;
+function wdeDigHasFragments() {
+    // List and gel need fragments, otherwise the user gets a message
+    wdeSelFoundCheck();
+    var digArr = wdeDigCleanDigList(wdeCircular);
+    if (!digArr) {
+        // Nothing was selected, this message was already shown
+        return false;
+    }
+    if (digArr.length == 0) {
+        alert("No cuts found!\n\nThe selected restriction enzymes do not cut the circular sequence.");
+        return false;
+    }
+    return true;
+}
+
 window.wdeDigList = wdeDigList;
 function wdeDigList() {
+    if (!wdeDigHasFragments()) {
+        return;
+    }
     document.getElementById("WDE_DIGEST").style.height = "500px";
     wdeDigUserChoice = "L";
     var digArr = wdeDigCleanDigList(wdeCircular);
@@ -3855,8 +3957,8 @@ function wdeDigList() {
     for (var i = 0; i < digArr.length; i++) {
         retVal += "<tr><td style='text-align:right'>" + digArr[i][0];
         retVal += "&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</td><td>&nbsp;&nbsp;&nbsp;";
-        retVal += digArr[i][3] + "</td><td style='text-align:right'>" + (digArr[i][4] - 1 + wdeZeroOne) + "&nbsp;&nbsp;&nbsp;</td><td>&nbsp;&nbsp;&nbsp;";
-        retVal += digArr[i][1] + "</td><td style='text-align:right'>" + (digArr[i][2] - 1 + wdeZeroOne);
+        retVal += wdeEscapeHTML(digArr[i][3]) + "</td><td style='text-align:right'>" + (digArr[i][4] - 1 + wdeZeroOne) + "&nbsp;&nbsp;&nbsp;</td><td>&nbsp;&nbsp;&nbsp;";
+        retVal += wdeEscapeHTML(digArr[i][1]) + "</td><td style='text-align:right'>" + (digArr[i][2] - 1 + wdeZeroOne);
         retVal += "&nbsp;&nbsp;&nbsp;</td><td style='text-align:right'>" + digArr[i][5] + " ng&nbsp;&nbsp;&nbsp;</td></tr>\n";
     }
     retVal += "</table>";
@@ -3866,14 +3968,15 @@ function wdeDigList() {
 
 window.wdeDigCleanDigList = wdeDigCleanDigList;
 function wdeDigCleanDigList(circ) {
-    var allPos = "";
+    // [][0] = name with the number of hits, [][1] = cut position, a name can contain any character
+    var allPos = [];
     var sel = 0;
     // Place user defined Sequence
-    if (wdeUser[2] && (wdeUser[6] != "")) {
+    if (wdeUser[2]) {
         sel++;
         var listArr = wdeUser[6].split(";");
         for (var k = 1; k < listArr.length; k++) {
-            allPos += ";" + wdeUser[0] + "(" + wdeUser[3] + ")," + listArr[k];
+            allPos.push([wdeUser[0] + "(" + wdeUser[3] + ")", listArr[k]]);
         }
     }
     // Place the Enzymes
@@ -3882,15 +3985,15 @@ function wdeDigCleanDigList(circ) {
             sel++;
             var listArr = wdeEnzy[k][6].split(";");
             for (var i = 1; i < listArr.length; i++) {
-                allPos += ";" + wdeEnzy[k][0] + "(" + wdeEnzy[k][3] + ")," + listArr[i];
+                allPos.push([wdeEnzy[k][0] + "(" + wdeEnzy[k][3] + ")", listArr[i]]);
             }
         }
     }
     if (sel == 0) {
         alert("Find & Select Restriction Enzymes first!");
     } else {
-        var listArr = allPos.split(";");
         var toSort = [];
+        // Cut positions are the number of bases in front of the cut
         // [0]  Fragment Length
         // [1]  Enzym End
         // [2]  Position End
@@ -3898,15 +4001,27 @@ function wdeDigCleanDigList(circ) {
         // [4]  Position Start
         // [5]  Weight in ng
         
-        var lastPos = 1;
+        var lastPos = 0;
         var lastEnz = "Start";
         var amount = document.getElementById('WDE_DIGEST_AMOUNT').value;
         var seqLength = wdeGetSeq().length;
         var baseWeight = amount / seqLength;
         var weight;
-        for (var i = 1; i < listArr.length; i++) {
-            var line = listArr[i].split(",");
-            toSort[(i - 1)] = [0,line[0],line[1]];
+        for (var i = 0; i < allPos.length; i++) {
+            var cutPos = parseInt(allPos[i][1]);
+            if (circ) {
+                // Cuts beside the start of a ring can be on the other side of it
+                while (cutPos < 1) {
+                    cutPos += seqLength;
+                }
+                while (cutPos > seqLength) {
+                    cutPos -= seqLength;
+                }
+            } else if ((cutPos < 1) || (cutPos >= seqLength)) {
+                // The enzyme would cut beside the ends of a linear sequence
+                continue;
+            }
+            toSort.push([0,allPos[i][0],cutPos]);
         }
         toSort.sort(wdeDigSortPos);
         for (var i = 0; i < toSort.length; i++) {
@@ -3922,14 +4037,19 @@ function wdeDigCleanDigList(circ) {
         }
         var rest = seqLength - lastPos;
         if (circ) {
-            toSort[0][0] = toSort[0][0] + rest + 1;
-            toSort[0][3] = lastEnz;
-            toSort[0][4] = lastPos;
-            weight = toSort[0][0] * baseWeight;
-            toSort[0][5] = weight.toFixed(2);
+            // A ring without a cut has no fragments
+            if (toSort.length > 0) {
+                toSort[0][0] = toSort[0][0] + rest;
+                toSort[0][3] = lastEnz;
+                toSort[0][4] = lastPos;
+                weight = toSort[0][0] * baseWeight;
+                toSort[0][5] = weight.toFixed(2);
+            }
         } else {
             weight = rest * baseWeight;
             toSort[toSort.length] = [rest,"End",seqLength,lastEnz,lastPos,weight.toFixed(2)];
+            // The list shows base 1 as start
+            toSort[0][4] = 1;
         }
         toSort.sort(wdeDigSortFrag);
     }
@@ -3956,6 +4076,9 @@ function wdeDigSortFrag(a, b) {
 
 window.wdeDigAsGelPic = wdeDigAsGelPic;
 function wdeDigAsGelPic() {
+    if (!wdeDigHasFragments()) {
+        return;
+    }
     document.getElementById("WDE_DIGEST").style.height = "500px";
     wdeDigUserChoice = "G";
     var retVal = wdeDigCreateSVG();
@@ -4074,7 +4197,7 @@ function wdeSaveGel() {
         var fileName = document.getElementById('SEQUENCE_ID').value + "_digest.html";
         wdeSaveFile(fileName, content, "html");
     }
-    if (wdeDigUserChoice == "G") {
+    if ((wdeDigUserChoice == "G") && wdeDigHasFragments()) {
         var content = wdeDigCreateSVG();
         var fileName = document.getElementById('SEQUENCE_ID').value + "_gel.svg";
         wdeSaveFile(fileName, content, "svg");
@@ -4114,32 +4237,15 @@ window.wdeMapSVG = wdeMapSVG;
 function wdeMapSVG(unique) {
     // A letter is 25 long , if text 0, space below +20 top - 40, line dist 60
     // Use 50 for hight
-    var resFound = true;
-    var sel = 0;
-    if (wdeEnzy[0][3] == "-") {
-        resFound = false;
-    }
     if (unique == "U") {
-        if (resFound == false) {
-            wdeFindRE();
-            resFound = true;
-        }
         wdeSelREsel('E', 1);
-    }
-    for (var k = 0; k < wdeEnzy.length; k++) {
-        if (wdeEnzy[k][2]){
-            sel++;
-        }
-    }
-    if (sel == 0) {
-        resFound = false;
     }
     var retVal = "";
     var circ = wdeCircular;
     var seqId = document.getElementById('SEQUENCE_ID').value;
     var seqLength = wdeGetSeq().length;
     var digArr = [];
-    if (resFound == true) {
+    if (wdeSelFoundCheck() > 0) {
         digArr = wdeDigCleanDigList(circ);
     }
     var maxY = [-500,500];
@@ -4343,7 +4449,8 @@ function wdeMapSVG(unique) {
         }
         for (var k = 0 ; k < digArr.length ; k++) {
             var rad = 2 * Math.PI * digArr[k][2] / seqLength;
-            digArr[k][6] = Math.floor(4 * digArr[k][2] / seqLength);
+            // A cut directly at the start of the ring belongs to the last quarter
+            digArr[k][6] = Math.min(3, Math.floor(4 * digArr[k][2] / seqLength));
             digArr[k][7] = Math.round(450 * Math.sin(rad)); // x1
             digArr[k][8] = Math.round(-450 * Math.cos(rad)); // y1
             digArr[k][9] = Math.round(475 * Math.sin(rad)); // x2
@@ -4613,17 +4720,14 @@ window.wdeTransInSel = wdeTransInSel;
 function wdeTransInSel() {
     // Works from the main tab and from the translate tab
     wdeKeepSelection();
-    var theSelection = "";
-    if (wdeMainRange) {
-        theSelection = wdeCleanSeq(wdeMainRange.toString());
-    }
-    if (theSelection == "") {
+    var sel = wdeMainSel;
+    if (!sel || (sel[0] == sel[1])) {
         alert("No sequence selected!\n\nSelect a part of the sequence on the main tab.");
         return;
     }
-    wdeVTransDNA = theSelection;
+    wdeVTransDNA = wdeGetSeq().substring(sel[0], sel[1]);
     wdeVTransDNACirc = 0;
-    wdeVTransDNAStart = wdeRangeBases(wdeMainRange)[0];
+    wdeVTransDNAStart = sel[0];
     wdeSelTransTable();
     browseTabFunctionality('WDE_translate');
 }
@@ -5387,6 +5491,8 @@ function wdeProteinOneThree(seqIn){
 // Sequences have to be of same length
 // Seq1 is expected to be ATGC
 // x masks methylation sites and returns allways false
+// seq1 is from the sequence, seq2 from the site. An ambiguous base of the sequence only fits
+// if every base it stands for is allowed by the site: r fits r, d, v and n
 window.wdeIsSameSeq = wdeIsSameSeq;
 function wdeIsSameSeq(seq1, seq2){
     if (seq1.length != seq2.length) {
@@ -5394,9 +5500,11 @@ function wdeIsSameSeq(seq1, seq2){
     }
     var retval = true;
     for (var i = 0; i < seq1.length ; i++) {
-        if ((seq1.charAt(i) != seq2.charAt(i)) &&
-            ((seq1.charAt(i) != "n") || 
-             (seq1.charAt(i) != "n") )) {
+        if (seq1.charAt(i) != seq2.charAt(i)) {
+            // An unknown base of the sequence only fits an n of the site
+            if (seq1.charAt(i) == "n") {
+                return false;
+            }
             if (seq1.charAt(i) == "a") {
                     var regEx = /[ctgyskb]/;
                     if (regEx.exec(seq2.charAt(i))) {
@@ -5426,58 +5534,58 @@ function wdeIsSameSeq(seq1, seq2){
                 return false;
             }
             if (seq1.charAt(i) == "r") {
-                    var regEx = /[tcy]/;
-                    if (regEx.exec(seq2.charAt(i))) {
+                    var regEx = /[dvn]/;
+                    if (!regEx.exec(seq2.charAt(i))) {
                         return false;
                     }
             }
             if (seq1.charAt(i) == "y") {
-                    var regEx = /[gar]/;
-                    if (regEx.exec(seq2.charAt(i))) {
+                    var regEx = /[bhn]/;
+                    if (!regEx.exec(seq2.charAt(i))) {
                         return false;
                     }
             }
             if (seq1.charAt(i) == "s") {
-                    var regEx = /[atw]/;
-                    if (regEx.exec(seq2.charAt(i))) {
+                    var regEx = /[bvn]/;
+                    if (!regEx.exec(seq2.charAt(i))) {
                         return false;
                     }
             }
             if (seq1.charAt(i) == "w") {
-                    var regEx = /[cgs]/;
-                    if (regEx.exec(seq2.charAt(i))) {
+                    var regEx = /[dhn]/;
+                    if (!regEx.exec(seq2.charAt(i))) {
                         return false;
                     }
             }
             if (seq1.charAt(i) == "k") {
-                    var regEx = /[acm]/;
-                    if (regEx.exec(seq2.charAt(i))) {
+                    var regEx = /[bdn]/;
+                    if (!regEx.exec(seq2.charAt(i))) {
                         return false;
                     }
             }
             if (seq1.charAt(i) == "m") {
-                    var regEx = /[tgk]/;
-                    if (regEx.exec(seq2.charAt(i))) {
+                    var regEx = /[hvn]/;
+                    if (!regEx.exec(seq2.charAt(i))) {
                         return false;
                     }
             }
             if (seq1.charAt(i) == "b") {
-                    if (seq2.charAt(i) == "a") {
+                    if (seq2.charAt(i) != "n") {
                         return false;
                     }
             }
             if (seq1.charAt(i) == "v") {
-                    if (seq2.charAt(i) == "t") {
+                    if (seq2.charAt(i) != "n") {
                         return false;
                     }
             }
             if (seq1.charAt(i) == "d") {
-                    if (seq2.charAt(i) == "c") {
+                    if (seq2.charAt(i) != "n") {
                         return false;
                     }
             }
             if (seq1.charAt(i) == "h") {
-                    if (seq2.charAt(i) == "g") {
+                    if (seq2.charAt(i) != "n") {
                         return false;
                     }
             }
@@ -5692,6 +5800,7 @@ function wdeTGCircularLinear(sel){
             sel = 1;
         }
     }
+    var changed = (sel != wdeCircular);
     var lButton = document.getElementById("wdeCircularButton");
     if (sel) {
         wdeCircular = 1;
@@ -5699,6 +5808,13 @@ function wdeTGCircularLinear(sel){
     } else {
         wdeCircular = 0;
         lButton.value = "Linear";
+    }
+    // Only a ring has sites over its start, so what was found has to be searched again
+    if (changed && (wdeEnzy[0][3] != "-")) {
+        wdeFindRE();
+    }
+    if (changed && (wdeUser[3] != "-")) {
+        wdeFindUserSeq();
     }
 }
 
@@ -5711,6 +5827,7 @@ function wdeTGDamDcm(sel,saveLS) {
             sel = 1;
         }
     }
+    var changed = (sel != wdeDamDcmSel);
     var box = document.getElementById("WDE_DAM_DCM");
     if (sel) {
         wdeDamDcmSel = 1;
@@ -5724,6 +5841,10 @@ function wdeTGDamDcm(sel,saveLS) {
             localStorage.setItem("wde_wdeDamDcmSel", "0");
         }
         box.checked=false;
+    }
+    // Methylation decides which sites can be cut, so what was found has to be searched again
+    if (changed && (wdeEnzy[0][3] != "-")) {
+        wdeFindRE();
     }
 }
 
