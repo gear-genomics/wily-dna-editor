@@ -85,6 +85,8 @@ var wdeVTransLetter = 1; // 0 = 1 Letter As, 1 = 3 Letter As
 var wdeVTransRevComp = 1;
 var wdeVTransDNA = "";
 var wdeVTransDNACirc;
+var wdeVTransDNAStart = 0; // Number of bases in front of the translated part
+var wdeVTransOrfStart = 2; // Count positions from 0, from 1 or 2 = like in the sequence
 var wdeVTransOrfView = 0;
 var wdeVTransOrfSortSize = 1;
 var wdeVGBAcc = "";
@@ -125,6 +127,7 @@ var wdeVFeatTransp = 0;
 
 var wdeSeqHigh = [];
 var wdeSeqFeat = [];
+var wdeMainRange = null; // Selected on the main tab, see wdeKeepSelection()
 
 var wdeInTestRun = 0;
 
@@ -144,6 +147,7 @@ window.addEventListener("beforeunload", function(e) {
 // Display Functions
 window.browseTabFunctionality = browseTabFunctionality;
 function browseTabFunctionality(tab) {
+  wdeKeepSelection();
   browseTabSelect(tab,'WDE_sel_main_tab','WDE_main_tab');
   browseTabSelect(tab,'WDE_sel_restriction_sites','WDE_restriction_sites');
   browseTabSelect(tab,'WDE_sel_digest','WDE_digest');
@@ -169,6 +173,20 @@ function browseTabSelect(sel,btn,tab) {
     button.style.zIndex="0";
     tabField.style.display="none";
   }
+}
+
+window.wdeKeepSelection = wdeKeepSelection;
+function wdeKeepSelection() {
+    // Browsers forget the selection when the main tab is hidden, then the kept one stays
+    var mainTab = document.getElementById('WDE_main_tab');
+    if (!mainTab || (mainTab.style.display == "none")) {
+        return;
+    }
+    wdeMainRange = null;
+    var sel = window.frames['WDE_RTF'].getSelection();
+    if (sel && sel.rangeCount) {
+        wdeMainRange = sel.getRangeAt(0).cloneRange();
+    }
 }
 
 window.wdeLoadTestSeq = wdeLoadTestSeq;
@@ -4457,21 +4475,37 @@ function wdeDigSVGFEatSort(a, b) {
 
 window.wdeTransInSel = wdeTransInSel;
 function wdeTransInSel() {
-    var sel, range;
-    if (window.frames['WDE_RTF'].getSelection) {
-        sel = window.frames['WDE_RTF'].getSelection();
-        var theSelection = sel.toString();
-        wdeVTransDNA =  wdeCleanSeq(theSelection);
-        wdeVTransDNACirc = 0;
-        wdeSelTransTable();
-        browseTabFunctionality('WDE_translate');
-    } 
+    // Works from the main tab and from the translate tab
+    wdeKeepSelection();
+    var theSelection = "";
+    if (wdeMainRange) {
+        theSelection = wdeCleanSeq(wdeMainRange.toString());
+    }
+    if (theSelection == "") {
+        alert("No sequence selected!\n\nSelect a part of the sequence on the main tab.");
+        return;
+    }
+    wdeVTransDNA = theSelection;
+    wdeVTransDNACirc = 0;
+    wdeVTransDNAStart = wdeBasesBefore(wdeMainRange);
+    wdeSelTransTable();
+    browseTabFunctionality('WDE_translate');
+}
+
+window.wdeBasesBefore = wdeBasesBefore;
+function wdeBasesBefore(range) {
+    // Number of bases from the start of the sequence to the start of the range
+    var before = range.cloneRange();
+    before.selectNodeContents(window.frames['WDE_RTF'].document.body);
+    before.setEnd(range.startContainer, range.startOffset);
+    return wdeCleanSeq(before.toString()).length;
 }
 
 window.wdeTransInAll = wdeTransInAll;
 function wdeTransInAll() {
     wdeVTransDNA = wdeCleanSeq(window.frames['WDE_RTF'].document.body.innerHTML);
     wdeVTransDNACirc = wdeCircular;
+    wdeVTransDNAStart = 0;
     wdeSelTransTable();
     browseTabFunctionality('WDE_translate');
 }
@@ -4771,6 +4805,11 @@ function wdeTransDrawFrame() {
         }
         frames[k] = retMark;
     }
+    // Number of the first translated base
+    var firstNr = wdeVTransOrfStart;
+    if (wdeVTransOrfStart == 2) {
+        firstNr = wdeVTransDNAStart + wdeZeroOne;
+    }
     // Now draw the output
     if (wdeVTransOrfView) {
         // Find the ORFs
@@ -4794,7 +4833,7 @@ function wdeTransDrawFrame() {
                     leng++;
                     if (inOrf == 0) {
                         // k - 6 is the frame, it starts 0, 1 or 2 bases later
-                        pos = i + (k - 6) + wdeZeroOne;
+                        pos = i + (k - 6) + firstNr;
                         inOrf = 1;
                     }
                 } else if (word == "nnn") {
@@ -4874,7 +4913,7 @@ function wdeTransDrawFrame() {
                         if (pos >= seq.length) {
                             pos = pos - seq.length;
                         }
-                        pos = pos + wdeZeroOne;
+                        pos = pos + firstNr;
                         inOrf = 1;
                     }
                 } else if (word == "nnn") {
@@ -4957,7 +4996,8 @@ function wdeTransDrawFrame() {
     } else {
         var digits = 0;
         var length = seq.length;
-            for (var i = length; i > 1 ; i = i / 10) {
+            // Space for the number of the last base
+            for (var i = firstNr + length - 1; i > 1 ; i = i / 10) {
             digits++;
         }
         digits++;
@@ -4968,7 +5008,7 @@ function wdeTransDrawFrame() {
             if (end > length) {
                 end = -1;
             }
-            var pNum = start + 1;
+            var pNum = start + firstNr;
             var num = pNum.toString();
             var number = "";
             for (var j = digits; j > num.length ; j--) {
@@ -5714,6 +5754,33 @@ function wdeTGTransFrameNr(sel,rPaint){
     }
 }
 
+window.wdeTGTransOrfStart = wdeTGTransOrfStart;
+function wdeTGTransOrfStart(sel,rPaint){
+    if (sel == -1) {
+        if (wdeVTransOrfStart == 2) {
+            sel = 0;
+        } else if (wdeVTransOrfStart == 0) {
+            sel = 1;
+        } else {
+            sel = 2;
+        }
+    }
+    var lButton = document.getElementById("wdeTransOrfStartButton");
+    if (sel == 0) {
+        wdeVTransOrfStart = 0;
+        lButton.value = "0";
+    } else if (sel == 1) {
+        wdeVTransOrfStart = 1;
+        lButton.value = "1";
+    } else {
+        wdeVTransOrfStart = 2;
+        lButton.value = "Seq";
+    }
+    if (rPaint) {
+        wdeSelTransTable();
+    }
+}
+
 window.wdeTGTransRevComp = wdeTGTransRevComp;
 function wdeTGTransRevComp(sel,rPaint){
     if (sel == -1) {
@@ -5835,6 +5902,7 @@ function wdeUpdateButtonsToDef(saveLS) {
     wdeTGOrfSort(wdeVTransOrfSortSize,0);
     wdeTGOrfView(wdeVTransOrfView,0);
     wdeTGTransFrameNr(wdeVTransFrameNr,0);
+    wdeTGTransOrfStart(wdeVTransOrfStart,0);
     wdeTGTransRevComp(wdeVTransRevComp,0);
     wdeTGTransTreeOne(wdeVTransLetter,0);
     wdeTGUserSel(wdeUser[2]);

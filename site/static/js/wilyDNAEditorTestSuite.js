@@ -503,6 +503,38 @@ function wdeTestAll() {
     document.getElementById('ORF_AS_NR').value = minOrfSize;
     wdeTGOrfView(0,0);
     wdeTestOutComp(wdeTestDataString_053(), currentTestOut, "No", testName, downloadDiff);
+
+    testName = "wdeTransInSel() from the translate tab";
+    wdeTestAddToOutput(testName + " - ");
+    wdeTestSelectOrfs();
+    // Only the first selected part counts
+    wdeTestAddSelection(1060, 1080);
+    wdeTestOpenTab('WDE_translate');
+    currentTestOut = wdeTestCatchAlerts(wdeTransInSel);
+    currentTestOut += "Bases: " + wdeVTransDNA + "\nIn front: " + wdeVTransDNAStart + "\n";
+    wdeTransInAll();
+    currentTestOut += "Translate All, in front: " + wdeVTransDNAStart + "\n";
+    wdeTestLoadSeq("Nothing selected", "ACGTACGT", []);
+    wdeTestOpenTab('WDE_translate');
+    currentTestOut += "Nothing selected:\n" + wdeTestCatchAlerts(wdeTransInSel);
+    wdeTestOutComp(wdeTestDataString_054(), currentTestOut, "No", testName, downloadDiff);
+
+    testName = "wdeTGTransOrfStart() with Seq, 0 and 1";
+    wdeTestAddToOutput(testName + " - ");
+    wdeTestSelectOrfs();
+    wdeTransInSel();
+    document.getElementById('ORF_AS_NR').value = "1";
+    currentTestOut = "";
+    for (var i = 0; i < 3; i++) {
+        currentTestOut += wdeTestShowCounting();
+        wdeTGTransOrfStart(-1,1);
+    }
+    // Seq follows the index of the main tab
+    wdeTGViewZeroOne(0,0);
+    currentTestOut += "Index 0, " + wdeTestShowCounting();
+    wdeTGViewZeroOne(1,0);
+    document.getElementById('ORF_AS_NR').value = minOrfSize;
+    wdeTestOutComp(wdeTestDataString_055(), currentTestOut, "No", testName, downloadDiff);
  
 
  // alert(wdeTestPRString);
@@ -988,6 +1020,54 @@ function wdeTestSelectBases(start, end) {
     wdeTestSimulateSelection(wdeTestBaseOffset(text, start), wdeTestBaseOffset(text, end));
 }
 
+window.wdeTestSelectOrfs = wdeTestSelectOrfs;
+function wdeTestSelectOrfs() {
+    // 1100 bases with one ORF on each strand, the bases 961..1040 get selected
+    var seq = "C".repeat(980) + "ATGGCCGCCTAA" + "C".repeat(8) + "TTAGGCGGCCAT" + "C".repeat(88);
+    wdeTestLoadSeq("Selection", seq, []);
+    wdeTestSelectBases(960, 1040);
+}
+
+window.wdeTestAddSelection = wdeTestAddSelection;
+function wdeTestAddSelection(start, end) {
+    // Selects a second part, like the mouse with the Ctrl key in Firefox
+    var doc = window.frames['WDE_RTF'].document;
+    var node = doc.getElementById("wdeStartNode").firstChild;
+    var range = doc.createRange();
+    range.setStart(node, wdeTestBaseOffset(node.data, start));
+    range.setEnd(node, wdeTestBaseOffset(node.data, end));
+    window.frames['WDE_RTF'].getSelection().addRange(range);
+}
+
+window.wdeTestOpenTab = wdeTestOpenTab;
+function wdeTestOpenTab(tab) {
+    browseTabFunctionality(tab);
+    // Asking for the height makes the browser hide the other tabs at once
+    return document.body.offsetHeight;
+}
+
+window.wdeTestShowCounting = wdeTestShowCounting;
+function wdeTestShowCounting() {
+    // The button, the bases and numbers of the frame view, then the names of the ORFs
+    var out = "Sequence Start: " + document.getElementById('wdeTransOrfStartButton').value + "\n";
+    wdeTGOrfView(0,1);
+    var lines = window.frames['WDE_TRANS'].document.body.textContent.split("\n");
+    for (var i = 1; i < lines.length; i++) {
+        if (/^ *\d+ \|/.test(lines[i])) {
+            out += lines[i - 1] + "\n" + lines[i] + "\n";
+        }
+    }
+    wdeTGOrfView(1,1);
+    lines = window.frames['WDE_TRANS'].document.body.textContent.split("\n");
+    for (var i = 0; i < lines.length; i++) {
+        if (/^>/.test(lines[i])) {
+            out += lines[i] + "\n";
+        }
+    }
+    wdeTGOrfView(0,0);
+    return out;
+}
+
 window.wdeTestEvent = wdeTestEvent;
 function wdeTestEvent(clipText, code, key) {
     // Replaces the event of the browser for cut, paste and keys
@@ -1013,6 +1093,9 @@ function wdeTestCatchAlerts(funct) {
     };
     try {
         funct();
+    }
+    catch (e) {
+        messages += "Error: " + e.message + "\n";
     }
     finally {
         window.alert = browserAlert;
@@ -18501,6 +18584,50 @@ function wdeTestDataString_053() {
     '&gt;test_15_6_F\n' +
     'MetAlaAlaAlaMetAla***\n\n' +
     '</pre>';
+    return str;
+}
+
+window.wdeTestDataString_054 = wdeTestDataString_054;
+function wdeTestDataString_054() {
+    var str = "Bases: CCCCCCCCCCCCCCCCCCCCATGGCCGCCTAACCCCCCCCTTAGGCGGCCATCCCCCCCC" +
+    "CCCCCCCCCCCCCCCCCCCC\n" +
+    "In front: 960\n" +
+    "Translate All, in front: 0\n" +
+    "Nothing selected:\n" +
+    "Message: No sequence selected! Select a part of the sequence on the main tab.\n";
+    return str;
+}
+
+window.wdeTestDataString_055 = wdeTestDataString_055;
+function wdeTestDataString_055() {
+    var str = "Sequence Start: Seq\n" +
+    "       CCCCCCCCCCCCCCCCCCCCATGGCCGCCTAACCCCCCCCTTAGGCGGCCATCCCCCCCC\n" +
+    "  961 |         |         |         |         |         |         |\n" +
+    "       CCCCCCCCCCCCCCCCCCCC\n" +
+    " 1021 |         |         |\n" +
+    ">test_981_3_F\n" +
+    ">test_1012_3_R\n" +
+    "Sequence Start: 0\n" +
+    "     CCCCCCCCCCCCCCCCCCCCATGGCCGCCTAACCCCCCCCTTAGGCGGCCATCCCCCCCC\n" +
+    "  0 |         |         |         |         |         |         |\n" +
+    "     CCCCCCCCCCCCCCCCCCCC\n" +
+    " 60 |         |         |\n" +
+    ">test_20_3_F\n" +
+    ">test_51_3_R\n" +
+    "Sequence Start: 1\n" +
+    "     CCCCCCCCCCCCCCCCCCCCATGGCCGCCTAACCCCCCCCTTAGGCGGCCATCCCCCCCC\n" +
+    "  1 |         |         |         |         |         |         |\n" +
+    "     CCCCCCCCCCCCCCCCCCCC\n" +
+    " 61 |         |         |\n" +
+    ">test_21_3_F\n" +
+    ">test_52_3_R\n" +
+    "Index 0, Sequence Start: Seq\n" +
+    "       CCCCCCCCCCCCCCCCCCCCATGGCCGCCTAACCCCCCCCTTAGGCGGCCATCCCCCCCC\n" +
+    "  960 |         |         |         |         |         |         |\n" +
+    "       CCCCCCCCCCCCCCCCCCCC\n" +
+    " 1020 |         |         |\n" +
+    ">test_980_3_F\n" +
+    ">test_1011_3_R\n";
     return str;
 }
 
