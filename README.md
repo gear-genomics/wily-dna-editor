@@ -43,13 +43,13 @@ The Wily DNA Editor draws graphic maps
 
 <p align="center"><img src="site/static/img/map.jpg"></p>
 
-Draw restriction maps with or without features for linear an circular sequences...
+Draw restriction maps with or without features for linear and circular sequences...
 
-The Wily DNA Editor visualize a digest as gel picture
------------------------------------------------------
+The Wily DNA Editor visualizes a digest as gel picture
+------------------------------------------------------
 <p align="center"><img src="site/static/img/gel.jpg"></p>
 
-Simulate band indensity or draw all bands black...
+Simulate band intensity or draw all bands black...
 
 The Wily DNA Editor translates DNA sequences
 --------------------------------------------
@@ -65,8 +65,8 @@ The Wily DNA Editor handles genbank features
 
 Use features to annotate regions in the DNA...
 
-The Wily DNA Editor gives you full conrol
------------------------------------------
+The Wily DNA Editor gives you full control
+------------------------------------------
 
 All calculation happens on your machine. You can load and save sequences in fasta and genbank format.
 Pictures can be saved as html or svg files to disk and modified for publication...

@@ -64,7 +64,7 @@
     </div>
 
     <div id="WDE_lonly_tab" class="WDE_tab_page">
-      <h2>The Wily DNA Editor is a everyday lab tool for handling sequences</h2>
+      <h2>The Wily DNA Editor is an everyday lab tool for handling sequences</h2>
       <p>...running with pure JavaScript in your browser - no need to install anything. The 
         use of the tool should be intuitive. Paste a DNA sequence in the main field and try 
         out to modify it using the buttons on top.
@@ -102,44 +102,44 @@
         DNA sequences can be loaded into wily using the GeneBank or Fasta format. 
         Alternatively, DNA sequences can be pasted in or copied out. Wily will remove 
         numbers and non-IUPAC characters. This can be handy to strip numbers while copying
-        content from one web interface to the input of a other webinterface. The main tab
+        content from one web interface to the input of another web interface. The main tab
         allows to reverse-complement the entire DNA or a selection. The DNA sequence may be
-        labled using upper/lower case. Features and restriction sites can color-code the 
+        labeled using upper/lower case. Features and restriction sites can color-code the 
         sequence. Clicking at a feature or a restriction site will update the info field 
         with matching information.
       </p>
       <p>
-        The screenshot state can be obtained by clicking "Load Sample", "Tab: Restriction 
-        Sites", "Find All", "Unique", "Highlight Selected in Sequence" and "Show Features" 
+        The screenshot state can be obtained by clicking "Load Example", "Tab: Restriction 
+        Sites", "Find All Restriction Sites", "Unique", "Highlight Selected in Sequence" and "Show Features" 
         back on the main tab.
       </p>
 
       <h3>The Wily DNA Editor finds restriction sites</h3>
       <p>
         <img src="static/img/digest.jpg" alt="Screenshot"><br />
-        First, restriction sites have to be found by clicking "Find All". Number are updated 
+        First, restriction sites have to be found by clicking "Find All Restriction Sites". Numbers are updated 
         and dedicated subsets like unique, absent or a defined number of cuts can be selected. 
         The selection can be adapted manually to the needs. Selected restriction sites can be 
         highlighted in the DNA sequence or used for digest. "Digest as List" will provide a 
         list of the cut site positions and the fragment length.
       </p>
       <p>
-        The screenshot state can be obtained by clicking "Load Sample", "Tab: Restriction
-        Sites", "Find All" and "Unique".
+        The screenshot state can be obtained by clicking "Load Example", "Tab: Restriction
+        Sites", "Find All Restriction Sites" and "Unique".
       </p>
 
-      <h3>The Wily DNA Editor visualize a digest as gel picture</h3>
+      <h3>The Wily DNA Editor visualizes a digest as gel picture</h3>
       <p>
       <img src="static/img/gel.jpg" alt="Screenshot"><br />
         Agarose gel images of restriction digests can be simulated by clicking "Digest as 
         Gel Picture" either on the "Restriction Sites" or the "Digest" tab. An individual 
-        marker can be used by modifying the "Marker" field. Band band indensity is simulated 
+        marker can be used by modifying the "Marker" field. Band intensity is simulated 
         based on fragment size or the bands are drawn black by triggering "Draw Bands Black".
         The image can be saved as SVG file or printed out.
       </p>
       <p>
-        The screenshot state can be obtained by clicking "Load Sample", "Tab: Restriction
-        Sites", "Find All", selecting "AclI" and "Digest as Gel Picture".
+        The screenshot state can be obtained by clicking "Load Example", "Tab: Restriction
+        Sites", "Find All Restriction Sites", selecting "AclI" and "Digest as Gel Picture".
       </p>
 
       <h3>The Wily DNA Editor draws graphic maps</h3>
@@ -150,22 +150,25 @@
         can be saved as SVG file or printed out.
       </p>
       <p>
-        The screenshot state can be obtained by clicking "Load Sample", "Tab: Restriction
-        Sites", "Find All" and "Map + Unique".
+        The screenshot state can be obtained by clicking "Load Example", "Tab: Restriction
+        Sites", "Find All Restriction Sites" and "Map + Unique".
       </p>
 
       <h3>The Wily DNA Editor translates DNA sequences</h3>
       <p>
         <img src="static/img/translate.jpg" alt="Screenshot"><br />
-        The DNA sequence can be translated into a prtein sequence. The user can choose between 
+        The DNA sequence can be translated into a protein sequence. The user can choose between 
         one, three or six frame translation with the "6 Frame" button. One letter amino acid 
-        code is availabe with the "3 Letter Code" button. Start codons are shown in dark green, 
+        code is available with the "3 Letter Code" button. Start codons are shown in dark green, 
         stop codons in red and open reading frames in light green.<br/>
         Alternatively, a list of open reading frames can be shown by clicking "View ORF List". 
-        This list can be sorted by ORF position or length.
+        This list can be sorted by ORF position or length.<br/>
+        The "Sequence Start" button sets how line numbers and ORF positions are counted: "Seq"
+        shows the positions in the entire sequence, "0" and "1" count from the start of the
+        translated part.
       </p>
       <p>
-        The screenshot state can be obtained by clicking "Load Sample" and "Translate All".
+        The screenshot state can be obtained by clicking "Load Example" and "Translate All".
       </p>
 
       <h3>The Wily DNA Editor handles genbank features</h3>
@@ -174,17 +177,17 @@
       DNA sequences can be annotated using features. The tab "Features" shows the features of 
       the current sequence. Frequently used features can be copied into a "Feature Library" 
       which is stored permanently and can be used to annotate known features in unknown DNA 
-      sequences. The color and shape of the features can be adapted to the users preference. 
+      sequences. The color and shape of the features can be adapted to the user's preference. 
       Wily will use a default set for common feature types. The "Features" are saved in 
-      Genebank format with the DNA sequence. The "Feature Library" is stored in the browsers 
-      local storage. It is strongly adviced to save the library on local disk by clicking 
+      Genebank format with the DNA sequence. The "Feature Library" is stored in the browser's 
+      local storage. It is strongly advised to save the library on local disk by clicking 
       "Save Library". The obtained file can be shared within labs, between computers and 
       reloaded using "Add Features from File:". "Reload Library" reads the library from 
-      local storage. This is usefull if the library was modified in a different Wily window 
+      local storage. This is useful if the library was modified in a different Wily window 
       on the same browser.
       </p>
       <p>
-        The screenshot state can be obtained by clicking "Load Sample", "Tab: Features" and 
+        The screenshot state can be obtained by clicking "Load Example", "Tab: Features" and 
     selecting CDS tet.
       </p>
     </div>
