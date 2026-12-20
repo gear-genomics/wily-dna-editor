@@ -34,7 +34,7 @@
 // OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 // Set here the Version
-var wdeVVersion = "1.3.1";
+var wdeVVersion = "1.3.2";
 
 // Link to Primer3Plus
 const uploadTargetP3P = "https://gear.embl.de/primer3plus/api/v1/upload";
@@ -89,7 +89,8 @@ var wdeVTransOrfView = 0;
 var wdeVTransOrfSortSize = 1;
 var wdeVGBAcc = "";
 var wdeVGBDBDate = "";
-var wdeVGBHeader = "ACCESSION   \nVERSION     \nSOURCE      .\n  ORGANISM  .\n";
+const wdeVGBHeaderDef = "ACCESSION   \nVERSION     \nSOURCE      .\n  ORGANISM  .\n";
+var wdeVGBHeader = wdeVGBHeaderDef;
 var wdeFeatures = [];
 var wdeFeatureLib = [];
 // http://www.insdc.org/documents/feature-table
@@ -598,7 +599,9 @@ window.wdePasteEvent  = wdePasteEvent ;
 function wdePasteEvent (e) {
     e.stopPropagation();
     e.preventDefault();
-    var toPaste = wdeCleanSeq(e.clipboardData.getData('text/plain'));
+    var clipText = wdeFirstEntry(e.clipboardData.getData('text/plain'), ">", "FASTA");
+    clipText = wdeRemoveFastaHeader(clipText);
+    var toPaste = wdeCleanSeqWarn(clipText);
     var sel, range;
     if (window.frames['WDE_RTF'].getSelection) {
         sel = window.frames['WDE_RTF'].getSelection();
@@ -769,7 +772,11 @@ function wdeLoadFile(f){
             var txt = event.target.result;
             var regEx1 = /\r\n/g;
             txt = txt.replace(regEx1, "\n");
-            window.frames['WDE_RTF'].document.body.innerHTML = wdeFormatSeq(wdeCleanSeq(wdeReadFile(txt, file.name)), wdeZeroOne, wdeNumbers);
+            if (/^LOCUS/.test(txt) && !wdeGenBankHasSeq(txt)) {
+                alert("The GenBank file has no sequence!\n\nNothing was loaded.");
+                return;
+            }
+            window.frames['WDE_RTF'].document.body.innerHTML = wdeFormatSeq(wdeCleanSeqWarn(wdeReadFile(txt, file.name)), wdeZeroOne, wdeNumbers);
         }
         reader.readAsText(file);
     } else {
@@ -782,9 +789,14 @@ window.wdeReadFile = wdeReadFile;
 function wdeReadFile(seq, file) {
     wdeCleanInputFields();
     wdeFeatures = [];
+    // Forget the header of the file loaded before
+    wdeVGBAcc = "";
+    wdeVGBDBDate = "";
+    wdeVGBHeader = wdeVGBHeaderDef;
     wdeSequenceModified();
     // FASTA file format
     if (/^>/.test(seq)) {
+        seq = wdeFirstEntry(seq, ">", "FASTA");
         var eoTitel = seq.indexOf("\n");
         var titel = seq.substring(1,eoTitel);
         document.getElementById('SEQUENCE_ID').value = titel;
@@ -793,6 +805,7 @@ function wdeReadFile(seq, file) {
     }
     // Genebank file format
     if (/^LOCUS/.test(seq)) {
+	    seq = wdeFirstEntry(seq, "LOCUS", "GenBank");
 	    var gbLin = seq.split("\n");
 	    if (/circular/.test(gbLin[0])) {
             wdeTGCircularLinear(1);
@@ -800,15 +813,18 @@ function wdeReadFile(seq, file) {
             wdeTGCircularLinear(0);
 	    }
 	    wdeVGBHeader = "";
-	    if (/^LOCUS\s+(.+?)\d+ bp/.test(gbLin[0])) {
+	    // Without a name the length follows directly after LOCUS
+	    var hasName = !(/^LOCUS\s+\d+ bp/.test(gbLin[0]));
+	    if (hasName && /^LOCUS\s+(.+?)\d+ bp/.test(gbLin[0])) {
 	    	 wdeVGBAcc = RegExp.$1;
 	    }
+	    var hasTopology = /circular|linear/.test(gbLin[0]);
 	    if (/circular\s+(.+$)/.test(gbLin[0])) {
 	    	 wdeVGBDBDate = RegExp.$1;
 	    } else if (/linear\s+(.+$)/.test(gbLin[0])) {
 	    	 wdeVGBDBDate = RegExp.$1;
-	    } else {
-	         /d+ bp\s+(.+$)/.test(gbLin[0]);
+	    } else if (!hasTopology && /\d+ bp\s+\S+\s+(.+$)/.test(gbLin[0])) {
+	    	 // Old files: the date follows after the molecule type
 	    	 wdeVGBDBDate = RegExp.$1;
 	    }
 	    var curHead = "";
@@ -868,6 +884,13 @@ function wdeReadFile(seq, file) {
 	        if (curSeq != -1) {
 	            curSeq += gbLin[k];
 	        }
+	    }
+	    // End of file reached, but the end mark // was missing
+	    if (curSeq != -1) {
+	        alert("The GenBank file has no // at the end!\n\nThe sequence may be incomplete.");
+	        wdeProcessGenebank(wdeFeatures);
+	        wdeFeatFocUpdate(-1);
+	        return curSeq;
 	    }
     }
     // If nothing works
@@ -998,6 +1021,14 @@ function wdeLoadLibFile(f){
             var txt = event.target.result;
             var regEx1 = /\r\n/g;
             txt = txt.replace(regEx1, "\n");
+            if (!(/^LOCUS/.test(txt))) {
+                alert("The library only reads GenBank files!\n\nNothing was loaded.");
+                return;
+            }
+            if (!wdeGenBankHasSeq(txt)) {
+                alert("The GenBank file has no sequence!\n\nNothing was loaded.");
+                return;
+            }
             wdeReadLibFile(txt, file.name);
         }
         reader.readAsText(file);
@@ -1011,11 +1042,13 @@ function wdeReadLibFile(seq, file) {
     var wdeLibFeatures = [];
     // Genebank file format
     if (/^LOCUS/.test(seq)) {
+	    seq = wdeFirstEntry(seq, "LOCUS", "GenBank");
 	    var gbLin = seq.split("\n");
 	    var curFeat = -1;
 	    var curSeq = -1;
 	    var curFeatCount = -1;
 	    var stillPos = 1;
+	    var endFound = 0;
 	    for (var k = 1; k < gbLin.length; k++) {
 	        if (/^FEATURES/.test(gbLin[k])) {
 	            curFeat = "";
@@ -1028,6 +1061,7 @@ function wdeReadLibFile(seq, file) {
 	        }
 	        if (/^\/\//.test(gbLin[k])) {
 	            wdeProcessGenebank(wdeLibFeatures);
+	            endFound = 1;
 	        }
 	        if (curFeat != -1) {
 	            var featKey = gbLin[k].substring(5,21);
@@ -1051,6 +1085,11 @@ function wdeReadLibFile(seq, file) {
 	        if (curSeq != -1) {
 	            curSeq += gbLin[k];
 	        }
+	    }
+	    // End of file reached, but the end mark // was missing
+	    if ((curSeq != -1) && (endFound == 0)) {
+	        alert("The GenBank file has no // at the end!\n\nThe sequence may be incomplete.");
+	        wdeProcessGenebank(wdeLibFeatures);
 	    }
     }
     curSeq = wdeCleanSeq(curSeq);
@@ -1902,11 +1941,56 @@ function wdeFormatSeq(seq, wdeZeroOne, wdeNumbers){
     return '<pre id="wdeStartNode"> ' + outSeq + " </pre>";
 }
 
+window.wdeFirstEntry = wdeFirstEntry;
+function wdeFirstEntry(text, startMark, format){
+    // Every entry starts with a new line and startMark, ">" or "LOCUS"
+    var entries = text.trim().split("\n" + startMark);
+    if (entries.length > 1) {
+        alert("Found " + entries.length + " " + format + " entries!\n\nOnly the first one is used.");
+    }
+    return entries[0] + "\n";
+}
+
+window.wdeGenBankHasSeq = wdeGenBankHasSeq;
+function wdeGenBankHasSeq(text){
+    // Only the first entry is loaded, so only this one counts
+    var first = text.split("\nLOCUS")[0];
+    // The line ORIGIN, then numbers and spaces, then at least one letter
+    return /^ORIGIN.*\n[\s\d]*[a-zA-Z]/m.test(first);
+}
+
+window.wdeRemoveFastaHeader = wdeRemoveFastaHeader;
+function wdeRemoveFastaHeader(text){
+    // Header lines start with ">", their letters would be read as bases
+    return text.replace(/^>.*$/gm, "");
+}
+
+window.wdeEscapeHTML = wdeEscapeHTML;
+function wdeEscapeHTML(text){
+    // Show names as they are, & has to be the first
+    var retVal = text.replace(/&/g, "&amp;");
+    retVal = retVal.replace(/</g, "&lt;");
+    retVal = retVal.replace(/>/g, "&gt;");
+    return retVal;
+}
+
 window.wdeCleanSeq = wdeCleanSeq;
 function wdeCleanSeq(seq){
     var retSeq = wdeCleanSeqWithMarks(seq);
     retSeq = retSeq.replace(/x/ig, "");
     return retSeq;
+}
+
+window.wdeCleanSeqWarn = wdeCleanSeqWarn;
+function wdeCleanSeqWarn(text){
+    // Same result as wdeCleanSeq, but tells if letters were lost
+    var seq = wdeCleanSeq(text);
+    var letters = text.replace(/[^a-z]/gi, "");
+    var lost = letters.length - seq.length;
+    if (lost > 0) {
+        alert("Removed " + lost + " letter(s) that are not DNA!\n\nPlease check the sequence.");
+    }
+    return seq;
 }
 
 window.wdeCleanSeqWithMarks = wdeCleanSeqWithMarks;
@@ -2154,12 +2238,18 @@ function wdeFeatTypeToInt(featType) {
     return wdeFeatColor.length;
 }
 
+window.wdeIsHexColor = wdeIsHexColor;
+function wdeIsHexColor(col){
+    // Color code without #: 3 or 6 digits out of 0-9 and a-f
+    return /^([0-9a-f]{3}|[0-9a-f]{6})$/i.test(col);
+}
+
 window.wdeFinFeatureColor = wdeFinFeatureColor;
 function wdeFinFeatureColor(arr, feat){
     var featName = ": " + arr[feat][2];
     if (/complement/.test(arr[feat][1])) {
         // Reverse Section
-        if (arr[feat][5] == "D") {
+        if ((arr[feat][5] == "D") || !(wdeIsHexColor(arr[feat][5]))) {
             var retVal = wdeFinFeatColSeg(arr[feat]);
             return [retVal[2], retVal[0] + featName + " (Reverse)", feat];
         } else {
@@ -2167,7 +2257,7 @@ function wdeFinFeatureColor(arr, feat){
         }
     } else {
         // Forward Section
-        if (arr[feat][4] == "D") {
+        if ((arr[feat][4] == "D") || !(wdeIsHexColor(arr[feat][4]))) {
             var retVal = wdeFinFeatColSeg(arr[feat]);
             return [retVal[1], retVal[0] + featName + " (Forward)", feat];
         } else {
@@ -2261,17 +2351,17 @@ function wdeFeatFocRepaint() {
 	    content += '<tr>\n';
 	    var colAr = wdeFinFeatColSeg(wdeFeatures[k]);
 	    var colFin = wdeFinFeatureColor(wdeFeatures, k);
-	    var dispPos = wdeParseFeatPos(wdeFeatures[k][1]);
+	    var dispPos = wdeEscapeHTML(wdeParseFeatPos(wdeFeatures[k][1]));
 	    if (/complement/.test(wdeFeatures[k][1])) {
 	        content += '<td style="' + selFeatHigh + 'text-align: center; background-color:' + colAr[2]  + '"'  + '>' + checkBoxStr + "</td>";
-	        content += '<td style="' + selFeatHigh + 'background-color:' + colAr[2]  + '"' + funCl + '>' + wdeFeatures[k][0] + "</td>";
-	        content += '<td style="' + selFeatHigh + 'background-color:' + colFin[0] + '"' + funCl + '>' + wdeFeatures[k][2] + "</td>";
+	        content += '<td style="' + selFeatHigh + 'background-color:' + colAr[2]  + '"' + funCl + '>' + wdeEscapeHTML(wdeFeatures[k][0]) + "</td>";
+	        content += '<td style="' + selFeatHigh + 'background-color:' + colFin[0] + '"' + funCl + '>' + wdeEscapeHTML(wdeFeatures[k][2]) + "</td>";
 	        content += '<td style="' + selFeatHigh + 'background-color:' + colFin[0] + '"' + funCl + '>Reverse</td>';
             content += '<td style="' + selFeatHigh + 'background-color:' + colFin[0] + '"' + funCl + '>' + dispPos + "</td>";
 	    } else {
 	        content += '<td style="' + selFeatHigh + 'text-align: center; background-color:' + colAr[1]  + '"'  + '>' + checkBoxStr + "</td>";
-	        content += '<td style="' + selFeatHigh + 'background-color:' + colAr[1]  + '"' + funCl + '>' + wdeFeatures[k][0] + "</td>";
-	        content += '<td style="' + selFeatHigh + 'background-color:' + colFin[0] + '"' + funCl + '>' + wdeFeatures[k][2] + "</td>";
+	        content += '<td style="' + selFeatHigh + 'background-color:' + colAr[1]  + '"' + funCl + '>' + wdeEscapeHTML(wdeFeatures[k][0]) + "</td>";
+	        content += '<td style="' + selFeatHigh + 'background-color:' + colFin[0] + '"' + funCl + '>' + wdeEscapeHTML(wdeFeatures[k][2]) + "</td>";
 	        content += '<td style="' + selFeatHigh + 'background-color:' + colFin[0] + '"' + funCl + '>Forward</td>';
 	        content += '<td style="' + selFeatHigh + 'background-color:' + colFin[0] + '"' + funCl + '>' + dispPos + "</td>";
 	    }
@@ -2450,9 +2540,9 @@ function wdeLibFocRepaint() {
 	    var colFin = wdeFinFeatureColor(wdeFeatureLib, k);
 	    var basePairs = wdeCleanSeq(wdeFeatureLib[k][10]);
 	    var colAr = wdeFinFeatColSeg(wdeFeatureLib[k]);
-	    content += '<td style="' + selLibFeHi + 'background-color:' + colFin[0] + '"' + funCl + '>' + wdeFeatureLib[k][2] + "</td>";
+	    content += '<td style="' + selLibFeHi + 'background-color:' + colFin[0] + '"' + funCl + '>' + wdeEscapeHTML(wdeFeatureLib[k][2]) + "</td>";
 	    content += '<td style="' + selLibFeHi + 'background-color:' + colFin[0] + '"' + funCl + '>' + basePairs.length + " bp</td>";
-	    content += '<td style="' + selLibFeHi + 'background-color:' + colAr[1]  + '"' + funCl + '>' + wdeFeatureLib[k][0] + "</td>";
+	    content += '<td style="' + selLibFeHi + 'background-color:' + colAr[1]  + '"' + funCl + '>' + wdeEscapeHTML(wdeFeatureLib[k][0]) + "</td>";
 	    content += "</tr>\n";
     }
     content += '</table>';
@@ -3806,6 +3896,10 @@ function wdeDigSVGBand(xPos,yPos,color) {
 window.wdeDigShowSVG = wdeDigShowSVG;
 function wdeDigShowSVG(svg, x, y) {
     var retVal = svg;
+    // The SVG becomes an address inside of src="...", % has to be the first
+    retVal = retVal.replace(/%/g, "%25");
+    retVal = retVal.replace(/&/g, "%26");
+    retVal = retVal.replace(/"/g, "%22");
     var regEx1 = /</g;
     retVal = retVal.replace(regEx1, "%3C");
     var regEx2 = />/g;
@@ -3967,7 +4061,7 @@ function wdeMapSVG(unique) {
 	    // [13]  color
 	    // [14]  print name
 	    retVal += "<circle cx='0' cy='0' r='450' stroke='black' stroke-width='6' fill='white' />";
-	    retVal += "<text x='0' y='-70' font-family='Courier' font-size='40' fill='black' text-anchor='middle'>" +  seqId + "</text>";
+	    retVal += "<text x='0' y='-70' font-family='Courier' font-size='40' fill='black' text-anchor='middle'>" +  wdeEscapeHTML(seqId) + "</text>";
 	    var base = "" + seqLength + " bp";
 	    retVal += "<text x='0' y='70' font-family='Courier' font-size='40' fill='black' text-anchor='middle'>" +  base + "</text>";
 
@@ -4156,7 +4250,7 @@ function wdeMapSVG(unique) {
 	        retVal += "' style='stroke:" + digArr[k][13] + ";stroke-width:5;fill:none' />";
 	        retVal += "<text x='" + x5 + "' y='" + y5;
 	        retVal += "' font-family='Courier' font-size='40' fill='" + digArr[k][13] + "' text-anchor='";
-	        retVal += orient + "'>" + digArr[k][14] + "</text>";
+	        retVal += orient + "'>" + wdeEscapeHTML(digArr[k][14]) + "</text>";
 	    }
     } else {
         digArr.sort(wdeDigSortPos);
@@ -4167,7 +4261,7 @@ function wdeMapSVG(unique) {
         var fragStart = wdeZeroOne;
         var fragEnd = seqLength - 1 + wdeZeroOne;
         var descr = seqId + " (" + fragStart + ".." + fragEnd + ")";
-	    retVal += "<text x='-125' y='270' font-family='Courier' font-size='40' fill='black' text-anchor='middle'>" +  descr + "</text>";
+	    retVal += "<text x='-125' y='270' font-family='Courier' font-size='40' fill='black' text-anchor='middle'>" +  wdeEscapeHTML(descr) + "</text>";
 	    for (var k = 0 ; k < digArr.length ; k++) {
 	        var xPos = Math.round(1250 * digArr[k][2] / seqLength - 750);
 	        var xLin = xPos;
@@ -4199,7 +4293,7 @@ function wdeMapSVG(unique) {
 	        retVal += yLin + "' style='stroke:rgb(0,0,0);stroke-width:5' />";
 	        retVal += "<text x='" + xText + "' y='" + yText;
 	        retVal += "' font-family='Courier' font-size='40' fill='black' text-anchor='begin'>";
-	        retVal += outText + "</text>";
+	        retVal += wdeEscapeHTML(outText) + "</text>";
 	    }
 	    if (wdeDigVShowFeatures) {
 	        lastX = [-1500];
@@ -4321,7 +4415,7 @@ function wdeMapSVG(unique) {
 	            }
 		        retVal += "<text x='" + xText + "' y='" + yText;
 		        retVal += "' font-family='Courier' font-size='40' fill='black' text-anchor='middle'>";
-		        retVal += outText + "</text>";
+		        retVal += wdeEscapeHTML(outText) + "</text>";
 	        }
 	    }
     }
@@ -4628,9 +4722,15 @@ function wdeTransDrawFrame() {
             circStart[0][0] = circStart[1][1];
             circStart[1][0] = circStart[2][1];
             circStart[2][0] = circStart[0][1];
-            circStart[3][0] = circStart[5][1];
+            circStart[3][0] = circStart[5][1];  
             circStart[4][0] = circStart[3][1];
             circStart[5][0] = circStart[4][1];
+        }
+        if (mismatch == 0) {
+            // Length divisible by 3: every frame continues in itself
+            for (var k = 0; k < 6 ; k++) {
+                circStart[k][0] = circStart[k][1];
+            }
         }
     }
     for (var k = 6 ; k < 9 ; k++) {
@@ -4681,13 +4781,20 @@ function wdeTransDrawFrame() {
             var orf = "";
             var leng = 0;
             var pos;
+            // End of an ORF over the origin, it is listed at its start
+            var inTail = (circStart[(k-6)][0] == "MMM");
 	        for (var i = 0 ; i < frames[k].length - 3; i = i + 3) {
 	            var word = frames[k].substring(i,(i+3));
-	            if (word == "MMM") {
+	            if (inTail) {
+	                if (word == "***") {
+	                    inTail = false;
+	                }
+	            } else if (word == "MMM") {
 	                orf += frames[(k - 6)].substring(i,(i+3));
 	                leng++;
 	                if (inOrf == 0) {
-	                    pos = i + wdeZeroOne;
+	                    // k - 6 is the frame, it starts 0, 1 or 2 bases later
+	                    pos = i + (k - 6) + wdeZeroOne;
 	                    inOrf = 1;
 	                }
 	            } else if (word == "nnn") {
@@ -4750,13 +4857,24 @@ function wdeTransDrawFrame() {
             var orf = "";
             var leng = 0;
             var pos;
+            // End of an ORF over the origin, it is listed at its start
+            var inTail = (circStart[(k-6)][0] == "MMM");
 	        for (var i = frames[k].length - 3 ; i >= 0 ; i = i - 3) {
 	            var word = frames[k].substring(i,(i+3));
-	            if (word == "MMM") {
+	            if (inTail) {
+	                if (word == "***") {
+	                    inTail = false;
+	                }
+	            } else if (word == "MMM") {
 	                orf += frames[(k - 6)].substring(i,(i+3));
 	                leng++;
 	                if (inOrf == 0) {
-	                    pos = i + wdeZeroOne + 2;
+	                    pos = i + (k - 9) + 2;
+	                    // On circular sequences the codon can span the origin
+	                    if (pos >= seq.length) {
+	                        pos = pos - seq.length;
+	                    }
+	                    pos = pos + wdeZeroOne;
 	                    inOrf = 1;
 	                }
 	            } else if (word == "nnn") {

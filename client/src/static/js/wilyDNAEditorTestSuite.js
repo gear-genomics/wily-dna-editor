@@ -412,6 +412,97 @@ function wdeTestAll() {
     wdeAnnotateSequence();
     currentTestOut = JSON.stringify(wdeFeatures);
     wdeTestOutComp(wdeTestDataString_043(), currentTestOut, "No", testName, downloadDiff);
+
+    wdeTestAddToOutput("\nTest Edit Functions:\n\n");
+
+    testName = "wdePasteEvent() inside of a feature";
+    wdeTestAddToOutput(testName + " - ");
+    wdeTestLoadEditSeq();
+    wdeTestSelectBases(20, 20);
+    wdePasteEvent(wdeTestEvent("CCATGG"));
+    wdeTestOutComp(wdeTestDataString_046(), wdeTestShowEdit(), "No", testName, downloadDiff);
+
+    testName = "wdeCutEvent() over the end of a feature";
+    wdeTestAddToOutput(testName + " - ");
+    wdeTestLoadEditSeq();
+    wdeTestSelectBases(25, 35);
+    var cutEvent = wdeTestEvent("");
+    wdeCutEvent(cutEvent);
+    currentTestOut = "Clipboard: " + cutEvent.clipboardData.getData() + "\n" + wdeTestShowEdit();
+    wdeTestOutComp(wdeTestDataString_047(), currentTestOut, "No", testName, downloadDiff);
+
+    testName = "wdeKeyDownEvent() with Backspace and a letter";
+    wdeTestAddToOutput(testName + " - ");
+    wdeTestLoadEditSeq();
+    wdeTestSelectBases(12, 17);
+    wdeKeyDownEvent(wdeTestEvent("", "Backspace", "Backspace"));
+    currentTestOut = "Backspace:\n" + wdeTestShowEdit();
+    wdeKeyDownEvent(wdeTestEvent("", "KeyG", "G"));
+    currentTestOut += "Letter:\n" + wdeTestShowEdit();
+    wdeTestOutComp(wdeTestDataString_048(), currentTestOut, "No", testName, downloadDiff);
+
+    testName = "wdePasteEvent() with FASTA and protein";
+    wdeTestAddToOutput(testName + " - ");
+    currentTestOut = wdeTestPasteText(">first\nGGGGG\nCCCCC\n");
+    currentTestOut += wdeTestPasteText(">first\nGGGGG\n>second\nTTTTT\n");
+    currentTestOut += wdeTestPasteText("MELVEE");
+    wdeTestOutComp(wdeTestDataString_049(), currentTestOut, "No", testName, downloadDiff);
+
+    wdeTestAddToOutput("\nTest Special Cases:\n\n");
+
+    testName = "wdeReadFile() on unusual GenBank";
+    wdeTestAddToOutput(testName + " - ");
+    var miniFile = wdeTestStringMiniGeneBank("MINI       12 bp    DNA     circular 22-JUL-2017");
+    var miniNoEnd = miniFile.replace("//\n", "");
+    var miniNoSeq = miniFile.replace("acgtacgtac gt", "");
+    var miniOther = miniFile.replace("acgtacgtac gt", "tttttttttt tt");
+    currentTestOut = "No end mark:\n" + wdeTestReadFile(miniNoEnd) + wdeTestShowEdit();
+    currentTestOut += "Two entries:\n" + wdeTestReadFile(miniFile + miniOther) + wdeTestShowEdit();
+    currentTestOut += "Library, no end mark:\n" + wdeTestReadLibrary(miniNoEnd);
+    currentTestOut += "Library, two entries:\n" + wdeTestReadLibrary(miniFile + miniOther);
+    // Only the sequence of the first entry counts
+    currentTestOut += "With sequence: " + wdeGenBankHasSeq(miniFile) + "\n";
+    currentTestOut += "Without sequence: " + wdeGenBankHasSeq(miniNoSeq + miniFile) + "\n";
+    // Normal, old without topology, without name, without date
+    var miniLocus = ["MINI       12 bp    DNA     circular 22-JUL-2017",
+                     "SCU49845       12 bp    DNA             PLN       21-JUN-1999",
+                     "12 bp    DNA     circular 19-DEC-2026",
+                     "PUC19       12 bp ds-DNA circular"];
+    for (var i = 0; i < miniLocus.length; i++) {
+        wdeTestReadFile(wdeTestStringMiniGeneBank(miniLocus[i]));
+        currentTestOut += "LOCUS: [" + wdeVGBAcc + "] [" + wdeVGBDBDate + "]\n";
+    }
+    wdeTestOutComp(wdeTestDataString_050(), currentTestOut, "No", testName, downloadDiff);
+
+    testName = "wdeSaveGenBank() after FASTA";
+    wdeTestAddToOutput(testName + " - ");
+    wdeTestReadFile(miniFile);
+    var fastaMessages = wdeTestReadFile(">fasta\nACGTACGT\n>second\nTTTT\n");
+    currentTestOut = wdeSaveGenBank()[1] + fastaMessages;
+    wdeTestOutComp(wdeTestDataString_051(), currentTestOut, "GB_No_Date", testName, downloadDiff);
+
+    testName = "Special characters in names and colors";
+    wdeTestAddToOutput(testName + " - ");
+    currentTestOut = wdeTestSpecialNames();
+    wdeTestOutComp(wdeTestDataString_052(), currentTestOut, "No", testName, downloadDiff);
+
+    testName = "wdeTransInAll() on a ring of 27 bp";
+    wdeTestAddToOutput(testName + " - ");
+    // The ORFs span the origin and the length is divisible by 3
+    wdeTestLoadSeq("Ring", "GCCGCCATGGCCTAACCCCCCATGGCC", []);
+    wdeTransInAll();
+    currentTestOut = window.frames['WDE_TRANS'].document.body.innerHTML + "\n";
+    var minOrfSize = document.getElementById('ORF_AS_NR').value;
+    document.getElementById('ORF_AS_NR').value = "1";
+    wdeTGOrfView(1,1);
+    currentTestOut += window.frames['WDE_TRANS'].document.body.innerHTML + "\n";
+    // The same ring turned, now the reverse start codon spans the origin
+    wdeTestLoadSeq("Ring", "TGGCCTAACCCCCCATGGCCGCCGCCA", []);
+    wdeTransInAll();
+    currentTestOut += window.frames['WDE_TRANS'].document.body.innerHTML;
+    document.getElementById('ORF_AS_NR').value = minOrfSize;
+    wdeTGOrfView(0,0);
+    wdeTestOutComp(wdeTestDataString_053(), currentTestOut, "No", testName, downloadDiff);
  
 
  // alert(wdeTestPRString);
@@ -854,6 +945,182 @@ function wdeTestLoadTinyGeneBank() {
     window.frames['WDE_RTF'].document.body.innerHTML = wdeFormatSeq(wdeCleanSeq(wdeReadFile(seq, "pHUGE.gb")), wdeZeroOne, wdeNumbers);
     browseTabFunctionality('WDE_main_tab');
     wdeSequenceModified();
+}
+
+window.wdeTestLoadSeq = wdeTestLoadSeq;
+function wdeTestLoadSeq(name, seq, features) {
+    document.getElementById('SEQUENCE_ID').value = name;
+    window.frames['WDE_RTF'].document.body.innerHTML = wdeFormatSeq(seq, wdeZeroOne, wdeNumbers);
+    wdeFeatures = features;
+    wdeFeatFocUpdate(-1);
+    browseTabFunctionality('WDE_main_tab');
+    wdeSequenceModified();
+}
+
+window.wdeTestLoadEditSeq = wdeTestLoadEditSeq;
+function wdeTestLoadEditSeq() {
+    // 60 bases, every block of ten is different
+    var seq = "AAAAACCCCCGGGGGTTTTTACACACACACGTGTGTGTGTAGAGAGAGAGCTCTCTCTCT";
+    var features = [["gene","11..30","one","U","D","D","D","","",1],
+                    ["CDS","complement(41..50)","two","U","D","D","D","","",1]];
+    wdeTestLoadSeq("Edit", seq, features);
+}
+
+window.wdeTestBaseOffset = wdeTestBaseOffset;
+function wdeTestBaseOffset(text, base) {
+    // Place behind a base, the text has numbers and spaces between the bases
+    var count = 0;
+    for (var i = 0; i < text.length; i++) {
+        if (/[a-z]/i.test(text.charAt(i))) {
+            count++;
+            if (count == base) {
+                return i + 1;
+            }
+        }
+    }
+    return text.length;
+}
+
+window.wdeTestSelectBases = wdeTestSelectBases;
+function wdeTestSelectBases(start, end) {
+    // Selects the bases behind start up to end, the same number only sets the cursor
+    var text = window.frames['WDE_RTF'].document.getElementById("wdeStartNode").firstChild.data;
+    wdeTestSimulateSelection(wdeTestBaseOffset(text, start), wdeTestBaseOffset(text, end));
+}
+
+window.wdeTestEvent = wdeTestEvent;
+function wdeTestEvent(clipText, code, key) {
+    // Replaces the event of the browser for cut, paste and keys
+    return {
+        code: code,
+        key: key,
+        clipboardData: {
+            getData: function() { return clipText; },
+            setData: function(type, text) { clipText = text; }
+        },
+        stopPropagation: function() { },
+        preventDefault: function() { }
+    };
+}
+
+window.wdeTestCatchAlerts = wdeTestCatchAlerts;
+function wdeTestCatchAlerts(funct) {
+    // Collects the messages, the browser would wait for a click
+    var messages = "";
+    var browserAlert = window.alert;
+    window.alert = function(text) {
+        messages += "Message: " + text.replace(/\n+/g, " ") + "\n";
+    };
+    try {
+        funct();
+    }
+    finally {
+        window.alert = browserAlert;
+    }
+    return messages;
+}
+
+window.wdeTestShowEdit = wdeTestShowEdit;
+function wdeTestShowEdit() {
+    // The sequence, then one line for every feature
+    var out = wdeCleanSeq(window.frames['WDE_RTF'].document.body.innerHTML) + "\n";
+    for (var k = 0; k < wdeFeatures.length; k++) {
+        out += wdeFeatures[k][2] + ": " + wdeFeatures[k][1] + "\n";
+    }
+    return out;
+}
+
+window.wdeTestPasteText = wdeTestPasteText;
+function wdeTestPasteText(text) {
+    wdeTestLoadEditSeq();
+    wdeTestSelectBases(20, 20);
+    var messages = wdeTestCatchAlerts(function() {
+        wdePasteEvent(wdeTestEvent(text));
+    });
+    return messages + wdeTestShowEdit();
+}
+
+window.wdeTestReadFile = wdeTestReadFile;
+function wdeTestReadFile(text) {
+    // Reads like wdeLoadFile() and returns the messages
+    return wdeTestCatchAlerts(function() {
+        var seq = wdeCleanSeq(wdeReadFile(text, "mini.gb"));
+        window.frames['WDE_RTF'].document.body.innerHTML = wdeFormatSeq(seq, wdeZeroOne, wdeNumbers);
+    });
+}
+
+window.wdeTestReadLibrary = wdeTestReadLibrary;
+function wdeTestReadLibrary(text) {
+    // The messages, then name and sequence of every library feature
+    wdeFeatureLib = [];
+    var out = wdeTestCatchAlerts(function() {
+        wdeReadLibFile(text, "mini.gb");
+    });
+    for (var k = 0; k < wdeFeatureLib.length; k++) {
+        out += wdeFeatureLib[k][2] + ": " + wdeCleanSeq(wdeFeatureLib[k][10]) + "\n";
+    }
+    return out;
+}
+
+window.wdeTestShowMapTexts = wdeTestShowMapTexts;
+function wdeTestShowMapTexts() {
+    // The map is an image with the SVG as address, one line for every text with its color
+    var img = window.frames['WDE_DIGEST'].document.body.getElementsByTagName("img")[0];
+    var svg = img.getAttribute("src").replace("data:image/svg+xml,", "");
+    try {
+        svg = decodeURIComponent(svg);
+    }
+    catch (e) {
+        return "Broken address\n";
+    }
+    var texts = new DOMParser().parseFromString(svg, "image/svg+xml").getElementsByTagName("text");
+    var out = "";
+    for (var i = 0; i < texts.length; i++) {
+        out += texts[i].textContent + " - " + texts[i].getAttribute("fill") + "\n";
+    }
+    return out;
+}
+
+window.wdeTestShowTable = wdeTestShowTable;
+function wdeTestShowTable(frame) {
+    // One line for every row: the text of the cells, then the colors of the row
+    var rows = window.frames[frame].document.body.getElementsByTagName("tr");
+    var out = "";
+    for (var i = 1; i < rows.length; i++) {
+        var cells = rows[i].getElementsByTagName("td");
+        var texts = [];
+        var colors = [];
+        for (var k = 0; k < cells.length; k++) {
+            texts.push(cells[k].textContent);
+            if (colors.indexOf(cells[k].style.backgroundColor) == -1) {
+                colors.push(cells[k].style.backgroundColor);
+            }
+        }
+        out += texts.join(" | ") + " - " + colors.join(" ") + "\n";
+    }
+    return out;
+}
+
+window.wdeTestSpecialNames = wdeTestSpecialNames;
+function wdeTestSpecialNames() {
+    // Names have to appear as they are, a wrong color has to become the color of the type
+    var name = 'A&B <C> "D" 50%';
+    var wrongColor = 'f00"><b>';
+    var features = [["gene","<11..30",name,"U",wrongColor,"D","D","","",1],
+                    ["a<b","complement(41..50)","5'->3' <E>","U","D",wrongColor,"D","","",1],
+                    ["c<d","52..58<b>","three","U","6464ff","D","D","","",1]];
+    wdeTestLoadSeq("Seq " + name, "ACGTACGTAC".repeat(6), features);
+    wdeDigMapDis('S');
+    var out = "Circular map:\n" + wdeTestShowMapTexts();
+    wdeTGCircularLinear(0);
+    wdeDigMapDis('S');
+    out += "Linear map:\n" + wdeTestShowMapTexts();
+    wdeTGCircularLinear(1);
+    out += "Features:\n" + wdeTestShowTable('WDE_FEAT_L');
+    wdeFeatureLib = [["c<d","",name,"U",wrongColor,"D","D","","",1,"ACGTACGT"]];
+    wdeLibFocUpdate(-1);
+    out += "Library:\n" + wdeTestShowTable('WDE_LIB_L');
+    return out;
 }
 
 ////////////////////////////////////////////////////////
@@ -13102,7 +13369,7 @@ function wdeTestDataString_030() {
 
 window.wdeTestDataString_031 = wdeTestDataString_031;
 function wdeTestDataString_031() {
-    var str = "<pre>&gt;test_406_832_F\nMetProLeuSerTyrGlnHisPheA" +
+    var str = "<pre>&gt;test_407_832_F\nMetProLeuSerTyrGlnHisPheA" +
     "rgArgLeuLeuLeuLeuAspAspGluAlaGlyPro\nLeuGluGluGluLeuProArgLe" +
     "uAlaAspGluGlyLeuAsnArgArgValAlaGluAsp\nLeuAsnLeuGlyAsnLeuAsn" +
     "ValSerIleProTrpThrHisLysValGlyAsnPheThr\nGlyLeuTyrSerSerThrV" +
@@ -13145,7 +13412,7 @@ function wdeTestDataString_031() {
     "hrSerPheValTyrValProSerAlaLeuAsnProAlaAspAspProSer\nArgGlyAr" +
     "gLeuGlyLeuSerArgProLeuLeuArgLeuProPheArgProThrThrGly\nArgThr" +
     "SerLeuTyrAlaAspSerProSerValProSerHisLeuProAspArgValHis\nPheA" +
-    "laSerProLeuHisValAlaTrpArgProPro***\n\n&gt;test_946_389_F\nM" +
+    "laSerProLeuHisValAlaTrpArgProPro***\n\n&gt;test_948_389_F\nM" +
     "etGlyGlnAsnLeuSerThrSerAsnProLeuGlyPhePheProAspHisGlnLeuAsp\n" +
     "ProAlaPheArgAlaAsnThrAlaAsnProAspTrpAspPheAsnProAsnLysAspThr" +
     "\nTrpProAspAlaAsnLysValGlyAlaGlyAlaPheGlyLeuGlyPheThrProProH" +
@@ -13166,7 +13433,7 @@ function wdeTestDataString_031() {
     "AlaArgPheSerTrpLeuSerLeuLeuVal\nProPheValGlnTrpPheValGlyLeuS" +
     "erProThrValTrpLeuSerValIleTrpMet\nMetTrpTyrTrpGlyProSerLeuTy" +
     "rSerIleLeuSerProPheLeuProLeuLeuPro\nIlePhePheCysLeuTrpValTyr" +
-    "Ile***\n\n&gt;test_3094_212_F\nMetGlnLeuPheHisLeuCysLeuIleIl" +
+    "Ile***\n\n&gt;test_3096_212_F\nMetGlnLeuPheHisLeuCysLeuIleIl" +
     "eSerCysSerCysProThrValGlnAlaSer\nLysLeuCysLeuGlyTrpLeuTrpGly" +
     "MetAspIleAspProTyrLysGluPheGlyAla\nThrValGluLeuLeuSerPheLeuP" +
     "roSerAspPhePheProSerValArgAspLeuLeu\nAspThrAlaSerAlaLeuTyrAr" +
@@ -13177,17 +13444,8 @@ function wdeTestDataString_031() {
     "GluTyrLeuValSerPheGlyValTrpIleArgThrProProAla\nTyrArgProProA" +
     "snAlaProIleLeuSerThrLeuProGluThrThrValValArgArg\nArgGlyArgSe" +
     "rProArgArgArgThrProSerProArgArgArgArgSerGlnSerPro\nArgArgArg" +
-    "ArgSerGlnSerArgGluSerGlnCys***\n\n&gt;test_1_183_F\nMetAspIl" +
-    "eAspProTyrLysGluPheGlyAlaThrValGluLeuLeuSerPheLeuPro\nSerAsp" +
-    "PhePheProSerValArgAspLeuLeuAspThrAlaSerAlaLeuTyrArgGlu\nAlaL" +
-    "euGluSerProGluHisCysSerProHisHisThrAlaLeuArgGlnAlaIleLeu\nCy" +
-    "sTrpGlyGluLeuMetThrLeuAlaThrTrpValGlyValAsnLeuGluAspProAla\n" +
-    "SerArgAspLeuValValSerTyrValAsnThrAsnMetGlyLeuLysPheArgGlnLeu" +
-    "\nLeuTrpPheHisIleSerCysLeuThrPheGlyArgGluThrValIleGluTyrLeuV" +
-    "al\nSerPheGlyValTrpIleArgThrProProAlaTyrArgProProAsnAlaProIl" +
-    "eLeu\nSerThrLeuProGluThrThrValValArgArgArgGlyArgSerProArgArg" +
-    "ArgThr\nProSerProArgArgArgArgSerGlnSerProArgArgArgArgSerGlnS" +
-    "erArgGlu\nSerGlnCys***\n\n&gt;test_2656_154_F\nMetAlaAlaArgL" +
+    "ArgSerGlnSerArgGluSerGlnCys***\n\n" +
+    "&gt;test_2656_154_F\nMetAlaAlaArgL" +
     "euCysCysGlnLeuAspProAlaArgAspValLeuCysLeuArgPro\nValGlyAlaGl" +
     "uSerCysGlyArgProPheSerGlySerLeuGlyThrLeuSerSerPro\nSerProSer" +
     "AlaValProThrAspHisGlyAlaHisLeuSerLeuArgGlyLeuProVal\nCysAlaP" +
@@ -13196,39 +13454,39 @@ function wdeTestDataString_031() {
     "AlaMetSerThrThrAspLeuGluAlaTyrPheLysAspCysLeuPheLysAspTrp\nG" +
     "luGluLeuGlyGluGluIleArgLeuLysValPheValLeuGlyGlyCysArgHisLys\n" +
     "LeuValCysAlaProAlaProCysAsnPhePheThrSerAla***\n\n&gt;test_25" +
-    "50_133_R\nMetAspArgGlnArgSerArgLysGlySerThrHisAlaLeuMetAlaHi" +
+    "51_133_R\nMetAspArgGlnArgSerArgLysGlySerThrHisAlaLeuMetAlaHi" +
     "sAspGlnAla\nProAlaSerGlyGlyCysValSerLysHisLeuAlaGlnThrTrpPro" +
     "LeuProGlyAsn\nGlyValLysValGlnValLeuPheThrGlnLysGlyLeuValSerT" +
     "rpArgGluSerGlu\nSerLeuLeuArgLeuAsnThrCysIleGlnArgHisGlnArgAr" +
     "gIleThrThrLeuCys\nLysArgGlySerLysThrGlnLysThrHisAsnSerLeuThr" +
     "TyrPheProIleAsnArg\nProValAsnArgLysPheSerLysThrPhePheAspPheL" +
     "euTyrAspValPheLeuTrp\nGlnGlyProIleThrSerAsnAspIleThrHisLysIl" +
-    "e***\n\n&gt;test_2889_95_R\nMetArgArgAlaGluValLysArgSerAlaHi" +
+    "e***\n\n&gt;test_2891_95_R\nMetArgArgAlaGluValLysArgSerAlaHi" +
     "sGlyProAlaAspGluLysAlaGlnThr\nGlySerProArgLysGluArgCysAlaPro" +
     "TrpSerValGlyThrAlaAspGlyGluGly\nAspGluArgValProSerAspProGluL" +
     "ysGlyArgProGlnAspSerAlaProThrGly\nArgLysGlnArgThrSerArgAlaGl" +
     "ySerSerTrpGlnHisSerLeuAlaAlaMetGlu\nThrMetTyrIleCysGlyIleGly" +
-    "GlnGlnSerTyrGlnSerArg***\n\n&gt;test_654_62_R\nMetTyrIleArgL" +
+    "GlnGlnSerTyrGlnSerArg***\n\n&gt;test_655_62_R\nMetTyrIleArgL" +
     "ysArgTrpCysPheProMetArgIleLysAspArgTyrSerArgArg\nIleLysProSe" +
     "rLysValProHisLeuMetSerProArgAsnThrAsnIleGluIlePro\nGluIleGlu" +
     "IlePheCysAspAlaAlaIleGluThrPheValCysGluAlaArgGluPhe\nPhePhe*" +
-    "**\n\n&gt;test_2847_61_R\nMetArgArgHisArgArgGlyValArgValLysA" +
+    "**\n\n&gt;test_2848_61_R\nMetArgArgHisArgArgGlyValArgValLysA" +
     "rgGlyAlaProArgGlyArgSerGlu\nArgGlnThrGluLysGlyThrArgGluSerGl" +
     "nAlaThrProArgArgValValArgArg\nIleGlnArgArgArgAspValAsnLysGly" +
-    "ArgProAlaGlnAspProValGlySerThr\nAla***\n\n&gt;test_1446_60_R" +
+    "ArgProAlaGlnAspProValGlySerThr\nAla***\n\n&gt;test_1447_60_R" +
     "\nMetPheSerMetPheSerAlaGlySerProIleLeuGluLysIleAspAspLysGlyG" +
     "lu\nAlaValValArgThrGlyPheThrValProGluLeuGluProProAlaGlyLysTy" +
     "rArg\nProLeuThrLeuGlySerCysArgValTrpTrpLysValValGluPheHisCys" +
-    "MetAla\n***\n\n&gt;test_2164_56_F\nMetSerLeuAspValMetGlyProC" +
+    "MetAla\n***\n\n&gt;test_2166_56_F\nMetSerLeuAspValMetGlyProC" +
     "ysHisLysAsnThrSerTyrLysLysSerLysAsn\nValLeuGluAsnPheLeuLeuTh" +
     "rGlyLeuLeuIleGlyLysTyrValAsnGluLeuTrp\nValPheTrpValLeuLeuPro" +
-    "LeuLeuHisAsnValValIleLeuArg***\n\n&gt;test_544_49_F\nMetLeuV" +
+    "LeuLeuHisAsnValValIleLeuArg***\n\n&gt;test_546_49_F\nMetLeuV" +
     "alPheLeuGlyLeuIleArgTrpGlyThrLeuLeuGlyPheIleLeuLeuLeu\nTyrLe" +
     "uSerLeuIleLeuIleGlyLysHisHisLeuPheLeuIleTyrIleTyrThrLys\nThr" +
-    "LeuSerLysAsnValAsnSerLeu***\n\n&gt;test_2112_45_R\nMetTyrThr" +
+    "LeuSerLysAsnValAsnSerLeu***\n\n&gt;test_2113_45_R\nMetTyrThr" +
     "GlnArgGlnLysLysIleGlyAsnSerGlyLysLysGlyLeuLysMetLeu\nTyrArgL" +
     "euGlyProGlnTyrHisIleIleHisIleThrGluSerGlnThrValGlyGlu\nSerPr" +
-    "oThrAsnHis***\n\n&gt;test_2985_37_R\nMetProGlnGlyArgSerLeuTh" +
+    "oThrAsnHis***\n\n&gt;test_2986_37_R\nMetProGlnGlyArgSerLeuTh" +
     "rLeuLeuArgValGlnGluSerSerTyrValArgPro\nTrpAlaIlePheGlyGlyArg" +
     "SerArgTrpSerProCysAspValGlnArg***\n\n&gt;test_2137_31_F\nMet" +
     "GlyLeuLeuSerLysPheTyrGlyLeuCysHisTrpMetLeuTrpValLeuAlaThr\nA" +
@@ -13238,46 +13496,35 @@ function wdeTestDataString_031() {
     "MetPheAlaProAspLeuLeuArgAlaLysGlnAlaAlaArgSerSerAlaValTrpIle" +
     "\nGlyArgGlyAlaGluLysValProArgMetArg***\n\n&gt;test_1797_29_R" +
     "\nMetValProCysTrpLeuLeuArgIleLeuGluLeuGluAspLysArgAlaThrTyrL" +
-    "eu\nAspSerProGluGluProThrArgArg***\n\n&gt;test_921_28_R\nMet" +
+    "eu\nAspSerProGluGluProThrArgArg***\n\n&gt;test_923_28_R\nMet" +
     "ValThrHisLysMetArgArgTyrValLeuPheLeuSerTyrIleIleTyrProPro\nS" +
     "erIleGluCysValAsnSerVal***\n\n&gt;test_2502_25_R\nMetThrLysP" +
     "roGlnProValGlyValAlaSerAlaAsnThrTrpHisArgProGlyArg\nCysArgAl" +
-    "aThrGly***\n\n&gt;test_1809_24_R\nMetGlnValArgHisGlyProValLe" +
+    "aThrGly***\n\n&gt;test_1810_24_R\nMetGlnValArgHisGlyProValLe" +
     "uValValGluAspProGlyIleArgGlyGlnThr\nGlyAsnIlePro***\n\n&gt;t" +
-    "est_2344_24_F\nMetHisValPheAsnLeuSerArgLeuSerLeuSerArgGlnLeu" +
-    "ThrArgProPheCys\nValAsnAsnThr***\n\n&gt;test_1890_23_R\nMetG" +
+    "est_2346_24_F\nMetHisValPheAsnLeuSerArgLeuSerLeuSerArgGlnLeu" +
+    "ThrArgProPheCys\nValAsnAsnThr***\n\n&gt;test_1891_23_R\nMetG" +
     "lyIleGlnValGlnPheProSerGluGlyLeuValGlnGlnGlnGluGlyTyrIle\nGl" +
     "uValPro***\n\n&gt;test_1899_22_R\nMetMetGlyTrpGluTyrArgCysAs" +
     "nPheArgProLysValTrpTyrSerAsnArgArg\nAspThr***\n\n&gt;test_31" +
-    "33_22_F\nMetSerTyrCysSerSerLeuGlnAlaValProTrpValAlaLeuGlyHis" +
-    "GlyHisArg\nProLeu***\n\n&gt;test_1710_20_R\nMetArgHisSerSerA" +
+    "34_22_F\nMetSerTyrCysSerSerLeuGlnAlaValProTrpValAlaLeuGlyHis" +
+    "GlyHisArg\nProLeu***\n\n&gt;test_1711_20_R\nMetArgHisSerSerA" +
     "rgMetLysArgLysMetIleLysArgArgArgHisIleGlnArg\n***\n\n&gt;tes" +
-    "t_3096_20_R\nMetValLeuValArgArgProIleTyrAlaTyrSerLeuLeuValGl" +
+    "t_3097_20_R\nMetValLeuValArgArgProIleTyrAlaTyrSerLeuLeuValGl" +
     "nArgProLeuThr\n***\n\n&gt;test_1101_17_R\nMetLeuGlnLeuLeuPro" +
     "CysTrpArgLeuAlaArgCysProCysTrpAsp***\n\n&gt;test_669_15_R\nM" +
     "etSerTrpCysLysCysIleLeuGlyLysAspGlyValPheGln***\n\n&gt;test_" +
-    "1260_15_R\nMetSerValSerGlnArgTrpArgGlnArgGlyArgLeuProSer***\n" +
-    "\n&gt;test_6_14_R\nMetSerMetProGlnSerHisProArgHisSerLeuGluAl" +
-    "a***\n\n&gt;test_813_13_R\nMetPheTrpIleIleArgPheAsnThrLeuIle" +
-    "GlnTrp***\n\n&gt;test_2349_13_R\nMetHisThrLysAlaSerThrGlnAsp" +
-    "AsnHisIleVal***\n\n&gt;test_3183_12_R\nMetProGlnSerHisProArg" +
-    "HisSerLeuGluAla***\n\n</pre>";
+    "1262_15_R\nMetSerValSerGlnArgTrpArgGlnArgGlyArgLeuProSer***\n" +
+    "\n&gt;test_8_14_R\nMetSerMetProGlnSerHisProArgHisSerLeuGluAl" +
+    "a***\n\n&gt;test_814_13_R\nMetPheTrpIleIleArgPheAsnThrLeuIle" +
+    "GlnTrp***\n\n&gt;test_2351_13_R\nMetHisThrLysAlaSerThrGlnAsp" +
+    "AsnHisIleVal***\n\n</pre>";
     return str;
 }
 
 window.wdeTestDataString_032 = wdeTestDataString_032;
 function wdeTestDataString_032() {
-    var str = "<pre>&gt;test_1_183_F\nMetAspIleAspProTyrLysGluPhe" +
-    "GlyAlaThrValGluLeuLeuSerPheLeuPro\nSerAspPhePheProSerValArgA" +
-    "spLeuLeuAspThrAlaSerAlaLeuTyrArgGlu\nAlaLeuGluSerProGluHisCy" +
-    "sSerProHisHisThrAlaLeuArgGlnAlaIleLeu\nCysTrpGlyGluLeuMetThr" +
-    "LeuAlaThrTrpValGlyValAsnLeuGluAspProAla\nSerArgAspLeuValValS" +
-    "erTyrValAsnThrAsnMetGlyLeuLysPheArgGlnLeu\nLeuTrpPheHisIleSe" +
-    "rCysLeuThrPheGlyArgGluThrValIleGluTyrLeuVal\nSerPheGlyValTrp" +
-    "IleArgThrProProAlaTyrArgProProAsnAlaProIleLeu\nSerThrLeuProG" +
-    "luThrThrValValArgArgArgGlyArgSerProArgArgArgThr\nProSerProAr" +
-    "gArgArgArgSerGlnSerProArgArgArgArgSerGlnSerArgGlu\nSerGlnCys" +
-    "***\n\n&gt;test_406_832_F\nMetProLeuSerTyrGlnHisPheArgArgLeu" +
+    var str = "<pre>&gt;test_407_832_F\nMetProLeuSerTyrGlnHisPheArgArgLeu" +
     "LeuLeuLeuAspAspGluAlaGlyPro\nLeuGluGluGluLeuProArgLeuAlaAspG" +
     "luGlyLeuAsnArgArgValAlaGluAsp\nLeuAsnLeuGlyAsnLeuAsnValSerIl" +
     "eProTrpThrHisLysValGlyAsnPheThr\nGlyLeuTyrSerSerThrValProVal" +
@@ -13320,10 +13567,10 @@ function wdeTestDataString_032() {
     "ValTyrValProSerAlaLeuAsnProAlaAspAspProSer\nArgGlyArgLeuGlyL" +
     "euSerArgProLeuLeuArgLeuProPheArgProThrThrGly\nArgThrSerLeuTy" +
     "rAlaAspSerProSerValProSerHisLeuProAspArgValHis\nPheAlaSerPro" +
-    "LeuHisValAlaTrpArgProPro***\n\n&gt;test_544_49_F\nMetLeuValP" +
+    "LeuHisValAlaTrpArgProPro***\n\n&gt;test_546_49_F\nMetLeuValP" +
     "heLeuGlyLeuIleArgTrpGlyThrLeuLeuGlyPheIleLeuLeuLeu\nTyrLeuSe" +
     "rLeuIleLeuIleGlyLysHisHisLeuPheLeuIleTyrIleTyrThrLys\nThrLeu" +
-    "SerLysAsnValAsnSerLeu***\n\n&gt;test_946_389_F\nMetGlyGlnAsn" +
+    "SerLysAsnValAsnSerLeu***\n\n&gt;test_948_389_F\nMetGlyGlnAsn" +
     "LeuSerThrSerAsnProLeuGlyPhePheProAspHisGlnLeuAsp\nProAlaPheA" +
     "rgAlaAsnThrAlaAsnProAspTrpAspPheAsnProAsnLysAspThr\nTrpProAs" +
     "pAlaAsnLysValGlyAlaGlyAlaPheGlyLeuGlyPheThrProProHis\nGlyGly" +
@@ -13346,12 +13593,12 @@ function wdeTestDataString_032() {
     "SerProPheLeuProLeuLeuPro\nIlePhePheCysLeuTrpValTyrIle***\n\n" +
     "&gt;test_2137_31_F\nMetGlyLeuLeuSerLysPheTyrGlyLeuCysHisTrpM" +
     "etLeuTrpValLeuAlaThr\nArgThrHisHisThrLysAsnGlnArgMetPhe***\n" +
-    "\n&gt;test_2164_56_F\nMetSerLeuAspValMetGlyProCysHisLysAsnTh" +
+    "\n&gt;test_2166_56_F\nMetSerLeuAspValMetGlyProCysHisLysAsnTh" +
     "rSerTyrLysLysSerLysAsn\nValLeuGluAsnPheLeuLeuThrGlyLeuLeuIle" +
     "GlyLysTyrValAsnGluLeuTrp\nValPheTrpValLeuLeuProLeuLeuHisAsnV" +
     "alValIleLeuArg***\n\n&gt;test_2269_31_F\nMetSerThrAsnCysGlyS" +
     "erPheGlyPheCysCysProPheTyrThrMetTrpLeuSer\nCysValAspAlaPheVa" +
-    "lCysMetTyrSerIle***\n\n&gt;test_2344_24_F\nMetHisValPheAsnLe" +
+    "lCysMetTyrSerIle***\n\n&gt;test_2346_24_F\nMetHisValPheAsnLe" +
     "uSerArgLeuSerLeuSerArgGlnLeuThrArgProPheCys\nValAsnAsnThr***" +
     "\n\n&gt;test_2656_154_F\nMetAlaAlaArgLeuCysCysGlnLeuAspProAl" +
     "aArgAspValLeuCysLeuArgPro\nValGlyAlaGluSerCysGlyArgProPheSer" +
@@ -13361,7 +13608,7 @@ function wdeTestDataString_032() {
     "ProLysValLeuHisLysArgThrLeuGlyLeu\nSerAlaMetSerThrThrAspLeuG" +
     "luAlaTyrPheLysAspCysLeuPheLysAspTrp\nGluGluLeuGlyGluGluIleAr" +
     "gLeuLysValPheValLeuGlyGlyCysArgHisLys\nLeuValCysAlaProAlaPro" +
-    "CysAsnPhePheThrSerAla***\n\n&gt;test_3094_212_F\nMetGlnLeuPh" +
+    "CysAsnPhePheThrSerAla***\n\n&gt;test_3096_212_F\nMetGlnLeuPh" +
     "eHisLeuCysLeuIleIleSerCysSerCysProThrValGlnAlaSer\nLysLeuCys" +
     "LeuGlyTrpLeuTrpGlyMetAspIleAspProTyrLysGluPheGlyAla\nThrValG" +
     "luLeuLeuSerPheLeuProSerAspPhePheProSerValArgAspLeuLeu\nAspTh" +
@@ -13373,37 +13620,37 @@ function wdeTestDataString_032() {
     "la\nTyrArgProProAsnAlaProIleLeuSerThrLeuProGluThrThrValValAr" +
     "gArg\nArgGlyArgSerProArgArgArgThrProSerProArgArgArgArgSerGln" +
     "SerPro\nArgArgArgArgSerGlnSerArgGluSerGlnCys***\n\n&gt;test_" +
-    "3133_22_F\nMetSerTyrCysSerSerLeuGlnAlaValProTrpValAlaLeuGlyH" +
-    "isGlyHisArg\nProLeu***\n\n&gt;test_6_14_R\nMetSerMetProGlnSe" +
-    "rHisProArgHisSerLeuGluAla***\n\n&gt;test_654_62_R\nMetTyrIle" +
+    "3134_22_F\nMetSerTyrCysSerSerLeuGlnAlaValProTrpValAlaLeuGlyH" +
+    "isGlyHisArg\nProLeu***\n\n&gt;test_8_14_R\nMetSerMetProGlnSe" +
+    "rHisProArgHisSerLeuGluAla***\n\n&gt;test_655_62_R\nMetTyrIle" +
     "ArgLysArgTrpCysPheProMetArgIleLysAspArgTyrSerArgArg\nIleLysP" +
     "roSerLysValProHisLeuMetSerProArgAsnThrAsnIleGluIlePro\nGluIl" +
     "eGluIlePheCysAspAlaAlaIleGluThrPheValCysGluAlaArgGluPhe\nPhe" +
     "Phe***\n\n&gt;test_669_15_R\nMetSerTrpCysLysCysIleLeuGlyLysA" +
-    "spGlyValPheGln***\n\n&gt;test_813_13_R\nMetPheTrpIleIleArgPh" +
-    "eAsnThrLeuIleGlnTrp***\n\n&gt;test_921_28_R\nMetValThrHisLys" +
+    "spGlyValPheGln***\n\n&gt;test_814_13_R\nMetPheTrpIleIleArgPh" +
+    "eAsnThrLeuIleGlnTrp***\n\n&gt;test_923_28_R\nMetValThrHisLys" +
     "MetArgArgTyrValLeuPheLeuSerTyrIleIleTyrProPro\nSerIleGluCysV" +
     "alAsnSerVal***\n\n&gt;test_1101_17_R\nMetLeuGlnLeuLeuProCysT" +
-    "rpArgLeuAlaArgCysProCysTrpAsp***\n\n&gt;test_1260_15_R\nMetS" +
+    "rpArgLeuAlaArgCysProCysTrpAsp***\n\n&gt;test_1262_15_R\nMetS" +
     "erValSerGlnArgTrpArgGlnArgGlyArgLeuProSer***\n\n&gt;test_144" +
-    "6_60_R\nMetPheSerMetPheSerAlaGlySerProIleLeuGluLysIleAspAspL" +
+    "7_60_R\nMetPheSerMetPheSerAlaGlySerProIleLeuGluLysIleAspAspL" +
     "ysGlyGlu\nAlaValValArgThrGlyPheThrValProGluLeuGluProProAlaGl" +
     "yLysTyrArg\nProLeuThrLeuGlySerCysArgValTrpTrpLysValValGluPhe" +
-    "HisCysMetAla\n***\n\n&gt;test_1710_20_R\nMetArgHisSerSerArgM" +
+    "HisCysMetAla\n***\n\n&gt;test_1711_20_R\nMetArgHisSerSerArgM" +
     "etLysArgLysMetIleLysArgArgArgHisIleGlnArg\n***\n\n&gt;test_1" +
     "797_29_R\nMetValProCysTrpLeuLeuArgIleLeuGluLeuGluAspLysArgAl" +
-    "aThrTyrLeu\nAspSerProGluGluProThrArgArg***\n\n&gt;test_1809_" +
+    "aThrTyrLeu\nAspSerProGluGluProThrArgArg***\n\n&gt;test_1810_" +
     "24_R\nMetGlnValArgHisGlyProValLeuValValGluAspProGlyIleArgGly" +
-    "GlnThr\nGlyAsnIlePro***\n\n&gt;test_1890_23_R\nMetGlyIleGlnV" +
+    "GlnThr\nGlyAsnIlePro***\n\n&gt;test_1891_23_R\nMetGlyIleGlnV" +
     "alGlnPheProSerGluGlyLeuValGlnGlnGlnGluGlyTyrIle\nGluValPro**" +
     "*\n\n&gt;test_1899_22_R\nMetMetGlyTrpGluTyrArgCysAsnPheArgPr" +
-    "oLysValTrpTyrSerAsnArgArg\nAspThr***\n\n&gt;test_2112_45_R\n" +
+    "oLysValTrpTyrSerAsnArgArg\nAspThr***\n\n&gt;test_2113_45_R\n" +
     "MetTyrThrGlnArgGlnLysLysIleGlyAsnSerGlyLysLysGlyLeuLysMetLeu" +
     "\nTyrArgLeuGlyProGlnTyrHisIleIleHisIleThrGluSerGlnThrValGlyG" +
-    "lu\nSerProThrAsnHis***\n\n&gt;test_2349_13_R\nMetHisThrLysAl" +
+    "lu\nSerProThrAsnHis***\n\n&gt;test_2351_13_R\nMetHisThrLysAl" +
     "aSerThrGlnAspAsnHisIleVal***\n\n&gt;test_2502_25_R\nMetThrLy" +
     "sProGlnProValGlyValAlaSerAlaAsnThrTrpHisArgProGlyArg\nCysArg" +
-    "AlaThrGly***\n\n&gt;test_2550_133_R\nMetAspArgGlnArgSerArgLy" +
+    "AlaThrGly***\n\n&gt;test_2551_133_R\nMetAspArgGlnArgSerArgLy" +
     "sGlySerThrHisAlaLeuMetAlaHisAspGlnAla\nProAlaSerGlyGlyCysVal" +
     "SerLysHisLeuAlaGlnThrTrpProLeuProGlyAsn\nGlyValLysValGlnValL" +
     "euPheThrGlnLysGlyLeuValSerTrpArgGluSerGlu\nSerLeuLeuArgLeuAs" +
@@ -13412,21 +13659,20 @@ function wdeTestDataString_032() {
     "ysPheSerLysThrPhePheAspPheLeuTyrAspValPheLeuTrp\nGlnGlyProIl" +
     "eThrSerAsnAspIleThrHisLysIle***\n\n&gt;test_2604_31_R\nMetPh" +
     "eAlaProAspLeuLeuArgAlaLysGlnAlaAlaArgSerSerAlaValTrpIle\nGly" +
-    "ArgGlyAlaGluLysValProArgMetArg***\n\n&gt;test_2847_61_R\nMet" +
+    "ArgGlyAlaGluLysValProArgMetArg***\n\n&gt;test_2848_61_R\nMet" +
     "ArgArgHisArgArgGlyValArgValLysArgGlyAlaProArgGlyArgSerGlu\nA" +
     "rgGlnThrGluLysGlyThrArgGluSerGlnAlaThrProArgArgValValArgArg\n" +
     "IleGlnArgArgArgAspValAsnLysGlyArgProAlaGlnAspProValGlySerThr" +
-    "\nAla***\n\n&gt;test_2889_95_R\nMetArgArgAlaGluValLysArgSerA" +
+    "\nAla***\n\n&gt;test_2891_95_R\nMetArgArgAlaGluValLysArgSerA" +
     "laHisGlyProAlaAspGluLysAlaGlnThr\nGlySerProArgLysGluArgCysAl" +
     "aProTrpSerValGlyThrAlaAspGlyGluGly\nAspGluArgValProSerAspPro" +
     "GluLysGlyArgProGlnAspSerAlaProThrGly\nArgLysGlnArgThrSerArgA" +
     "laGlySerSerTrpGlnHisSerLeuAlaAlaMetGlu\nThrMetTyrIleCysGlyIl" +
-    "eGlyGlnGlnSerTyrGlnSerArg***\n\n&gt;test_2985_37_R\nMetProGl" +
+    "eGlyGlnGlnSerTyrGlnSerArg***\n\n&gt;test_2986_37_R\nMetProGl" +
     "nGlyArgSerLeuThrLeuLeuArgValGlnGluSerSerTyrValArgPro\nTrpAla" +
     "IlePheGlyGlyArgSerArgTrpSerProCysAspValGlnArg***\n\n&gt;test" +
-    "_3096_20_R\nMetValLeuValArgArgProIleTyrAlaTyrSerLeuLeuValGln" +
-    "ArgProLeuThr\n***\n\n&gt;test_3183_12_R\nMetProGlnSerHisProA" +
-    "rgHisSerLeuGluAla***\n\n</pre>";
+    "_3097_20_R\nMetValLeuValArgArgProIleTyrAlaTyrSerLeuLeuValGln" +
+    "ArgProLeuThr\n***\n\n</pre>";
     return str;
 }
 
@@ -18114,6 +18360,150 @@ function wdeTestDataString_045() {
 }
 
 
+window.wdeTestDataString_046 = wdeTestDataString_046;
+function wdeTestDataString_046() {
+    var str = "AAAAACCCCCGGGGGTTTTTCCATGGACACACACACGTGTGTGTGTAGAGAGAGAGCTCTCTCTCT\n" +
+    "one: 11..20\n" +
+    "one: 27..36\n" +
+    "two: complement(47..56)\n";
+    return str;
+}
+
+window.wdeTestDataString_047 = wdeTestDataString_047;
+function wdeTestDataString_047() {
+    var str = "Clipboard: CACACGTGTG\n" +
+    "AAAAACCCCCGGGGGTTTTTACACATGTGTAGAGAGAGAGCTCTCTCTCT\n" +
+    "one: 11..25\n" +
+    "two: complement(31..40)\n";
+    return str;
+}
+
+window.wdeTestDataString_048 = wdeTestDataString_048;
+function wdeTestDataString_048() {
+    var str = "Backspace:\n" +
+    "AAAAACCCCCGGTTTACACACACACGTGTGTGTGTAGAGAGAGAGCTCTCTCTCT\n" +
+    "one: 11..12\n" +
+    "one: 13..25\n" +
+    "two: complement(36..45)\n" +
+    "Letter:\n" +
+    "AAAAACCCCCGGGTTTACACACACACGTGTGTGTGTAGAGAGAGAGCTCTCTCTCT\n" +
+    "one: 11..12\n" +
+    "one: 14..26\n" +
+    "two: complement(37..46)\n";
+    return str;
+}
+
+window.wdeTestDataString_049 = wdeTestDataString_049;
+function wdeTestDataString_049() {
+    var str = "AAAAACCCCCGGGGGTTTTTGGGGGCCCCCACACACACACGTGTGTGTGTAGAGAGAGAGCTCTCTCTCT\n" +
+    "one: 11..20\n" +
+    "one: 31..40\n" +
+    "two: complement(51..60)\n" +
+    "Message: Found 2 FASTA entries! Only the first one is used.\n" +
+    "AAAAACCCCCGGGGGTTTTTGGGGGACACACACACGTGTGTGTGTAGAGAGAGAGCTCTCTCTCT\n" +
+    "one: 11..20\n" +
+    "one: 26..35\n" +
+    "two: complement(46..55)\n" +
+    "Message: Removed 4 letter(s) that are not DNA! Please check the sequence.\n" +
+    "AAAAACCCCCGGGGGTTTTTMVACACACACACGTGTGTGTGTAGAGAGAGAGCTCTCTCTCT\n" +
+    "one: 11..20\n" +
+    "one: 23..32\n" +
+    "two: complement(43..52)\n";
+    return str;
+}
+
+window.wdeTestDataString_050 = wdeTestDataString_050;
+function wdeTestDataString_050() {
+    var str = "No end mark:\n" +
+    "Message: The GenBank file has no // at the end! The sequence may be incomplete.\n" +
+    "acgtacgtacgt\n" +
+    "abc: 3..8\n" +
+    "Two entries:\n" +
+    "Message: Found 2 GenBank entries! Only the first one is used.\n" +
+    "acgtacgtacgt\n" +
+    "abc: 3..8\n" +
+    "Library, no end mark:\n" +
+    "Message: The GenBank file has no // at the end! The sequence may be incomplete.\n" +
+    "abc: gtacgt\n" +
+    "Library, two entries:\n" +
+    "Message: Found 2 GenBank entries! Only the first one is used.\n" +
+    "abc: gtacgt\n" +
+    "With sequence: true\n" +
+    "Without sequence: false\n" +
+    "LOCUS: [MINI       ] [22-JUL-2017]\n" +
+    "LOCUS: [SCU49845       ] [PLN       21-JUN-1999]\n" +
+    "LOCUS: [] [19-DEC-2026]\n" +
+    "LOCUS: [PUC19       ] []\n";
+    return str;
+}
+
+window.wdeTestDataString_051 = wdeTestDataString_051;
+function wdeTestDataString_051() {
+    var str = "LOCUS       8 bp    DNA     circular       1-JAN-2026\n" +
+    "DEFINITION  fasta\n" +
+    "ACCESSION   \n" +
+    "VERSION     \n" +
+    "SOURCE      .\n" +
+    "  ORGANISM  .\n" +
+    "FEATURES             Location/Qualifiers\n" +
+    "ORIGIN      \n" +
+    "        1 ACGTACGT\n" +
+    "//\n\n" +
+    "Message: Found 2 FASTA entries! Only the first one is used.\n";
+    return str;
+}
+
+window.wdeTestDataString_052 = wdeTestDataString_052;
+function wdeTestDataString_052() {
+    var str = 'Circular map:\n' +
+    'Seq A&B <C> "D" 50% - black\n' +
+    '60 bp - black\n' +
+    'A&B <C> "D" 50%(11..30) - #ff3333\n' +
+    '5\'->3\' <E>(41..50) - #FF0000\n' +
+    'three(52..58) - #6464ff\n' +
+    'Linear map:\n' +
+    'Seq A&B <C> "D" 50% (1..60) - black\n' +
+    'A&B <C> "D" 50%(11..30) - black\n' +
+    '5\'->3\' <E>(41..50) - black\n' +
+    'three(52..58) - black\n' +
+    'Features:\n' +
+    ' | gene | A&B <C> "D" 50% | Forward | <11..30 - rgb(255, 51, 51)\n' +
+    ' | a<b | 5\'->3\' <E> | Reverse | complement(41..50) - rgb(255, 0, 0)\n' +
+    ' | c<d | three | Forward | 52..58<b> - rgb(255, 0, 0) rgb(100, 100, 255)\n' +
+    'Library:\n' +
+    'A&B <C> "D" 50% | 8 bp | c<d - rgb(255, 0, 0)\n';
+    return str;
+}
+
+window.wdeTestDataString_053 = wdeTestDataString_053;
+function wdeTestDataString_053() {
+    var str = '<pre>       ArgHisGlyLeuThrProHisGlyArg\n' +
+    '      ProProTrpProAsnProProTrpPro\n' +
+    '     <span style="background-color:lime">AlaAla</span><span style="background-color:green">Met</span>' +
+    '<span style="background-color:lime">Ala</span><span style="background-color:red">***</span>' +
+    'ProPro<span style="background-color:green">Met</span><span style="background-color:lime">Ala</span>\n' +
+    '     GCCGCCATGGCCTAACCCCCCATGGCC\n' +
+    '  1 |         |         |       \n' +
+    '     CGGCGGTACCGGATTGGGGGGTACCGG\n' +
+    '       <span style="background-color:lime">Ala</span><span style="background-color:green">Met</span>' +
+    'Ala<span style="background-color:red">***</span><span style="background-color:lime">GlyGly</span>' +
+    '<span style="background-color:green">Met</span><span style="background-color:lime">AlaAla</span>\n' +
+    '      ArgTrpProArgValGlyTrpProArg\n' +
+    '     GlyGlyHisGlyLeuGlyGlyHisGly\n' +
+    '\n\n</pre>\n' +
+    '<pre>&gt;test_8_7_R\n' +
+    'MetAlaAlaAlaMetGlyGly***\n\n' +
+    '&gt;test_22_6_F\n' +
+    'MetAlaAlaAlaMetAla***\n\n' +
+    '</pre>\n' +
+    '<pre>&gt;test_1_7_R\n' +
+    'MetAlaAlaAlaMetGlyGly***\n\n' +
+    '&gt;test_15_6_F\n' +
+    'MetAlaAlaAlaMetAla***\n\n' +
+    '</pre>';
+    return str;
+}
+
 
 // function wdeTestDataString_040() 
 
@@ -21519,6 +21909,21 @@ function wdeTestStringSmallGeneBank() {
     "     3181 GC\n" +
     "//\n\n";
 
+    return seq;
+}
+
+window.wdeTestStringMiniGeneBank = wdeTestStringMiniGeneBank;
+function wdeTestStringMiniGeneBank(locus) {
+    var seq = "LOCUS       " + locus + "\n" +
+    "DEFINITION  Mini\n" +
+    "ACCESSION   M12345\n" +
+    "KEYWORDS    old header\n" +
+    "FEATURES             Location/Qualifiers\n" +
+    "     gene            3..8\n" +
+    "                     /gene=\"abc\"\n" +
+    "ORIGIN      \n" +
+    "        1 acgtacgtac gt\n" +
+    "//\n";
     return seq;
 }
 
