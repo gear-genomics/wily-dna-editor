@@ -11,7 +11,7 @@ open (OUTFILE, ">$output") or print "Error opening $output for writing";
 open (INFILE, "<$file") or print "Error opening $file for reading";
 
 while (<INFILE>) {
-	$fileContent .= $_;
+    $fileContent .= $_;
 }
 close(INFILE);
 
@@ -23,12 +23,12 @@ my $name = "";
 print OUTFILE "Key\tForwardColor\tReverseColor\tShape\n";
 
 foreach (@arr) {
-	if ($_ =~ /^Feature Key/) {
-		$name = $_;
-		$name =~ s/^Feature Key +//g;
-		print OUTFILE "$name\t\t\t\n";
-	}
-	
+    if ($_ =~ /^Feature Key/) {
+        $name = $_;
+        $name =~ s/^Feature Key +//g;
+        print OUTFILE "$name\t\t\t\n";
+    }
+    
 
 }
 

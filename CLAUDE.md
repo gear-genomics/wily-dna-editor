@@ -41,6 +41,7 @@ The suite runs only inside a browser: Settings tab, "Run Tests For All Functions
 - **A new setting** touches `wdeLoadLocalStorage`, `wdeSettingsToString`, `wdeStringToSettings` and `wdeResetInterface`.
 - **`wdeSendP3P()`** posts `SEQUENCE_ID` and `SEQUENCE_TEMPLATE` to `/api/v1/upload` of the Primer3Plus server (github.com/primer3-org/primer3plus, `server/server.py`).
 - **Version:** `wdeVVersion` in `wilyDNAEditor.js` is the one shown to users.
+- **Indentation:** spaces, never tabs (4 in JavaScript and Perl). Only `array_features_curated.txt` and the table inside `Create_Array_from_Features.pl` need tabs, as column separators.
 
 ## Generated tables
 

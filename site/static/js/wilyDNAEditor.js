@@ -226,12 +226,12 @@ function wdeKeepTryingAllTests() {
 window.wdeLoadTestScripts = wdeLoadTestScripts;
 function wdeLoadTestScripts() {
     if (testInstr == 0) {
-	    var scriptBlock = document.createElement('script');
+        var scriptBlock = document.createElement('script');
         scriptBlock.setAttribute("type","text/javascript");
         scriptBlock.setAttribute("src", "static/js/wilyDNAEditorTestSuite.js");
         document.getElementsByTagName("head")[0].appendChild(scriptBlock);
-		testInstr = 1;
-	}
+        testInstr = 1;
+    }
 }
 
 window.wdeDetectBorwser = wdeDetectBorwser;
@@ -304,18 +304,18 @@ function wdeLoadLocalStorage(){
     var ret = localStorage.getItem("wde_cmdZeroOneButton");
     if (ret !== null) {
         if (ret == "0") {
-	        wdeTGViewZeroOne(0,0,0);
-	    } else {
-	        wdeTGViewZeroOne(1,0,0);
-	    }
+            wdeTGViewZeroOne(0,0,0);
+        } else {
+            wdeTGViewZeroOne(1,0,0);
+        }
     }
     ret = localStorage.getItem("wde_wdeDamDcmSel");
     if (ret !== null) {
         if (ret == "0") {
-	        wdeTGDamDcm(0,0);
-	    } else {
-	        wdeTGDamDcm(1,0);
-	    }
+            wdeTGDamDcm(0,0);
+        } else {
+            wdeTGDamDcm(1,0);
+        }
     }    
     ret = localStorage.getItem("wde_RESTRICTION_NR");
     if (ret !== null) {
@@ -344,18 +344,18 @@ function wdeLoadLocalStorage(){
     ret = localStorage.getItem("wde_BandBlack");
     if (ret !== null) {
         if (ret == "0") {
-	        wdeTGDigGelBandBlack(0,0,0);
-	    } else {
-	        wdeTGDigGelBandBlack(1,0,0);
-	    }
+            wdeTGDigGelBandBlack(0,0,0);
+        } else {
+            wdeTGDigGelBandBlack(1,0,0);
+        }
     }    
     ret = localStorage.getItem("wde_FeaturesDigest");
     if (ret !== null) {
         if (ret == "0") {
-	        wdeTGDigShowFeatures(0,0,0);
-	    } else {
-	        wdeTGDigShowFeatures(1,0,0);
-	    }
+            wdeTGDigShowFeatures(0,0,0);
+        } else {
+            wdeTGDigShowFeatures(1,0,0);
+        }
     }    
     ret = localStorage.getItem("wde_ORF_AS_NR");
     if (ret !== null) {
@@ -447,7 +447,7 @@ function wdeSettingsToString(){
     txt += "USSeq=" + uSeq + "\n";
     var markString = document.getElementById('WDE_DIGEST_MARKER').value;
     txt += "Marker=" + markString + "\n";
-	var amount = document.getElementById('WDE_DIGEST_AMOUNT').value;
+    var amount = document.getElementById('WDE_DIGEST_AMOUNT').value;
     txt += "Load=" + amount + "\n";
     txt += "BandBlack=" + wdeDigVBandBlack + "\n";
     txt += "FeaturesDigest=" + wdeDigVShowFeatures + "\n";
@@ -464,59 +464,59 @@ function wdeStringToSettings(txt){
         var line = all[i].split("=");
         if (line.length == 2) {
             if (line[0] == "Index") {
-			    if (line[1] == "0") {
-			        wdeTGViewZeroOne(0,0,1);
-			    } else {
-			        wdeTGViewZeroOne(1,0,1);
-			    }
+                if (line[1] == "0") {
+                    wdeTGViewZeroOne(0,0,1);
+                } else {
+                    wdeTGViewZeroOne(1,0,1);
+                }
             }
             if (line[0] == "DamDcm") {
-			    if (line[1] == "0") {
-			        wdeTGDamDcm(0,1);
-			    } else {
-			        wdeTGDamDcm(1,1);
-			    }
+                if (line[1] == "0") {
+                    wdeTGDamDcm(0,1);
+                } else {
+                    wdeTGDamDcm(1,1);
+                }
             }
             if (line[0] == "RESel") {
-			    document.getElementById('RESTRICTION_NR').value = line[1];
+                document.getElementById('RESTRICTION_NR').value = line[1];
                 wdeSetLocalStorage('wde_RESTRICTION_NR','RESTRICTION_NR');
             }
             if (line[0] == "REList") {
-			    document.getElementById('RESTRICTION_LIST').value = line[1];
+                document.getElementById('RESTRICTION_LIST').value = line[1];
                 wdeSetLocalStorage('wde_RESTRICTION_LIST','RESTRICTION_LIST');
             }
             if (line[0] == "USName") {
-			    document.getElementById('WDE_USER_NAME').value = line[1];
+                document.getElementById('WDE_USER_NAME').value = line[1];
                 wdeSetLocalStorage('wde_USER_NAME','WDE_USER_NAME');
             }
             if (line[0] == "USSeq") {
-			    document.getElementById('WDE_USER_SEQ').value = line[1];
+                document.getElementById('WDE_USER_SEQ').value = line[1];
                 wdeSetLocalStorage('wde_USER_SEQ','WDE_USER_SEQ');
             }
             if (line[0] == "Marker") {
-			    document.getElementById('WDE_DIGEST_MARKER').value = line[1];
+                document.getElementById('WDE_DIGEST_MARKER').value = line[1];
                 wdeSetLocalStorage('wde_DIGEST_MARKER','WDE_DIGEST_MARKER');
             }
             if (line[0] == "Load") {
-			    document.getElementById('WDE_DIGEST_AMOUNT').value = line[1];
+                document.getElementById('WDE_DIGEST_AMOUNT').value = line[1];
                 wdeSetLocalStorage('wde_DIGEST_AMOUNT','WDE_DIGEST_AMOUNT');
             }
             if (line[0] == "BandBlack") {
-			    if (line[1] == "0") {
-			        wdeTGDigGelBandBlack(0,0,1);
-			    } else {
-			        wdeTGDigGelBandBlack(1,0,1);
-			    }
+                if (line[1] == "0") {
+                    wdeTGDigGelBandBlack(0,0,1);
+                } else {
+                    wdeTGDigGelBandBlack(1,0,1);
+                }
             }
             if (line[0] == "FeaturesDigest") {
-			    if (line[1] == "0") {
-			        wdeTGDigShowFeatures(0,0,1);
-			    } else {
-			        wdeTGDigShowFeatures(1,0,1);
-			    }
+                if (line[1] == "0") {
+                    wdeTGDigShowFeatures(0,0,1);
+                } else {
+                    wdeTGDigShowFeatures(1,0,1);
+                }
             }
             if (line[0] == "minORF") {
-			    document.getElementById('ORF_AS_NR').value = line[1];
+                document.getElementById('ORF_AS_NR').value = line[1];
                 wdeSetLocalStorage('wde_ORF_AS_NR','ORF_AS_NR');
             }
         }
@@ -566,21 +566,21 @@ function wdeCutEvent (e) {
             var theSelection = "X" + pureSelection + "X";
             range.deleteContents();
             range.insertNode(window.frames['WDE_RTF'].document.createTextNode(theSelection));
-	        var seqWSel = wdeCleanSeqWithMarks(window.frames['WDE_RTF'].document.body.innerHTML);
-	        var loc = [];
-	        var locCount = 0;
-	        for (var i = 0; i < seqWSel.length ; i++) {
-	            if (seqWSel.charAt(i) == "X") {
-	                loc[loc.length] = locCount;
-	            } else  {
-	                locCount++;
-	            } 
-	        }
-	        seqWSel = seqWSel.replace(/x.+x/ig, "");
-	        window.frames['WDE_RTF'].document.body.innerHTML = wdeFormatSeq(seqWSel, wdeZeroOne, wdeNumbers);
+            var seqWSel = wdeCleanSeqWithMarks(window.frames['WDE_RTF'].document.body.innerHTML);
+            var loc = [];
+            var locCount = 0;
+            for (var i = 0; i < seqWSel.length ; i++) {
+                if (seqWSel.charAt(i) == "X") {
+                    loc[loc.length] = locCount;
+                } else  {
+                    locCount++;
+                } 
+            }
+            seqWSel = seqWSel.replace(/x.+x/ig, "");
+            window.frames['WDE_RTF'].document.body.innerHTML = wdeFormatSeq(seqWSel, wdeZeroOne, wdeNumbers);
             // We have the split positions, now split the features they span
-	        wdeFeatSplitAtLoc(loc[0]);
-	        wdeFeatSplitAtLoc(loc[1]);
+            wdeFeatSplitAtLoc(loc[0]);
+            wdeFeatSplitAtLoc(loc[1]);
             // Now delete the features between the locations
             wdeFeatModifyBetween((loc[0] + 1),loc[1],"D");
             // Do the shift
@@ -589,8 +589,8 @@ function wdeCutEvent (e) {
             // Sort the feature list
             wdeSequenceModified();
             wdeFeatures.sort(wdeFeatListSort);
-	        wdeFeatFocRepaint();
-	        wdeRepaint();
+            wdeFeatFocRepaint();
+            wdeRepaint();
         }
     }
 }
@@ -610,21 +610,21 @@ function wdePasteEvent (e) {
             var theSelection = "X" + range.toString() + "X";
             range.deleteContents();
             range.insertNode(window.frames['WDE_RTF'].document.createTextNode(theSelection));
-	        var seqWSel = wdeCleanSeqWithMarks(window.frames['WDE_RTF'].document.body.innerHTML);
-	        var loc = [];
-	        var locCount = 0;
-	        for (var i = 0; i < seqWSel.length ; i++) {
-	            if (seqWSel.charAt(i) == "X") {
-	                loc[loc.length] = locCount;
-	            } else  {
-	                locCount++;
-	            } 
-	        }
-	        seqWSel = seqWSel.replace(/x.*x/ig, toPaste);
-	        window.frames['WDE_RTF'].document.body.innerHTML = wdeFormatSeq(seqWSel, wdeZeroOne, wdeNumbers);
+            var seqWSel = wdeCleanSeqWithMarks(window.frames['WDE_RTF'].document.body.innerHTML);
+            var loc = [];
+            var locCount = 0;
+            for (var i = 0; i < seqWSel.length ; i++) {
+                if (seqWSel.charAt(i) == "X") {
+                    loc[loc.length] = locCount;
+                } else  {
+                    locCount++;
+                } 
+            }
+            seqWSel = seqWSel.replace(/x.*x/ig, toPaste);
+            window.frames['WDE_RTF'].document.body.innerHTML = wdeFormatSeq(seqWSel, wdeZeroOne, wdeNumbers);
             // We have the split positions, now split the features they span
-	        wdeFeatSplitAtLoc(loc[0]);
-	        wdeFeatSplitAtLoc(loc[1]);
+            wdeFeatSplitAtLoc(loc[0]);
+            wdeFeatSplitAtLoc(loc[1]);
             // Now delete the features between the locations
             wdeFeatModifyBetween((loc[0] + 1),loc[1],"D");
             // Do the shift
@@ -633,8 +633,8 @@ function wdePasteEvent (e) {
             // Sort the feature list
             wdeSequenceModified();
             wdeFeatures.sort(wdeFeatListSort);
-	        wdeFeatFocRepaint();
-	        wdeRepaint();
+            wdeFeatFocRepaint();
+            wdeRepaint();
         }
     }
 }
@@ -665,72 +665,72 @@ function wdeKeyDownEvent(e) {
             rangeBefore.setEnd(range.startContainer,range.startOffset);
             var beforeStr = rangeBefore.toString();
             var posMark = wdeCleanSeq(beforeStr).length;
-		    if (letterCode == "Backspace") {
-			    wdeFeatSplitAtLoc(posMark);
-	            if (!(range.collapsed)) {
-	                delPart = wdeCleanSeq(range.toString()).length;
-	                wdeFeatSplitAtLoc(posMark + delPart);
-	                wdeFeatModifyBetween((posMark + 1),(posMark + delPart),"D");
-	                wdeFeatShiftAfterLoc((posMark + delPart),( - delPart));
-	                range.deleteContents();
-	                e.stopPropagation();
-			        e.preventDefault();
-	            } else {
-	                var lastLetter = wdeCleanSeq(beforeStr.charAt(beforeStr.length - 1));
-	                if (lastLetter != "") {
-				        wdeFeatSplitAtLoc(posMark - 1);
-		            	range.deleteContents();
-		                wdeFeatModifyBetween((posMark),(posMark + 1),"D");
-		                wdeFeatShiftAfterLoc((posMark - 1), -1);
-		            }
-	            }         
-		    } else if (letterCode == "Delete") {
-			    wdeFeatSplitAtLoc(posMark);
-	            if (!(range.collapsed)) {
-	                delPart = wdeCleanSeq(range.toString()).length;
-	                wdeFeatSplitAtLoc(posMark + delPart);
-	                wdeFeatModifyBetween((posMark + 1),(posMark + delPart),"D");
-	                wdeFeatShiftAfterLoc((posMark + delPart),( - delPart));
-	                range.deleteContents();
-	                e.stopPropagation();
-			        e.preventDefault();
-	            } else {
-	                var lastLetter = wdeCleanSeq(beforeStr.charAt(beforeStr.length - 1));
-	                if (lastLetter != "") {
-				        wdeFeatSplitAtLoc(posMark);
-		            	range.deleteContents();
-		                wdeFeatModifyBetween((posMark + 1),(posMark + 2),"D");
-		                wdeFeatShiftAfterLoc((posMark + 1), -1);
-		            }
-	            }
-		    } else {
-			    e.stopPropagation();
-			    e.preventDefault();
-			    if ((validLetter === "X") || (validLetter === "x")) {
-			        validLetter = "";
-			    }
-		        if (validLetter != "") {
-				    wdeFeatSplitAtLoc(posMark);
-		            if (!(range.collapsed)) {
-		                delPart = wdeCleanSeq(range.toString()).length;
-		                wdeFeatSplitAtLoc(posMark + delPart);
-		                wdeFeatModifyBetween((posMark + 1),(posMark + delPart),"D");
-		                wdeFeatShiftAfterLoc((posMark + delPart),( - delPart));
-		            }            
-		            range.deleteContents();
-		            wdeFeatShiftAfterLoc(posMark, 1);
-		            var textNode = document.createTextNode(validLetter);
-		            range.insertNode(textNode);
-		            // Move caret to the end of the newly inserted text node
-		            range.setStart(textNode, textNode.length);
-		            range.setEnd(textNode, textNode.length);
-		            sel.removeAllRanges();
-		            sel.addRange(range);
-			    }
-		    }
+            if (letterCode == "Backspace") {
+                wdeFeatSplitAtLoc(posMark);
+                if (!(range.collapsed)) {
+                    delPart = wdeCleanSeq(range.toString()).length;
+                    wdeFeatSplitAtLoc(posMark + delPart);
+                    wdeFeatModifyBetween((posMark + 1),(posMark + delPart),"D");
+                    wdeFeatShiftAfterLoc((posMark + delPart),( - delPart));
+                    range.deleteContents();
+                    e.stopPropagation();
+                    e.preventDefault();
+                } else {
+                    var lastLetter = wdeCleanSeq(beforeStr.charAt(beforeStr.length - 1));
+                    if (lastLetter != "") {
+                        wdeFeatSplitAtLoc(posMark - 1);
+                        range.deleteContents();
+                        wdeFeatModifyBetween((posMark),(posMark + 1),"D");
+                        wdeFeatShiftAfterLoc((posMark - 1), -1);
+                    }
+                }         
+            } else if (letterCode == "Delete") {
+                wdeFeatSplitAtLoc(posMark);
+                if (!(range.collapsed)) {
+                    delPart = wdeCleanSeq(range.toString()).length;
+                    wdeFeatSplitAtLoc(posMark + delPart);
+                    wdeFeatModifyBetween((posMark + 1),(posMark + delPart),"D");
+                    wdeFeatShiftAfterLoc((posMark + delPart),( - delPart));
+                    range.deleteContents();
+                    e.stopPropagation();
+                    e.preventDefault();
+                } else {
+                    var lastLetter = wdeCleanSeq(beforeStr.charAt(beforeStr.length - 1));
+                    if (lastLetter != "") {
+                        wdeFeatSplitAtLoc(posMark);
+                        range.deleteContents();
+                        wdeFeatModifyBetween((posMark + 1),(posMark + 2),"D");
+                        wdeFeatShiftAfterLoc((posMark + 1), -1);
+                    }
+                }
+            } else {
+                e.stopPropagation();
+                e.preventDefault();
+                if ((validLetter === "X") || (validLetter === "x")) {
+                    validLetter = "";
+                }
+                if (validLetter != "") {
+                    wdeFeatSplitAtLoc(posMark);
+                    if (!(range.collapsed)) {
+                        delPart = wdeCleanSeq(range.toString()).length;
+                        wdeFeatSplitAtLoc(posMark + delPart);
+                        wdeFeatModifyBetween((posMark + 1),(posMark + delPart),"D");
+                        wdeFeatShiftAfterLoc((posMark + delPart),( - delPart));
+                    }            
+                    range.deleteContents();
+                    wdeFeatShiftAfterLoc(posMark, 1);
+                    var textNode = document.createTextNode(validLetter);
+                    range.insertNode(textNode);
+                    // Move caret to the end of the newly inserted text node
+                    range.setStart(textNode, textNode.length);
+                    range.setEnd(textNode, textNode.length);
+                    sel.removeAllRanges();
+                    sel.addRange(range);
+                }
+            }
             wdeSequenceModified();
             wdeFeatures.sort(wdeFeatListSort);
-	        wdeFeatFocRepaint();
+            wdeFeatFocRepaint();
         }
     }
 }
@@ -805,93 +805,93 @@ function wdeReadFile(seq, file) {
     }
     // Genebank file format
     if (/^LOCUS/.test(seq)) {
-	    seq = wdeFirstEntry(seq, "LOCUS", "GenBank");
-	    var gbLin = seq.split("\n");
-	    if (/circular/.test(gbLin[0])) {
+        seq = wdeFirstEntry(seq, "LOCUS", "GenBank");
+        var gbLin = seq.split("\n");
+        if (/circular/.test(gbLin[0])) {
             wdeTGCircularLinear(1);
-	    } else {
+        } else {
             wdeTGCircularLinear(0);
-	    }
-	    wdeVGBHeader = "";
-	    // Without a name the length follows directly after LOCUS
-	    var hasName = !(/^LOCUS\s+\d+ bp/.test(gbLin[0]));
-	    if (hasName && /^LOCUS\s+(.+?)\d+ bp/.test(gbLin[0])) {
-	    	 wdeVGBAcc = RegExp.$1;
-	    }
-	    var hasTopology = /circular|linear/.test(gbLin[0]);
-	    if (/circular\s+(.+$)/.test(gbLin[0])) {
-	    	 wdeVGBDBDate = RegExp.$1;
-	    } else if (/linear\s+(.+$)/.test(gbLin[0])) {
-	    	 wdeVGBDBDate = RegExp.$1;
-	    } else if (!hasTopology && /\d+ bp\s+\S+\s+(.+$)/.test(gbLin[0])) {
-	    	 // Old files: the date follows after the molecule type
-	    	 wdeVGBDBDate = RegExp.$1;
-	    }
-	    var curHead = "";
-	    var curFeat = -1;
-	    var curSeq = -1;
-	    var curFeatCount = -1;
-	    var stillPos = 1;
-	    for (var k = 1; k < gbLin.length; k++) {
-	        if (/^FEATURES/.test(gbLin[k])) {
-	            wdeVGBHeader += curHead;
-	            curHead = -1;
-	            curFeat = "";
-	            continue;
-	        }
-	        if (/^ORIGIN/.test(gbLin[k])) {
-	            curHead = -1;
-	            curFeat = -1;
-	            curSeq = "";
-	            continue;
-	        }
-	        if (/^\/\//.test(gbLin[k])) {
-	            wdeProcessGenebank(wdeFeatures);
-	            wdeFeatFocUpdate(-1);
-	            return curSeq;
-	        }
-	        if (/^DEFINITION  /.test(gbLin[k])) {
-	            var id = gbLin[k];
-	            id = id.replace(/^DEFINITION  /, "");
-	            if (id.length > 1) {
-	                document.getElementById('SEQUENCE_ID').value = id;
-	            } else {
-	                document.getElementById('SEQUENCE_ID').value = file;
-	            }
-	        }
-	        if ((curHead != -1) && !(/^DEFINITION  /.test(gbLin[k]))) {
-	            curHead += gbLin[k] + "\n";
-	        }
-	        if (curFeat != -1) {
-	            var featKey = gbLin[k].substring(5,21);
-	            var featVal = gbLin[k].substring(21);
+        }
+        wdeVGBHeader = "";
+        // Without a name the length follows directly after LOCUS
+        var hasName = !(/^LOCUS\s+\d+ bp/.test(gbLin[0]));
+        if (hasName && /^LOCUS\s+(.+?)\d+ bp/.test(gbLin[0])) {
+             wdeVGBAcc = RegExp.$1;
+        }
+        var hasTopology = /circular|linear/.test(gbLin[0]);
+        if (/circular\s+(.+$)/.test(gbLin[0])) {
+             wdeVGBDBDate = RegExp.$1;
+        } else if (/linear\s+(.+$)/.test(gbLin[0])) {
+             wdeVGBDBDate = RegExp.$1;
+        } else if (!hasTopology && /\d+ bp\s+\S+\s+(.+$)/.test(gbLin[0])) {
+             // Old files: the date follows after the molecule type
+             wdeVGBDBDate = RegExp.$1;
+        }
+        var curHead = "";
+        var curFeat = -1;
+        var curSeq = -1;
+        var curFeatCount = -1;
+        var stillPos = 1;
+        for (var k = 1; k < gbLin.length; k++) {
+            if (/^FEATURES/.test(gbLin[k])) {
+                wdeVGBHeader += curHead;
+                curHead = -1;
+                curFeat = "";
+                continue;
+            }
+            if (/^ORIGIN/.test(gbLin[k])) {
+                curHead = -1;
+                curFeat = -1;
+                curSeq = "";
+                continue;
+            }
+            if (/^\/\//.test(gbLin[k])) {
+                wdeProcessGenebank(wdeFeatures);
+                wdeFeatFocUpdate(-1);
+                return curSeq;
+            }
+            if (/^DEFINITION  /.test(gbLin[k])) {
+                var id = gbLin[k];
+                id = id.replace(/^DEFINITION  /, "");
+                if (id.length > 1) {
+                    document.getElementById('SEQUENCE_ID').value = id;
+                } else {
+                    document.getElementById('SEQUENCE_ID').value = file;
+                }
+            }
+            if ((curHead != -1) && !(/^DEFINITION  /.test(gbLin[k]))) {
+                curHead += gbLin[k] + "\n";
+            }
+            if (curFeat != -1) {
+                var featKey = gbLin[k].substring(5,21);
+                var featVal = gbLin[k].substring(21);
                 if (/[A-Za-z]/g.test(featKey)) {
-	                curFeatCount++;
-	                featKey = featKey.replace(/\s+/g, "");
-	                wdeFeatures[curFeatCount] = [featKey,featVal,"","E","D","D","D","","",1];
-	                stillPos = 1;
-	            } else {
-	                if (/^\//g.test(featVal)) {
-	                    stillPos = 0;
-	                }
-	                if (stillPos == 1) {
-	                    wdeFeatures[curFeatCount][1] += featVal;
-	                } else {
-	                    wdeFeatures[curFeatCount][8] += featVal + "\n";
-	                }
-	            }
-	        }
-	        if (curSeq != -1) {
-	            curSeq += gbLin[k];
-	        }
-	    }
-	    // End of file reached, but the end mark // was missing
-	    if (curSeq != -1) {
-	        alert("The GenBank file has no // at the end!\n\nThe sequence may be incomplete.");
-	        wdeProcessGenebank(wdeFeatures);
-	        wdeFeatFocUpdate(-1);
-	        return curSeq;
-	    }
+                    curFeatCount++;
+                    featKey = featKey.replace(/\s+/g, "");
+                    wdeFeatures[curFeatCount] = [featKey,featVal,"","E","D","D","D","","",1];
+                    stillPos = 1;
+                } else {
+                    if (/^\//g.test(featVal)) {
+                        stillPos = 0;
+                    }
+                    if (stillPos == 1) {
+                        wdeFeatures[curFeatCount][1] += featVal;
+                    } else {
+                        wdeFeatures[curFeatCount][8] += featVal + "\n";
+                    }
+                }
+            }
+            if (curSeq != -1) {
+                curSeq += gbLin[k];
+            }
+        }
+        // End of file reached, but the end mark // was missing
+        if (curSeq != -1) {
+            alert("The GenBank file has no // at the end!\n\nThe sequence may be incomplete.");
+            wdeProcessGenebank(wdeFeatures);
+            wdeFeatFocUpdate(-1);
+            return curSeq;
+        }
     }
     // If nothing works
     document.getElementById('SEQUENCE_ID').value = file;
@@ -920,48 +920,48 @@ function wdeProcessGenebank(feat) {
             var noteArr = wdeGenebankExtractNote(feat[k][8]);
             var qNote = noteArr[0];
             feat[k][8] = noteArr[1];
-	        if (/forCol\(([^\)]+)\)\s*/g.test(qNote)) {
-	            feat[k][4] = RegExp.$1;
-	            qNote = qNote.replace(/forCol\(([^\)]+)\)\s*/g, "");
-	        }
-	        if (/revCol\(([^\)]+)\)\s*/g.test(qNote)) {
-	            feat[k][5] = RegExp.$1;
-	            qNote = qNote.replace(/revCol\(([^\)]+)\)\s*/g, "");
-	        }
-	        if (/drawShape\(([^\)]+)\)\s*/g.test(qNote)) {
-	            feat[k][6] = RegExp.$1;
-	            qNote = qNote.replace(/drawShape\(([^\)]+)\)\s*/g, "");
-	        }
-	        if (/tag\(([^\)]+)\)\s*/g.test(qNote)) {
-	            feat[k][2] = RegExp.$1;
-	            feat[k][3] = "U";
-	            qNote = qNote.replace(/tag\([^\)]+\)\s*/g, "");
-	        }
-	        feat[k][7] = qNote;
-	        if (feat[k][3] != "U") {
-	            /\/note="([\s\S]+?)"/g.test(qNote);
-	            feat[k][2] = RegExp.$1;
-	        }
+            if (/forCol\(([^\)]+)\)\s*/g.test(qNote)) {
+                feat[k][4] = RegExp.$1;
+                qNote = qNote.replace(/forCol\(([^\)]+)\)\s*/g, "");
+            }
+            if (/revCol\(([^\)]+)\)\s*/g.test(qNote)) {
+                feat[k][5] = RegExp.$1;
+                qNote = qNote.replace(/revCol\(([^\)]+)\)\s*/g, "");
+            }
+            if (/drawShape\(([^\)]+)\)\s*/g.test(qNote)) {
+                feat[k][6] = RegExp.$1;
+                qNote = qNote.replace(/drawShape\(([^\)]+)\)\s*/g, "");
+            }
+            if (/tag\(([^\)]+)\)\s*/g.test(qNote)) {
+                feat[k][2] = RegExp.$1;
+                feat[k][3] = "U";
+                qNote = qNote.replace(/tag\([^\)]+\)\s*/g, "");
+            }
+            feat[k][7] = qNote;
+            if (feat[k][3] != "U") {
+                /\/note="([\s\S]+?)"/g.test(qNote);
+                feat[k][2] = RegExp.$1;
+            }
         }
         if (feat[k][3] != "U") {
                 if (/\/ApEinfo_label="*([^"]+?)"*\n/g.test(feat[k][8])) {
                       feat[k][2] = RegExp.$1;
                 }
-	        if (/\/allele="([^"]+?)"\s*/g.test(feat[k][8])) {
-	              feat[k][2] = RegExp.$1;
-	        }
-	        if (/\/standard_name="([^"]+?)"\s*/g.test(feat[k][8])) {
-	              feat[k][2] = RegExp.$1;
-	        }
+            if (/\/allele="([^"]+?)"\s*/g.test(feat[k][8])) {
+                  feat[k][2] = RegExp.$1;
+            }
+            if (/\/standard_name="([^"]+?)"\s*/g.test(feat[k][8])) {
+                  feat[k][2] = RegExp.$1;
+            }
                 if (/\/label="*([^"]+?)"*\n/g.test(feat[k][8])) {
                       feat[k][2] = RegExp.$1;
                 }
-	        if (/\/product="([^"]+?)"\s*/g.test(feat[k][8])) {
-	              feat[k][2] = RegExp.$1;
-	        }
-	        if (/\/gene="([^"]+?)"\s*/g.test(feat[k][8])) {
-	              feat[k][2] = RegExp.$1;
-	        }
+            if (/\/product="([^"]+?)"\s*/g.test(feat[k][8])) {
+                  feat[k][2] = RegExp.$1;
+            }
+            if (/\/gene="([^"]+?)"\s*/g.test(feat[k][8])) {
+                  feat[k][2] = RegExp.$1;
+            }
         }
     }
 }
@@ -982,28 +982,28 @@ function wdeGenebankExtractNote(featStr) {
             if (i == featStr.length - 1) {
                 noteVal += "\"";
             } else {
-	            if (featStr.charAt(i + 1) == "\"") {
+                if (featStr.charAt(i + 1) == "\"") {
                     noteVal += "\"";
                     i++;
-	            } else {
+                } else {
                     inNote = 0;
-	            }
+                }
             }
         } else {    
-	        if ((i < featStr.length - 7) && (featStr.substring(i,(i+7)) == "/note=\"")){
-	            i += 6;
-	            inNote = 1;
-	            if (firstNote) {
-	                retVal += "/note=\"Spacer for note information\"";
-	                firstNote = 0;
-	            }
-	        } else {
-	            if (inNote == 0) {
-	                retVal += featStr.charAt(i);
-	            } else {
-	                noteVal += featStr.charAt(i);
-	            }
-	        }
+            if ((i < featStr.length - 7) && (featStr.substring(i,(i+7)) == "/note=\"")){
+                i += 6;
+                inNote = 1;
+                if (firstNote) {
+                    retVal += "/note=\"Spacer for note information\"";
+                    firstNote = 0;
+                }
+            } else {
+                if (inNote == 0) {
+                    retVal += featStr.charAt(i);
+                } else {
+                    noteVal += featStr.charAt(i);
+                }
+            }
         }
     }
     noteVal = noteVal.replace(/^\s+/, "");
@@ -1042,55 +1042,55 @@ function wdeReadLibFile(seq, file) {
     var wdeLibFeatures = [];
     // Genebank file format
     if (/^LOCUS/.test(seq)) {
-	    seq = wdeFirstEntry(seq, "LOCUS", "GenBank");
-	    var gbLin = seq.split("\n");
-	    var curFeat = -1;
-	    var curSeq = -1;
-	    var curFeatCount = -1;
-	    var stillPos = 1;
-	    var endFound = 0;
-	    for (var k = 1; k < gbLin.length; k++) {
-	        if (/^FEATURES/.test(gbLin[k])) {
-	            curFeat = "";
-	            continue;
-	        }
-	        if (/^ORIGIN/.test(gbLin[k])) {
-	            curFeat = -1;
-	            curSeq = "";
-	            continue;
-	        }
-	        if (/^\/\//.test(gbLin[k])) {
-	            wdeProcessGenebank(wdeLibFeatures);
-	            endFound = 1;
-	        }
-	        if (curFeat != -1) {
-	            var featKey = gbLin[k].substring(5,21);
-	            var featVal = gbLin[k].substring(21);
+        seq = wdeFirstEntry(seq, "LOCUS", "GenBank");
+        var gbLin = seq.split("\n");
+        var curFeat = -1;
+        var curSeq = -1;
+        var curFeatCount = -1;
+        var stillPos = 1;
+        var endFound = 0;
+        for (var k = 1; k < gbLin.length; k++) {
+            if (/^FEATURES/.test(gbLin[k])) {
+                curFeat = "";
+                continue;
+            }
+            if (/^ORIGIN/.test(gbLin[k])) {
+                curFeat = -1;
+                curSeq = "";
+                continue;
+            }
+            if (/^\/\//.test(gbLin[k])) {
+                wdeProcessGenebank(wdeLibFeatures);
+                endFound = 1;
+            }
+            if (curFeat != -1) {
+                var featKey = gbLin[k].substring(5,21);
+                var featVal = gbLin[k].substring(21);
                 if (/[A-Za-z]/g.test(featKey)) {
-	                curFeatCount++;
-	                featKey = featKey.replace(/\s+/g, "");
-	                wdeLibFeatures[curFeatCount] = [featKey,featVal,"","E","D","D","D","","",1];
-	                stillPos = 1;
-	            } else {
-	                if (/^\//g.test(featVal)) {
-	                    stillPos = 0;
-	                }
-	                if (stillPos == 1) {
-	                    wdeLibFeatures[curFeatCount][1] += featVal;
-	                } else {
-	                    wdeLibFeatures[curFeatCount][8] += featVal + "\n";
-	                }
-	            }
-	        }
-	        if (curSeq != -1) {
-	            curSeq += gbLin[k];
-	        }
-	    }
-	    // End of file reached, but the end mark // was missing
-	    if ((curSeq != -1) && (endFound == 0)) {
-	        alert("The GenBank file has no // at the end!\n\nThe sequence may be incomplete.");
-	        wdeProcessGenebank(wdeLibFeatures);
-	    }
+                    curFeatCount++;
+                    featKey = featKey.replace(/\s+/g, "");
+                    wdeLibFeatures[curFeatCount] = [featKey,featVal,"","E","D","D","D","","",1];
+                    stillPos = 1;
+                } else {
+                    if (/^\//g.test(featVal)) {
+                        stillPos = 0;
+                    }
+                    if (stillPos == 1) {
+                        wdeLibFeatures[curFeatCount][1] += featVal;
+                    } else {
+                        wdeLibFeatures[curFeatCount][8] += featVal + "\n";
+                    }
+                }
+            }
+            if (curSeq != -1) {
+                curSeq += gbLin[k];
+            }
+        }
+        // End of file reached, but the end mark // was missing
+        if ((curSeq != -1) && (endFound == 0)) {
+            alert("The GenBank file has no // at the end!\n\nThe sequence may be incomplete.");
+            wdeProcessGenebank(wdeLibFeatures);
+        }
     }
     curSeq = wdeCleanSeq(curSeq);
     for (var k = 0; k < wdeLibFeatures.length; k++) {
@@ -1170,12 +1170,12 @@ function wdeSaveGenBank() {
             myPara = 1;
         }
         if ((wdeFeatures[k][7] != "") && (wdeFeatures[k][7] != '/note=""')) {
-	        if (myPara == 1) {
-	            finNote += "\n";
-	        }
-	        var noteEdit = wdeFeatures[k][7].replace(/\/note=\"\s*/g, "");
-	        noteEdit = noteEdit.replace(/"$/, "");
-	        noteEdit = noteEdit.replace(/"/g, "\"\"");
+            if (myPara == 1) {
+                finNote += "\n";
+            }
+            var noteEdit = wdeFeatures[k][7].replace(/\/note=\"\s*/g, "");
+            noteEdit = noteEdit.replace(/"$/, "");
+            noteEdit = noteEdit.replace(/"/g, "\"\"");
             finNote += noteEdit;
         }
         finNote = finNote.replace(/ +$/, "");
@@ -1287,12 +1287,12 @@ function wdeSaveLibFile() {
             myPara = 1;
         }
         if ((wdeFeatureLib[k][7] != "") && (wdeFeatureLib[k][7] != '/note=""')) {
-	        if (myPara == 1) {
-	            finNote += "\n";
-	        }
-	        var noteEdit = wdeFeatureLib[k][7].replace(/\/note=\"\s*/g, "");
-	        noteEdit = noteEdit.replace(/"$/, "");
-	        noteEdit = noteEdit.replace(/"/g, "\"\"");
+            if (myPara == 1) {
+                finNote += "\n";
+            }
+            var noteEdit = wdeFeatureLib[k][7].replace(/\/note=\"\s*/g, "");
+            noteEdit = noteEdit.replace(/"$/, "");
+            noteEdit = noteEdit.replace(/"/g, "\"\"");
             finNote += noteEdit;
         }
         finNote = finNote.replace(/ +$/, "");
@@ -1377,11 +1377,11 @@ function wdeSaveFile(fileName,content,type) {
     }
     var browser = wdeDetectBorwser();
     if (browser != "edge") {
-	    var url = window.URL.createObjectURL(blob);
-	    a.href = url;
-	    a.download = fileName;
-	    a.click();
-	    window.URL.revokeObjectURL(url);
+        var url = window.URL.createObjectURL(blob);
+        a.href = url;
+        a.download = fileName;
+        a.click();
+        window.URL.revokeObjectURL(url);
     } else {
         window.navigator.msSaveBlob(blob, fileName);
     }
@@ -1467,26 +1467,26 @@ function wdeRCompSel() {
             var theSelection = "X" + wdeReverseComplement(wdeCleanSeq(range.toString())) + "X";
             range.deleteContents();
             range.insertNode(window.frames['WDE_RTF'].document.createTextNode(theSelection));
-	        var seqWSel = wdeCleanSeqWithMarks(window.frames['WDE_RTF'].document.body.innerHTML);
-	        var loc = [];
-	        var locCount = 0;
-	        for (var i = 0; i < seqWSel.length ; i++) {
-	            if (seqWSel.charAt(i) == "X") {
-	                loc[loc.length] = locCount;
-	            } else  {
-	                locCount++;
-	            } 
-	        }
-	        seqWSel = seqWSel.replace(/x/ig, "");
-	        window.frames['WDE_RTF'].document.body.innerHTML = wdeFormatSeq(seqWSel, wdeZeroOne, wdeNumbers);
+            var seqWSel = wdeCleanSeqWithMarks(window.frames['WDE_RTF'].document.body.innerHTML);
+            var loc = [];
+            var locCount = 0;
+            for (var i = 0; i < seqWSel.length ; i++) {
+                if (seqWSel.charAt(i) == "X") {
+                    loc[loc.length] = locCount;
+                } else  {
+                    locCount++;
+                } 
+            }
+            seqWSel = seqWSel.replace(/x/ig, "");
+            window.frames['WDE_RTF'].document.body.innerHTML = wdeFormatSeq(seqWSel, wdeZeroOne, wdeNumbers);
             // We have the split positions, now split the features they span
-	        wdeFeatSplitAtLoc(loc[0]);
-	        wdeFeatSplitAtLoc(loc[1]);
+            wdeFeatSplitAtLoc(loc[0]);
+            wdeFeatSplitAtLoc(loc[1]);
             // Now reverse the features between the locations
             wdeFeatModifyBetween((loc[0] + 1),loc[1],"R");
             // Sort the feature list
             wdeFeatures.sort(wdeFeatListSort);
-	        wdeFeatFocRepaint();
+            wdeFeatFocRepaint();
         }
     }
 }
@@ -1508,31 +1508,31 @@ function wdeRComp(){
 window.wdeFeatModifyBetween = wdeFeatModifyBetween;
 function wdeFeatModifyBetween(a,b,mod){
     for (var k = 0; k < wdeFeatures.length; k++) {
-	    if (/^(\d+)\..*?(\d+)$\s*/.test(wdeFECleanPos(wdeFeatures[k][1]))) {
-		    var firstA = RegExp.$1;
-		    var lastA = RegExp.$2;
-	    } else {
-	        /^(\d+)\s*/.test(wdeFeatures[k][1]);
-		    var firstA = RegExp.$1;
-		    var lastA = RegExp.$1;
-	    }
-	    if ((firstA >= a) && (firstA <= b) && (lastA >= a) && (lastA <= b)) {
-	        if (mod == "R") {
-	            wdeFeatures[k][1] = wdeFeatRevCompLoc(wdeFeatures[k][1], (b + 1), (a - 1));
-	        }
-	        if (mod == "D") {
-	            wdeFeatures[k][1] = "Delete";
-	        }
-	    }
+        if (/^(\d+)\..*?(\d+)$\s*/.test(wdeFECleanPos(wdeFeatures[k][1]))) {
+            var firstA = RegExp.$1;
+            var lastA = RegExp.$2;
+        } else {
+            /^(\d+)\s*/.test(wdeFeatures[k][1]);
+            var firstA = RegExp.$1;
+            var lastA = RegExp.$1;
+        }
+        if ((firstA >= a) && (firstA <= b) && (lastA >= a) && (lastA <= b)) {
+            if (mod == "R") {
+                wdeFeatures[k][1] = wdeFeatRevCompLoc(wdeFeatures[k][1], (b + 1), (a - 1));
+            }
+            if (mod == "D") {
+                wdeFeatures[k][1] = "Delete";
+            }
+        }
     }
     if (mod == "D") {
         var i = 0;
-	    for (var k = 0; k < wdeFeatures.length; k++) {
-		    if (!(/Delete/.test(wdeFeatures[k][1]))) {
-		        wdeFeatures[i] = wdeFeatures[k].slice(0);
-		        i++;
-		    }
-	    }
+        for (var k = 0; k < wdeFeatures.length; k++) {
+            if (!(/Delete/.test(wdeFeatures[k][1]))) {
+                wdeFeatures[i] = wdeFeatures[k].slice(0);
+                i++;
+            }
+        }
         wdeFeatures = wdeFeatures.slice(0, i);
     }
 }
@@ -1545,24 +1545,24 @@ function wdeFeatShiftAfterLoc(split,shiftDiff){
         var numFound = 0;
         var changeLoc = 0;
         var loc = wdeFeatures[k][1];
-	    for (var i = 0; i < loc.length ; i++) {
-	        if (/\d/.test(loc.charAt(i))) {
-	            num += loc.charAt(i);
-	            numFound = 1;
-	        } else {
-	            if (numFound) {
-	                 num = parseInt(num);
-	                 if (num > split) {
-	                     num = num + shiftDiff;
-	                     changeLoc = 1;
-	                 }
-	                 retVal += "" + num;
-	                 num = "";
-	                 numFound = 0;
-	            }
-	            retVal += loc.charAt(i);
-	        }
-	    }
+        for (var i = 0; i < loc.length ; i++) {
+            if (/\d/.test(loc.charAt(i))) {
+                num += loc.charAt(i);
+                numFound = 1;
+            } else {
+                if (numFound) {
+                     num = parseInt(num);
+                     if (num > split) {
+                         num = num + shiftDiff;
+                         changeLoc = 1;
+                     }
+                     retVal += "" + num;
+                     num = "";
+                     numFound = 0;
+                }
+                retVal += loc.charAt(i);
+            }
+        }
         if (numFound) {
              num = parseInt(num);
              if (num > split) {
@@ -1585,83 +1585,83 @@ function wdeFeatSplitAtLoc(split){
     for (var k = 0; k < wdeFeatures.length; k++) {
         var retValL = "";
         var retValR = "";
-	    var isRev = 0;
+        var isRev = 0;
         var loc = wdeFeatures[k][1];
-	    if (/complement\((.+)\)\s*$/g.test(loc)) {
-	        isRev = 1;
-	        loc = RegExp.$1;
-	    }
-	    if (/join\((.+)\)\s*$/g.test(loc)) {
-	        loc = RegExp.$1;
-	    }
-	    var singLoc = loc.split(",");
-	    for (var i = 0; i < singLoc.length; i++) {
-	        if (/:/g.test(singLoc[i])) {
-	            continue;
-	        }
-	        if (/^(\D*)(\d+)([\^\.]+)(\D*)(\d+)$/g.test(singLoc[i])) {
-	            var aSig = RegExp.$1;
-	            var aVal = parseInt(RegExp.$2);
-	            var sep  = RegExp.$3;
-	            var bSig = RegExp.$4;
-	            var bVal = parseInt(RegExp.$5);
-	            if (bVal == 1) {
-	                bVal = aVal + 1;
-	            }
-	            if ((aVal > split) && (bVal > split)) {
-	                retValR += singLoc[i] + ",";
-	            } else if ((aVal <= split) && (bVal <= split)) {
-	                retValL += singLoc[i] + ",";
-	            } else {
-	                if (aVal < bVal) {
-		                retValL += "" + aSig + aVal + sep + split + ",";
-		                retValR += "" + (split + 1) + sep + bSig + bVal + ",";
-	                } else {
-	                    alert("Should not happen - unexpected location found!\n" + bVal + "<=" + aVal);
-		                retValL += "" + bSig + bVal + sep + split + ",";
-		                retValR += "" + (split + 1) + sep + aSig + aVal + ",";
-	                }
-	            } 
-	        } else {
-	            /^(\D*)(\d+).*/g.test(singLoc[i]);
-	            var aSig = RegExp.$1;
-	            var aVal = parseInt(RegExp.$2);
-	            if (aVal > split) {
-	                retValR += singLoc[i] + ",";
-	            } else {
-	                retValL += singLoc[i] + ",";	            
-	            }
-	        }
-	    }  
+        if (/complement\((.+)\)\s*$/g.test(loc)) {
+            isRev = 1;
+            loc = RegExp.$1;
+        }
+        if (/join\((.+)\)\s*$/g.test(loc)) {
+            loc = RegExp.$1;
+        }
+        var singLoc = loc.split(",");
+        for (var i = 0; i < singLoc.length; i++) {
+            if (/:/g.test(singLoc[i])) {
+                continue;
+            }
+            if (/^(\D*)(\d+)([\^\.]+)(\D*)(\d+)$/g.test(singLoc[i])) {
+                var aSig = RegExp.$1;
+                var aVal = parseInt(RegExp.$2);
+                var sep  = RegExp.$3;
+                var bSig = RegExp.$4;
+                var bVal = parseInt(RegExp.$5);
+                if (bVal == 1) {
+                    bVal = aVal + 1;
+                }
+                if ((aVal > split) && (bVal > split)) {
+                    retValR += singLoc[i] + ",";
+                } else if ((aVal <= split) && (bVal <= split)) {
+                    retValL += singLoc[i] + ",";
+                } else {
+                    if (aVal < bVal) {
+                        retValL += "" + aSig + aVal + sep + split + ",";
+                        retValR += "" + (split + 1) + sep + bSig + bVal + ",";
+                    } else {
+                        alert("Should not happen - unexpected location found!\n" + bVal + "<=" + aVal);
+                        retValL += "" + bSig + bVal + sep + split + ",";
+                        retValR += "" + (split + 1) + sep + aSig + aVal + ",";
+                    }
+                } 
+            } else {
+                /^(\D*)(\d+).*/g.test(singLoc[i]);
+                var aSig = RegExp.$1;
+                var aVal = parseInt(RegExp.$2);
+                if (aVal > split) {
+                    retValR += singLoc[i] + ",";
+                } else {
+                    retValL += singLoc[i] + ",";                
+                }
+            }
+        }  
         // Only if split happened do this
-	    if ((retValL != "") && (retValR != "")) {
-	        retValL = retValL.replace(/,$/, "");
-	        retValR = retValR.replace(/,$/, "");
-	        if (/,/g.test(retValL)) {
-	            retValL = "join(" + retValL + ")";
-	        }
-	        if (/,/g.test(retValR)) {
-	            retValR = "join(" + retValR + ")";
-	        }
-	        if (isRev == 1) {
-	            retValL = "complement(" + retValL + ")";
-	            retValR = "complement(" + retValR + ")";		        
-	        }
-	        wdeFeatures[k][1] = retValL;
-	        var noteEdit = "";
-			if (/\/note="([\s\S]+)"\s*$/g.test(wdeFeatures[k][7])) {
-		        noteEdit = RegExp.$1;
-		    }
-	        noteEdit = noteEdit.replace(/partial\s*$/g, "");
-	        noteEdit = noteEdit.replace(/\s*\-\s*$/g, "");
-	        if (noteEdit != "") {
-	            noteEdit += " - ";
-	        }
-	        wdeFeatures[k][7] = "/note=\"" + noteEdit + "partial\"";
-	        var newArPos = wdeFeatures.length;
-	        wdeFeatures[newArPos] = wdeFeatures[k].slice(0);
-	        wdeFeatures[newArPos][1] = retValR;
-	    }
+        if ((retValL != "") && (retValR != "")) {
+            retValL = retValL.replace(/,$/, "");
+            retValR = retValR.replace(/,$/, "");
+            if (/,/g.test(retValL)) {
+                retValL = "join(" + retValL + ")";
+            }
+            if (/,/g.test(retValR)) {
+                retValR = "join(" + retValR + ")";
+            }
+            if (isRev == 1) {
+                retValL = "complement(" + retValL + ")";
+                retValR = "complement(" + retValR + ")";                
+            }
+            wdeFeatures[k][1] = retValL;
+            var noteEdit = "";
+            if (/\/note="([\s\S]+)"\s*$/g.test(wdeFeatures[k][7])) {
+                noteEdit = RegExp.$1;
+            }
+            noteEdit = noteEdit.replace(/partial\s*$/g, "");
+            noteEdit = noteEdit.replace(/\s*\-\s*$/g, "");
+            if (noteEdit != "") {
+                noteEdit += " - ";
+            }
+            wdeFeatures[k][7] = "/note=\"" + noteEdit + "partial\"";
+            var newArPos = wdeFeatures.length;
+            wdeFeatures[newArPos] = wdeFeatures[k].slice(0);
+            wdeFeatures[newArPos][1] = retValR;
+        }
     }
     wdeFeatures.sort(wdeFeatListSort);
 }
@@ -1711,13 +1711,13 @@ function wdeFeatRevCompLoc(loc,lastPos,offset){
             if (exFound == 1) {
                 retVal += "" + allEx.substring(1) + loc.charAt(i);;
             } else {
-	            if (parseInt(numA) > 0) {
-	                numA = lastPos - parseInt(numA) + offset;
-	            }
-	            if (parseInt(numB) > 0) {
-	                numB = lastPos - parseInt(numB) + offset;
-	            }
-	            retVal += "" + numBS + numB + sep + numAS + numA;
+                if (parseInt(numA) > 0) {
+                    numA = lastPos - parseInt(numA) + offset;
+                }
+                if (parseInt(numB) > 0) {
+                    numB = lastPos - parseInt(numB) + offset;
+                }
+                retVal += "" + numBS + numB + sep + numAS + numA;
             }
         } else if (/\d/.test(loc.charAt(i))) {
             if (sepFound) {
@@ -1733,13 +1733,13 @@ function wdeFeatRevCompLoc(loc,lastPos,offset){
                 retVal += "" + allEx.substring(1) + loc.charAt(i);
                 exFound = 0;
             } else {
-	            if (parseInt(numA) > 0) {
-	                numA = lastPos - parseInt(numA) + offset;
-	            }
-	            if (parseInt(numB) > 0) {
-	                numB = lastPos - parseInt(numB) + offset;
-	            }
-	            retVal += "" + numBS + numB + sep + numAS + numA + loc.charAt(i);
+                if (parseInt(numA) > 0) {
+                    numA = lastPos - parseInt(numA) + offset;
+                }
+                if (parseInt(numB) > 0) {
+                    numB = lastPos - parseInt(numB) + offset;
+                }
+                retVal += "" + numBS + numB + sep + numAS + numA + loc.charAt(i);
             }
             numA = "";
             numB = "";
@@ -1812,7 +1812,7 @@ function wdeHighlight(){
                     var curr = parseInt(posAr[0]) - wdeZeroOne + p;
                     if (curr < end) {
                         wdeSeqHigh[curr] = "R";
-                        wdeAddDigSeqNote(curr, wdeUser[0] + " - " + wdeUser[1]);		  
+                        wdeAddDigSeqNote(curr, wdeUser[0] + " - " + wdeUser[1]);          
                     }
                 }
             }
@@ -1903,7 +1903,7 @@ function wdeFormatSeq(seq, wdeZeroOne, wdeNumbers){
                 wdeFeatInfo[infoCount] = [featColor[1],featColor[2]] ;
                 outSeq += closeFeat;
                 openFeat = '<a onclick="parent.wdeFeatInfoUpdate(' + infoCount + ')" style="background-color:' + featColor[0] + '">';
-                if (openMark == "") {		    
+                if (openMark == "") {           
                     outSeq += openFeat;
                     closeFeat = "</a>";
                 }
@@ -1919,7 +1919,7 @@ function wdeFormatSeq(seq, wdeZeroOne, wdeNumbers){
                 var infoCount2 = wdeFeatInfo.length;
                 wdeFeatInfo[infoCount2] = [wdeDigSeqNote[i], -2] ;
                 outSeq += closeFeat;
-                outSeq += closeMark; // in case the Feature Update has to change		    
+                outSeq += closeMark; // in case the Feature Update has to change            
                 openMark = '<a onclick="parent.wdeFeatInfoUpdate(' + infoCount2 + ')" style="background-color:#FF0000">';//'<span style="background-color:red">';
                 closeMark = "</a>";
                 outSeq += openMark;
@@ -1932,7 +1932,7 @@ function wdeFormatSeq(seq, wdeZeroOne, wdeNumbers){
                 if (openFeat != "") {
                     outSeq += openFeat;
                     closeFeat = "</a>";
-                }		    
+                }           
             }
             lastBaseMark = wdeSeqHigh[i];
         }
@@ -2013,18 +2013,18 @@ window.wdeSelFeatSelMod  = wdeSelFeatSelMod ;
 function wdeSelFeatSelMod (sel) {
     for (var k = 0; k < wdeFeatures.length; k++) {
         if (sel == -1) {
-	        if (wdeFeatures[k][9] == 1) {
-	            wdeFeatures[k][9] = 0;
-	        } else {
-	            wdeFeatures[k][9] = 1;
-	        }
+            if (wdeFeatures[k][9] == 1) {
+                wdeFeatures[k][9] = 0;
+            } else {
+                wdeFeatures[k][9] = 1;
+            }
         } else {
-	        if (sel == 0) {
-	            wdeFeatures[k][9] = 0;
-	        }
-	        if (sel == 1) {
-	            wdeFeatures[k][9] = 1;
-	        }
+            if (sel == 0) {
+                wdeFeatures[k][9] = 0;
+            }
+            if (sel == 1) {
+                wdeFeatures[k][9] = 1;
+            }
         }
     }
     wdeFeatFocRepaint();
@@ -2048,14 +2048,14 @@ function wdeShowFeatures(){
         var sel = 0;
         // Place the Marks
         for (var k = 0; k < wdeFeatures.length; k++) {
-	        if (wdeFeatures[k][9] == 0) {
-	            continue;
-	        }
-	        var posListString = wdeFECleanPos(wdeFeatures[k][1]);
-	        if (posListString.length <= 0) {
-	            continue;
-	        }
-	        var posList = posListString.split(",");
+            if (wdeFeatures[k][9] == 0) {
+                continue;
+            }
+            var posListString = wdeFECleanPos(wdeFeatures[k][1]);
+            if (posListString.length <= 0) {
+                continue;
+            }
+            var posList = posListString.split(",");
             for (var i = 0; i < posList.length; i++) {
                 var singPos = posList[i].split(".");
                 if (parseInt(singPos[0]) > seq.length) {
@@ -2066,18 +2066,18 @@ function wdeShowFeatures(){
                     sel++;
                 }
                 if (singPos.length == 1) {
-	                wdeSeqFeat[parseInt(singPos[0])] = "R";
+                    wdeSeqFeat[parseInt(singPos[0])] = "R";
                 }
                 if (singPos.length == 2) {
-	                if (parseInt(singPos[1]) > seq.length) {
-	                    singPos[1] = seq.length;
-	                }
-	                if (parseInt(singPos[1]) > 1) {
-	                    wdeSeqFeat[parseInt(singPos[1])] = "R";
-	                }
-	                if (parseInt(singPos[1]) == 1) {
-	                    wdeSeqFeat[(parseInt(singPos[0]) + 1)] = "R";
-	                }
+                    if (parseInt(singPos[1]) > seq.length) {
+                        singPos[1] = seq.length;
+                    }
+                    if (parseInt(singPos[1]) > 1) {
+                        wdeSeqFeat[parseInt(singPos[1])] = "R";
+                    }
+                    if (parseInt(singPos[1]) == 1) {
+                        wdeSeqFeat[(parseInt(singPos[0]) + 1)] = "R";
+                    }
                 }
             }
         }
@@ -2271,12 +2271,12 @@ window.wdeFinFeatColSeg = wdeFinFeatColSeg;
 function wdeFinFeatColSeg(feat){
     if (feat[0] == "regulatory") {
         if (/\/regulatory_class="([^"]+)"/g.test(feat[8])) {
-	        var regClass = RegExp.$1;
-		    for (var k = 0; k < wdeFeatRegColor.length; k++) {
-		        if (wdeFeatRegColor[k][0] == regClass) {
-		            return [wdeFeatRegColor[k][0], wdeFeatRegColor[k][1], wdeFeatRegColor[k][2]];
-		        }
-			}
+            var regClass = RegExp.$1;
+            for (var k = 0; k < wdeFeatRegColor.length; k++) {
+                if (wdeFeatRegColor[k][0] == regClass) {
+                    return [wdeFeatRegColor[k][0], wdeFeatRegColor[k][1], wdeFeatRegColor[k][2]];
+                }
+            }
         }
     }
     for (var k = 0; k < wdeFeatColor.length; k++) {
@@ -2293,7 +2293,7 @@ function wdeFeatInfoUpdate(infoCount) {
         document.getElementById('wdeInfoField').value = "";
     } else {
         document.getElementById('wdeInfoField').value = wdeFeatInfo[infoCount][0];
-        if (wdeFeatInfo[infoCount][1] != -2) { // -2 is restriction site		
+        if (wdeFeatInfo[infoCount][1] != -2) { // -2 is restriction site        
             wdeFeatFocUpdate(wdeFeatInfo[infoCount][1]);
         }
     }
@@ -2334,7 +2334,7 @@ function wdeFeatFocRepaint() {
     content += '&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;';
     content += '&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</th>';
     content += '<th style="text-align: left">Orientation&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</th>';
-	content += '<th style="text-align: left">Location</th>';
+    content += '<th style="text-align: left">Location</th>';
     content += "</tr>\n";
     for (var k = 0; k < wdeFeatures.length; k++) {
         var checkBoxStr = '<input type="checkbox" id="WDE_FEA_' + k;
@@ -2348,24 +2348,24 @@ function wdeFeatFocRepaint() {
         }
         checkBoxStr += '>';
         var funCl = ' onclick="parent.wdeFeatFocUpdate(' + k + ')"';
-	    content += '<tr>\n';
-	    var colAr = wdeFinFeatColSeg(wdeFeatures[k]);
-	    var colFin = wdeFinFeatureColor(wdeFeatures, k);
-	    var dispPos = wdeEscapeHTML(wdeParseFeatPos(wdeFeatures[k][1]));
-	    if (/complement/.test(wdeFeatures[k][1])) {
-	        content += '<td style="' + selFeatHigh + 'text-align: center; background-color:' + colAr[2]  + '"'  + '>' + checkBoxStr + "</td>";
-	        content += '<td style="' + selFeatHigh + 'background-color:' + colAr[2]  + '"' + funCl + '>' + wdeEscapeHTML(wdeFeatures[k][0]) + "</td>";
-	        content += '<td style="' + selFeatHigh + 'background-color:' + colFin[0] + '"' + funCl + '>' + wdeEscapeHTML(wdeFeatures[k][2]) + "</td>";
-	        content += '<td style="' + selFeatHigh + 'background-color:' + colFin[0] + '"' + funCl + '>Reverse</td>';
+        content += '<tr>\n';
+        var colAr = wdeFinFeatColSeg(wdeFeatures[k]);
+        var colFin = wdeFinFeatureColor(wdeFeatures, k);
+        var dispPos = wdeEscapeHTML(wdeParseFeatPos(wdeFeatures[k][1]));
+        if (/complement/.test(wdeFeatures[k][1])) {
+            content += '<td style="' + selFeatHigh + 'text-align: center; background-color:' + colAr[2]  + '"'  + '>' + checkBoxStr + "</td>";
+            content += '<td style="' + selFeatHigh + 'background-color:' + colAr[2]  + '"' + funCl + '>' + wdeEscapeHTML(wdeFeatures[k][0]) + "</td>";
+            content += '<td style="' + selFeatHigh + 'background-color:' + colFin[0] + '"' + funCl + '>' + wdeEscapeHTML(wdeFeatures[k][2]) + "</td>";
+            content += '<td style="' + selFeatHigh + 'background-color:' + colFin[0] + '"' + funCl + '>Reverse</td>';
             content += '<td style="' + selFeatHigh + 'background-color:' + colFin[0] + '"' + funCl + '>' + dispPos + "</td>";
-	    } else {
-	        content += '<td style="' + selFeatHigh + 'text-align: center; background-color:' + colAr[1]  + '"'  + '>' + checkBoxStr + "</td>";
-	        content += '<td style="' + selFeatHigh + 'background-color:' + colAr[1]  + '"' + funCl + '>' + wdeEscapeHTML(wdeFeatures[k][0]) + "</td>";
-	        content += '<td style="' + selFeatHigh + 'background-color:' + colFin[0] + '"' + funCl + '>' + wdeEscapeHTML(wdeFeatures[k][2]) + "</td>";
-	        content += '<td style="' + selFeatHigh + 'background-color:' + colFin[0] + '"' + funCl + '>Forward</td>';
-	        content += '<td style="' + selFeatHigh + 'background-color:' + colFin[0] + '"' + funCl + '>' + dispPos + "</td>";
-	    }
-	    content += "</tr>\n";
+        } else {
+            content += '<td style="' + selFeatHigh + 'text-align: center; background-color:' + colAr[1]  + '"'  + '>' + checkBoxStr + "</td>";
+            content += '<td style="' + selFeatHigh + 'background-color:' + colAr[1]  + '"' + funCl + '>' + wdeEscapeHTML(wdeFeatures[k][0]) + "</td>";
+            content += '<td style="' + selFeatHigh + 'background-color:' + colFin[0] + '"' + funCl + '>' + wdeEscapeHTML(wdeFeatures[k][2]) + "</td>";
+            content += '<td style="' + selFeatHigh + 'background-color:' + colFin[0] + '"' + funCl + '>Forward</td>';
+            content += '<td style="' + selFeatHigh + 'background-color:' + colFin[0] + '"' + funCl + '>' + dispPos + "</td>";
+        }
+        content += "</tr>\n";
     }
     content += '</table>';
     window.frames['WDE_FEAT_L'].document.body.innerHTML = content;
@@ -2383,28 +2383,28 @@ function wdeFeatFocRepaint() {
         }    
         select.add(option);
     }
-	select = document.getElementById('WDE_FEAT_REG_TYPE');
+    select = document.getElementById('WDE_FEAT_REG_TYPE');
     if (wdeFeatSelFeat[0] == "regulatory") {
         var regClass = "promoter";
         if (/\/regulatory_class="([^"]+)"/g.test(wdeFeatSelFeat[8])) {
-	        regClass = RegExp.$1;
-	    }
-	    for(var i = select.options.length - 1 ; i >= 0 ; i--) {
-	        select.remove(i);
-	    }
-	    for (var k = 0; k < wdeFeatRegColor.length; k++) {
-	        var option = document.createElement( 'option' );
-	        option.value = k;
-	        option.text = wdeFeatRegColor[k][0];
-	        if (wdeFeatRegColor[k][0] == regClass) {
-	           option.setAttribute('selected', true);
-	        }    
-	        select.add(option);
-		}
+            regClass = RegExp.$1;
+        }
+        for(var i = select.options.length - 1 ; i >= 0 ; i--) {
+            select.remove(i);
+        }
+        for (var k = 0; k < wdeFeatRegColor.length; k++) {
+            var option = document.createElement( 'option' );
+            option.value = k;
+            option.text = wdeFeatRegColor[k][0];
+            if (wdeFeatRegColor[k][0] == regClass) {
+               option.setAttribute('selected', true);
+            }    
+            select.add(option);
+        }
     } else {
-	    for(var i = select.options.length - 1 ; i >= 0 ; i--) {
-	        select.remove(i);
-	    }
+        for(var i = select.options.length - 1 ; i >= 0 ; i--) {
+            select.remove(i);
+        }
         var option = document.createElement( 'option' );
         option.value = 0;
         option.text = "Only available with regulatory features";
@@ -2419,40 +2419,40 @@ function wdeFeatFocRepaint() {
     }
     if (wdeFeatSelFeat[4] == "D") {
         var col = "#000000";
-	    if ((wdeFeatSelFeat[0] == "regulatory") && (/\/regulatory_class="([^"]+)"/g.test(wdeFeatSelFeat[8]))) {
-	        var regClass = RegExp.$1;
-		    for (var k = 0; k < wdeFeatRegColor.length; k++) {
-		        if (wdeFeatRegColor[k][0] == regClass) {
-		            col = wdeFeatRegColor[k][1];
-		        }
-			}
-	    } else {
-		    for (var k = 0; k < wdeFeatColor.length; k++) {
-		        if (wdeFeatColor[k][0] == wdeFeatSelFeat[0]) {
-		            col = wdeFeatColor[k][1];
-		        }
-			}
-		}
+        if ((wdeFeatSelFeat[0] == "regulatory") && (/\/regulatory_class="([^"]+)"/g.test(wdeFeatSelFeat[8]))) {
+            var regClass = RegExp.$1;
+            for (var k = 0; k < wdeFeatRegColor.length; k++) {
+                if (wdeFeatRegColor[k][0] == regClass) {
+                    col = wdeFeatRegColor[k][1];
+                }
+            }
+        } else {
+            for (var k = 0; k < wdeFeatColor.length; k++) {
+                if (wdeFeatColor[k][0] == wdeFeatSelFeat[0]) {
+                    col = wdeFeatColor[k][1];
+                }
+            }
+        }
         document.getElementById('WDE_FEAT_FCOL').value = col;
     } else {
         document.getElementById('WDE_FEAT_FCOL').value = "#" + wdeFeatSelFeat[4];
     }
     if (wdeFeatSelFeat[5] == "D") {
         var col = "#000000";
-	    if ((wdeFeatSelFeat[0] == "regulatory") && (/\/regulatory_class="([^"]+)"/g.test(wdeFeatSelFeat[8]))) {
-	        var regClass = RegExp.$1;
-		    for (var k = 0; k < wdeFeatRegColor.length; k++) {
-		        if (wdeFeatRegColor[k][0] == regClass) {
-		            col = wdeFeatRegColor[k][2];
-		        }
-			}
-	    } else {
-		    for (var k = 0; k < wdeFeatColor.length; k++) {
-		        if (wdeFeatColor[k][0] == wdeFeatSelFeat[0]) {
-		            col = wdeFeatColor[k][2];
-		        }
-			}
-		}
+        if ((wdeFeatSelFeat[0] == "regulatory") && (/\/regulatory_class="([^"]+)"/g.test(wdeFeatSelFeat[8]))) {
+            var regClass = RegExp.$1;
+            for (var k = 0; k < wdeFeatRegColor.length; k++) {
+                if (wdeFeatRegColor[k][0] == regClass) {
+                    col = wdeFeatRegColor[k][2];
+                }
+            }
+        } else {
+            for (var k = 0; k < wdeFeatColor.length; k++) {
+                if (wdeFeatColor[k][0] == wdeFeatSelFeat[0]) {
+                    col = wdeFeatColor[k][2];
+                }
+            }
+        }
         document.getElementById('WDE_FEAT_RCOL').value = col;
     } else {
         document.getElementById('WDE_FEAT_RCOL').value = "#" + wdeFeatSelFeat[5];
@@ -2465,25 +2465,25 @@ function wdeFeatFocRepaint() {
         var option = document.createElement( 'option' );
         option.value = k;
         if (k == 0) {
-	        option.text = "Default";
-	        if (wdeFeatSelFeat[6] == "D") {
-	           option.setAttribute('selected', true);
-	        }
+            option.text = "Default";
+            if (wdeFeatSelFeat[6] == "D") {
+               option.setAttribute('selected', true);
+            }
         }
         if (k == 1) {
-	        option.text = "Box";
-	        if (wdeFeatSelFeat[6] == "box") {
-	           option.setAttribute('selected', true);
-	        }
+            option.text = "Box";
+            if (wdeFeatSelFeat[6] == "box") {
+               option.setAttribute('selected', true);
+            }
         }
         if (k == 2) {
-	        option.text = "Arrow";
-	        if (wdeFeatSelFeat[6] == "arrow") {
-	           option.setAttribute('selected', true);
-	        }
+            option.text = "Arrow";
+            if (wdeFeatSelFeat[6] == "arrow") {
+               option.setAttribute('selected', true);
+            }
         }
         select.add(option);
-	}
+    }
     if (/\/note="([\s\S]+)"\s*$/g.test(wdeFeatSelFeat[7])) {
         document.getElementById('WDE_FEAT_NOTE').value = RegExp.$1;
     } else if (/\/note="\s*"\s*$/g.test(wdeFeatSelFeat[7])) {
@@ -2506,14 +2506,14 @@ function wdeParseFeatPos(str) {
         if (isNaN(c)) {
             if (inNumb != 0) {
                 ret += (numb - 1);
-                numb = 0;		  
+                numb = 0;         
                 inNumb = 0;
-	    }
+        }
             ret += str.charAt(i);
         } else {
             numb = 10 * numb + c;
             inNumb = 1;
-	}
+    }
     }
     if (inNumb != 0) {
         ret += (numb - 1);
@@ -2536,14 +2536,14 @@ function wdeLibFocRepaint() {
         if (k == wdeLibSelNum) {
             selLibFeHi = "font-weight:bold;";
         }        var funCl = ' onclick="parent.wdeLibFocUpdate(' + k + ')"';
-	    content += '<tr>\n';
-	    var colFin = wdeFinFeatureColor(wdeFeatureLib, k);
-	    var basePairs = wdeCleanSeq(wdeFeatureLib[k][10]);
-	    var colAr = wdeFinFeatColSeg(wdeFeatureLib[k]);
-	    content += '<td style="' + selLibFeHi + 'background-color:' + colFin[0] + '"' + funCl + '>' + wdeEscapeHTML(wdeFeatureLib[k][2]) + "</td>";
-	    content += '<td style="' + selLibFeHi + 'background-color:' + colFin[0] + '"' + funCl + '>' + basePairs.length + " bp</td>";
-	    content += '<td style="' + selLibFeHi + 'background-color:' + colAr[1]  + '"' + funCl + '>' + wdeEscapeHTML(wdeFeatureLib[k][0]) + "</td>";
-	    content += "</tr>\n";
+        content += '<tr>\n';
+        var colFin = wdeFinFeatureColor(wdeFeatureLib, k);
+        var basePairs = wdeCleanSeq(wdeFeatureLib[k][10]);
+        var colAr = wdeFinFeatColSeg(wdeFeatureLib[k]);
+        content += '<td style="' + selLibFeHi + 'background-color:' + colFin[0] + '"' + funCl + '>' + wdeEscapeHTML(wdeFeatureLib[k][2]) + "</td>";
+        content += '<td style="' + selLibFeHi + 'background-color:' + colFin[0] + '"' + funCl + '>' + basePairs.length + " bp</td>";
+        content += '<td style="' + selLibFeHi + 'background-color:' + colAr[1]  + '"' + funCl + '>' + wdeEscapeHTML(wdeFeatureLib[k][0]) + "</td>";
+        content += "</tr>\n";
     }
     content += '</table>';
     window.frames['WDE_LIB_L'].document.body.innerHTML = content;
@@ -2561,28 +2561,28 @@ function wdeLibFocRepaint() {
         }    
         select.add(option);
     }
-	select = document.getElementById('WDE_LIB_REG_TYPE');
+    select = document.getElementById('WDE_LIB_REG_TYPE');
     if (wdeLibSelFeat[0] == "regulatory") {
         var regClass = "promoter";
         if (/\/regulatory_class="([^"]+)"/g.test(wdeLibSelFeat[8])) {
-	        regClass = RegExp.$1;
-	    }
-	    for(var i = select.options.length - 1 ; i >= 0 ; i--) {
-	        select.remove(i);
-	    }
-	    for (var k = 0; k < wdeFeatRegColor.length; k++) {
-	        var option = document.createElement( 'option' );
-	        option.value = k;
-	        option.text = wdeFeatRegColor[k][0];
-	        if (wdeFeatRegColor[k][0] == regClass) {
-	           option.setAttribute('selected', true);
-	        }    
-	        select.add(option);
-		}
+            regClass = RegExp.$1;
+        }
+        for(var i = select.options.length - 1 ; i >= 0 ; i--) {
+            select.remove(i);
+        }
+        for (var k = 0; k < wdeFeatRegColor.length; k++) {
+            var option = document.createElement( 'option' );
+            option.value = k;
+            option.text = wdeFeatRegColor[k][0];
+            if (wdeFeatRegColor[k][0] == regClass) {
+               option.setAttribute('selected', true);
+            }    
+            select.add(option);
+        }
     } else {
-	    for(var i = select.options.length - 1 ; i >= 0 ; i--) {
-	        select.remove(i);
-	    }
+        for(var i = select.options.length - 1 ; i >= 0 ; i--) {
+            select.remove(i);
+        }
         var option = document.createElement( 'option' );
         option.value = 0;
         option.text = "Only available with regulatory features";
@@ -2592,40 +2592,40 @@ function wdeLibFocRepaint() {
     document.getElementById('WDE_LIB_LOC').value = wdeLibSelFeat[1];
     if (wdeLibSelFeat[4] == "D") {
         var col = "#000000";
-	    if ((wdeLibSelFeat[0] == "regulatory") && (/\/regulatory_class="([^"]+)"/g.test(wdeLibSelFeat[8]))) {
-	        var regClass = RegExp.$1;
-		    for (var k = 0; k < wdeFeatRegColor.length; k++) {
-		        if (wdeFeatRegColor[k][0] == regClass) {
-		            col = wdeFeatRegColor[k][1];
-		        }
-			}
-	    } else {
-		    for (var k = 0; k < wdeFeatColor.length; k++) {
-		        if (wdeFeatColor[k][0] == wdeLibSelFeat[0]) {
-		            col = wdeFeatColor[k][1];
-		        }
-			}
-		}
+        if ((wdeLibSelFeat[0] == "regulatory") && (/\/regulatory_class="([^"]+)"/g.test(wdeLibSelFeat[8]))) {
+            var regClass = RegExp.$1;
+            for (var k = 0; k < wdeFeatRegColor.length; k++) {
+                if (wdeFeatRegColor[k][0] == regClass) {
+                    col = wdeFeatRegColor[k][1];
+                }
+            }
+        } else {
+            for (var k = 0; k < wdeFeatColor.length; k++) {
+                if (wdeFeatColor[k][0] == wdeLibSelFeat[0]) {
+                    col = wdeFeatColor[k][1];
+                }
+            }
+        }
         document.getElementById('WDE_LIB_FCOL').value = col;
     } else {
         document.getElementById('WDE_LIB_FCOL').value = "#" + wdeLibSelFeat[4];
     }
     if (wdeLibSelFeat[5] == "D") {
         var col = "#000000";
-	    if ((wdeLibSelFeat[0] == "regulatory") && (/\/regulatory_class="([^"]+)"/g.test(wdeLibSelFeat[8]))) {
-	        var regClass = RegExp.$1;
-		    for (var k = 0; k < wdeFeatRegColor.length; k++) {
-		        if (wdeFeatRegColor[k][0] == regClass) {
-		            col = wdeFeatRegColor[k][2];
-		        }
-			}
-	    } else {
-		    for (var k = 0; k < wdeFeatColor.length; k++) {
-		        if (wdeFeatColor[k][0] == wdeLibSelFeat[0]) {
-		            col = wdeFeatColor[k][2];
-		        }
-			}
-		}
+        if ((wdeLibSelFeat[0] == "regulatory") && (/\/regulatory_class="([^"]+)"/g.test(wdeLibSelFeat[8]))) {
+            var regClass = RegExp.$1;
+            for (var k = 0; k < wdeFeatRegColor.length; k++) {
+                if (wdeFeatRegColor[k][0] == regClass) {
+                    col = wdeFeatRegColor[k][2];
+                }
+            }
+        } else {
+            for (var k = 0; k < wdeFeatColor.length; k++) {
+                if (wdeFeatColor[k][0] == wdeLibSelFeat[0]) {
+                    col = wdeFeatColor[k][2];
+                }
+            }
+        }
         document.getElementById('WDE_LIB_RCOL').value = col;
     } else {
         document.getElementById('WDE_LIB_RCOL').value = "#" + wdeLibSelFeat[5];
@@ -2638,25 +2638,25 @@ function wdeLibFocRepaint() {
         var option = document.createElement( 'option' );
         option.value = k;
         if (k == 0) {
-	        option.text = "Default";
-	        if (wdeLibSelFeat[6] == "D") {
-	           option.setAttribute('selected', true);
-	        }
+            option.text = "Default";
+            if (wdeLibSelFeat[6] == "D") {
+               option.setAttribute('selected', true);
+            }
         }
         if (k == 1) {
-	        option.text = "Box";
-	        if (wdeLibSelFeat[6] == "box") {
-	           option.setAttribute('selected', true);
-	        }
+            option.text = "Box";
+            if (wdeLibSelFeat[6] == "box") {
+               option.setAttribute('selected', true);
+            }
         }
         if (k == 2) {
-	        option.text = "Arrow";
-	        if (wdeLibSelFeat[6] == "arrow") {
-	           option.setAttribute('selected', true);
-	        }
+            option.text = "Arrow";
+            if (wdeLibSelFeat[6] == "arrow") {
+               option.setAttribute('selected', true);
+            }
         }
         select.add(option);
-	}
+    }
     document.getElementById('WDE_LIB_SEQ').value = wdeLibSelFeat[10];
     if (/\/note="([\s\S]+)"\s*$/g.test(wdeLibSelFeat[7])) {
         document.getElementById('WDE_LIB_NOTE').value = RegExp.$1;
@@ -2677,9 +2677,9 @@ function wdeAnnotateSequence() {
         var posArr = wdeFindTestInSeq(seq, testSeq);
         if (posArr[0] != -1) {
             for (var i = 0; i < posArr.length; i++) {
-	            var tempArr = wdeLibShiftByFirst(wdeFeatureLib[k][1],posArr[i]);
-	            wdeAnnoAddFeature(wdeFeatureLib[k], tempArr[0]);
-	        }
+                var tempArr = wdeLibShiftByFirst(wdeFeatureLib[k][1],posArr[i]);
+                wdeAnnoAddFeature(wdeFeatureLib[k], tempArr[0]);
+            }
         }
         // Reverse
         testSeq = wdeReverseComplement(testSeq);
@@ -2687,8 +2687,8 @@ function wdeAnnotateSequence() {
         if (posArr[0] != -1) {
             for (var i = 0; i < posArr.length; i++) {
                 var locInverse = wdeFeatRevCompLoc(wdeFeatureLib[k][1], (testSeq.length + 1), posArr[i])
-	            wdeAnnoAddFeature(wdeFeatureLib[k], locInverse);
-	        }
+                wdeAnnoAddFeature(wdeFeatureLib[k], locInverse);
+            }
         }
     }
     wdeFeatures.sort(wdeFeatListSort);
@@ -2898,8 +2898,8 @@ function wdeSelFLibType() {
 window.wdeSelFFeatRegType = wdeSelFFeatRegType;
 function wdeSelFFeatRegType() {
     var regType = wdeFeatRegColor[document.getElementById('WDE_FEAT_REG_TYPE').value][0];
-	if (/\/regulatory_class="[^"]+"/g.test(wdeFeatSelFeat[8])) {
-		wdeFeatSelFeat[8] = wdeFeatSelFeat[8].replace(/\/regulatory_class="[^"]+"/g, "/regulatory_class=\"" + regType + "\"");
+    if (/\/regulatory_class="[^"]+"/g.test(wdeFeatSelFeat[8])) {
+        wdeFeatSelFeat[8] = wdeFeatSelFeat[8].replace(/\/regulatory_class="[^"]+"/g, "/regulatory_class=\"" + regType + "\"");
     } else {
         wdeFeatSelFeat[8] = "/regulatory_class=\"" + regType + "\"\n" + wdeFeatSelFeat[8];
     }
@@ -2909,8 +2909,8 @@ function wdeSelFFeatRegType() {
 window.wdeSelFLibRegType = wdeSelFLibRegType;
 function wdeSelFLibRegType() {
     var regType = wdeFeatRegColor[document.getElementById('WDE_LIB_REG_TYPE').value][0];
-	if (/\/regulatory_class="[^"]+"/g.test(wdeLibSelFeat[8])) {
-		wdeLibSelFeat[8] = wdeLibSelFeat[8].replace(/\/regulatory_class="[^"]+"/g, "/regulatory_class=\"" + regType + "\"");
+    if (/\/regulatory_class="[^"]+"/g.test(wdeLibSelFeat[8])) {
+        wdeLibSelFeat[8] = wdeLibSelFeat[8].replace(/\/regulatory_class="[^"]+"/g, "/regulatory_class=\"" + regType + "\"");
     } else {
         wdeLibSelFeat[8] = "/regulatory_class=\"" + regType + "\"\n" + wdeLibSelFeat[8];
     }
@@ -3121,7 +3121,7 @@ window.wdeSetFFeatSave = wdeSetFFeatSave;
 function wdeSetFFeatSave() {
     var myArr = wdeFeatSelFeat;
     if ((wdeFeatSelNum > -1) && (wdeFeatSelNum < wdeFeatures.length)) {
-    	wdeFeatures[wdeFeatSelNum] = myArr;
+        wdeFeatures[wdeFeatSelNum] = myArr;
     }
     if (wdeFeatSelNum == -1) {
         wdeFeatSelNum = wdeFeatures.length;
@@ -3142,7 +3142,7 @@ window.wdeSetFLibSave = wdeSetFLibSave;
 function wdeSetFLibSave() {
     var myArr = wdeLibSelFeat;
     if ((wdeLibSelNum > -1) && (wdeLibSelNum < wdeFeatureLib.length)) {
-    	wdeFeatureLib[wdeLibSelNum] = myArr;
+        wdeFeatureLib[wdeLibSelNum] = myArr;
     }
     if (wdeLibSelNum == -1) {
         wdeLibSelNum = wdeFeatureLib.length;
@@ -3163,20 +3163,20 @@ function wdeSetFLibSave() {
 window.wdeFeatListSort = wdeFeatListSort;
 function wdeFeatListSort(a, b) {
     if (/^(\d+)\..*?(\d+)$\s*/.test(wdeFECleanPos(a[1]))) {
-	    var firstA = RegExp.$1;
-	    var lastA = RegExp.$2;
+        var firstA = RegExp.$1;
+        var lastA = RegExp.$2;
     } else {
         /^(\d+)\s*/.test(wdeFECleanPos(a[1]));
-	    var firstA = RegExp.$1;
-	    var lastA = RegExp.$1 + 1;
+        var firstA = RegExp.$1;
+        var lastA = RegExp.$1 + 1;
     }
     if (/^(\d+)\..*?(\d+)$\s*/.test(wdeFECleanPos(b[1]))) {
-	    var firstB = RegExp.$1;
- 	    var lastB = RegExp.$2;
+        var firstB = RegExp.$1;
+        var lastB = RegExp.$2;
     } else {
         /^(\d+)\s*/.test(wdeFECleanPos(b[1]));
-	    var firstB = RegExp.$1;
-	    var lastB = RegExp.$1 + 1;
+        var firstB = RegExp.$1;
+        var lastB = RegExp.$1 + 1;
     }
     if (firstA != firstB) {
         return firstA - firstB;
@@ -3210,7 +3210,7 @@ function wdeLibListSort(a, b) {
 window.wdeSetFFeatDel = wdeSetFFeatDel;
 function wdeSetFFeatDel() {
     if ((wdeFeatSelNum > -1) && (wdeFeatSelNum < wdeFeatures.length)) {
-    	wdeFeatures.splice(wdeFeatSelNum, 1); 
+        wdeFeatures.splice(wdeFeatSelNum, 1); 
     }
     wdeFeatSelFeat = ["gene","","Enter Feature Name","U","D","D","arrow","","",1,""];
     wdeFeatSelNum = -1;
@@ -3220,7 +3220,7 @@ function wdeSetFFeatDel() {
 window.wdeSetFLibDel = wdeSetFLibDel;
 function wdeSetFLibDel() {
     if ((wdeLibSelNum > -1) && (wdeLibSelNum < wdeFeatureLib.length)) {
-    	wdeFeatureLib.splice(wdeLibSelNum, 1); 
+        wdeFeatureLib.splice(wdeLibSelNum, 1); 
     }
     wdeLibSelFeat = ["gene","","Enter Feature Name","U","D","D","arrow","","",1,""];
     wdeLibSelNum = -1;
@@ -3726,30 +3726,30 @@ function wdeDigCleanDigList(circ) {
     for (var k = 0; k < wdeEnzy.length; k++) {
         if (wdeEnzy[k][2]){
             sel++;
-	        var listArr = wdeEnzy[k][6].split(";");
-	        for (var i = 1; i < listArr.length; i++) {
-	            allPos += ";" + wdeEnzy[k][0] + "(" + wdeEnzy[k][3] + ")," + listArr[i];
-	        }
+            var listArr = wdeEnzy[k][6].split(";");
+            for (var i = 1; i < listArr.length; i++) {
+                allPos += ";" + wdeEnzy[k][0] + "(" + wdeEnzy[k][3] + ")," + listArr[i];
+            }
         }
     }
     if (sel == 0) {
         alert("Find & Select Restriction Enzymes first!");
     } else {
-	    var listArr = allPos.split(";");
-	    var toSort = [];
-	    // [0]  Fragment Length
-	    // [1]  Enzym End
-	    // [2]  Position End
-	    // [3]  Enzyme Start
-	    // [4]  Position Start
-	    // [5]  Weight in ng
-	    
-	    var lastPos = 1;
-	    var lastEnz = "Start";
-	    var amount = document.getElementById('WDE_DIGEST_AMOUNT').value;
-	    var seqLength = wdeCleanSeq(window.frames['WDE_RTF'].document.body.innerHTML).length;
-	    var baseWeight = amount / seqLength;
-	    var weight;
+        var listArr = allPos.split(";");
+        var toSort = [];
+        // [0]  Fragment Length
+        // [1]  Enzym End
+        // [2]  Position End
+        // [3]  Enzyme Start
+        // [4]  Position Start
+        // [5]  Weight in ng
+        
+        var lastPos = 1;
+        var lastEnz = "Start";
+        var amount = document.getElementById('WDE_DIGEST_AMOUNT').value;
+        var seqLength = wdeCleanSeq(window.frames['WDE_RTF'].document.body.innerHTML).length;
+        var baseWeight = amount / seqLength;
+        var weight;
         for (var i = 1; i < listArr.length; i++) {
             var line = listArr[i].split(",");
             toSort[(i - 1)] = [0,line[0],line[1]];
@@ -3759,17 +3759,17 @@ function wdeDigCleanDigList(circ) {
             var curPos = parseInt(toSort[i][2]);
             var size = curPos - lastPos;
             toSort[i][0] = size;
-	        toSort[i][3] = lastEnz;
+            toSort[i][3] = lastEnz;
             toSort[i][4] = lastPos;
             weight = size * baseWeight;
             toSort[i][5] = weight.toFixed(2);
-	        lastEnz = toSort[i][1];
+            lastEnz = toSort[i][1];
             lastPos = curPos;
         }
         var rest = seqLength - lastPos;
         if (circ) {
             toSort[0][0] = toSort[0][0] + rest + 1;
-	        toSort[0][3] = lastEnz;
+            toSort[0][3] = lastEnz;
             toSort[0][4] = lastPos;
             weight = toSort[0][0] * baseWeight;
             toSort[0][5] = weight.toFixed(2);
@@ -3915,20 +3915,20 @@ function wdeDigShowSVG(svg, x, y) {
 window.wdeSaveGel = wdeSaveGel;
 function wdeSaveGel() {
     if (wdeDigUserChoice == "L") {
-	    var content = window.frames['WDE_DIGEST'].document.body.innerHTML;
-	    content = "<html>\n<body>\n" + content + "\n</body>\n</html>\n";
-		var fileName = document.getElementById('SEQUENCE_ID').value + "_digest.html";
-		wdeSaveFile(fileName, content, "html");
-	}
+        var content = window.frames['WDE_DIGEST'].document.body.innerHTML;
+        content = "<html>\n<body>\n" + content + "\n</body>\n</html>\n";
+        var fileName = document.getElementById('SEQUENCE_ID').value + "_digest.html";
+        wdeSaveFile(fileName, content, "html");
+    }
     if (wdeDigUserChoice == "G") {
-	    var content = wdeDigCreateSVG();
-		var fileName = document.getElementById('SEQUENCE_ID').value + "_gel.svg";
-		wdeSaveFile(fileName, content, "svg");
-	}
+        var content = wdeDigCreateSVG();
+        var fileName = document.getElementById('SEQUENCE_ID').value + "_gel.svg";
+        wdeSaveFile(fileName, content, "svg");
+    }
     if ((wdeDigUserChoice == "U") || (wdeDigUserChoice == "M")) {
-	    var content = wdeMapSVG(wdeDigUserChoice);
-		var fileName = document.getElementById('SEQUENCE_ID').value + "_map.svg";
-		wdeSaveFile(fileName, content[0], "svg");
+        var content = wdeMapSVG(wdeDigUserChoice);
+        var fileName = document.getElementById('SEQUENCE_ID').value + "_map.svg";
+        wdeSaveFile(fileName, content[0], "svg");
     } 
 }
 
@@ -4000,258 +4000,258 @@ function wdeMapSVG(unique) {
     // svgFeat[][7] = Reverse = 1, Forward = 0
     
     if (wdeDigVShowFeatures) {
-		for (var k = 0; k < wdeFeatures.length; k++) {
-		    var infSum = 0;
-		    var infMin = 999999999;
-		    var infMax = 0;
-		    var infColor = wdeFinFeatureColor(wdeFeatures, k);
-		    var isReverse = 0;
-		    if (wdeFeatures[k][9] == 0) {
-		        continue;
-		    }
-		    var posListString = wdeFECleanPos(wdeFeatures[k][1]);
-		    if (posListString.length <= 0) {
-		        continue;
-		    }
-		    if (/complement\(.+\)/g.test(wdeFeatures[k][1])) {
-	            isReverse = 1;
-	        }
-		    var posList = posListString.split(",");
-		    for (var i = 0; i < posList.length; i++) {
-		        var singPos = posList[i].split(".");
-		        if (parseInt(singPos[0]) < infMin) {
-		            infMin = parseInt(singPos[0]);
-		        }
-		        if (parseInt(singPos[0]) > infMax) {
-		            infMax = parseInt(singPos[0]);
-		        }
-		        if ((singPos.length == 2) && (parseInt(singPos[1]) > 1)) {
-		            infSum += parseInt(singPos[1]) - parseInt(singPos[0]) - 1;
-			        if (parseInt(singPos[1]) < infMin) {
-			            infMin = parseInt(singPos[1]);
-			        }
-			        if (parseInt(singPos[1]) > infMax) {
-			            infMax = parseInt(singPos[1]);
-			        }
-		        }
-		    }
-		    if (!((infMin <= 1) && (infMax >= seqLength))) {
-		        // no full length features
-		        svgFeat[svgFeat.length] = [infSum,wdeFeatures[k][1],wdeFeatures[k][2],infColor[0],wdeFeatures[k][6],infMin,infMax,isReverse];
-		    }
-		}
+        for (var k = 0; k < wdeFeatures.length; k++) {
+            var infSum = 0;
+            var infMin = 999999999;
+            var infMax = 0;
+            var infColor = wdeFinFeatureColor(wdeFeatures, k);
+            var isReverse = 0;
+            if (wdeFeatures[k][9] == 0) {
+                continue;
+            }
+            var posListString = wdeFECleanPos(wdeFeatures[k][1]);
+            if (posListString.length <= 0) {
+                continue;
+            }
+            if (/complement\(.+\)/g.test(wdeFeatures[k][1])) {
+                isReverse = 1;
+            }
+            var posList = posListString.split(",");
+            for (var i = 0; i < posList.length; i++) {
+                var singPos = posList[i].split(".");
+                if (parseInt(singPos[0]) < infMin) {
+                    infMin = parseInt(singPos[0]);
+                }
+                if (parseInt(singPos[0]) > infMax) {
+                    infMax = parseInt(singPos[0]);
+                }
+                if ((singPos.length == 2) && (parseInt(singPos[1]) > 1)) {
+                    infSum += parseInt(singPos[1]) - parseInt(singPos[0]) - 1;
+                    if (parseInt(singPos[1]) < infMin) {
+                        infMin = parseInt(singPos[1]);
+                    }
+                    if (parseInt(singPos[1]) > infMax) {
+                        infMax = parseInt(singPos[1]);
+                    }
+                }
+            }
+            if (!((infMin <= 1) && (infMax >= seqLength))) {
+                // no full length features
+                svgFeat[svgFeat.length] = [infSum,wdeFeatures[k][1],wdeFeatures[k][2],infColor[0],wdeFeatures[k][6],infMin,infMax,isReverse];
+            }
+        }
     }
     
     if (circ) {
         // Enzyme Array:
-    	// [0]  Fragment Length
-	    // [1]  Enzym End
-	    // [2]  Position End
-	    // [3]  Enzyme Start
-	    // [4]  Position Start
-	    // [5]  Weight in ng
-	    // Function Adds:
-	    // [6]  quar
-	    // [7]  x1
-	    // [8]  y1
-	    // [9]  x2
-	    // [10]  y2
-	    // [11]  x3
-	    // [12]  y3
-	    // [13]  color
-	    // [14]  print name
-	    retVal += "<circle cx='0' cy='0' r='450' stroke='black' stroke-width='6' fill='white' />";
-	    retVal += "<text x='0' y='-70' font-family='Courier' font-size='40' fill='black' text-anchor='middle'>" +  wdeEscapeHTML(seqId) + "</text>";
-	    var base = "" + seqLength + " bp";
-	    retVal += "<text x='0' y='70' font-family='Courier' font-size='40' fill='black' text-anchor='middle'>" +  base + "</text>";
+        // [0]  Fragment Length
+        // [1]  Enzym End
+        // [2]  Position End
+        // [3]  Enzyme Start
+        // [4]  Position Start
+        // [5]  Weight in ng
+        // Function Adds:
+        // [6]  quar
+        // [7]  x1
+        // [8]  y1
+        // [9]  x2
+        // [10]  y2
+        // [11]  x3
+        // [12]  y3
+        // [13]  color
+        // [14]  print name
+        retVal += "<circle cx='0' cy='0' r='450' stroke='black' stroke-width='6' fill='white' />";
+        retVal += "<text x='0' y='-70' font-family='Courier' font-size='40' fill='black' text-anchor='middle'>" +  wdeEscapeHTML(seqId) + "</text>";
+        var base = "" + seqLength + " bp";
+        retVal += "<text x='0' y='70' font-family='Courier' font-size='40' fill='black' text-anchor='middle'>" +  base + "</text>";
 
-	    if (wdeDigVShowFeatures) {
-	        svgFeat.sort(wdeDigSVGFEatSort);
-	        for (var k = 0; k < svgFeat.length; k++) {
-	            var outText = svgFeat[k][2] + "(" + (svgFeat[k][5] - 1 + wdeZeroOne) + ".." + (svgFeat[k][6] - 1 + wdeZeroOne) + ")";
-	            var featMPos = Math.floor((svgFeat[k][5] + svgFeat[k][6] ) / 2);
-		        var posList = wdeFECleanPos(svgFeat[k][1]).split(",");
-	            for (var i = 0; i < posList.length; i++) {
-	                var featStart = 0;
-	                var featEnd = 0;
-	                var singPos = posList[i].split(".");
-	                var smallStart = 0;
-	                if (parseInt(singPos[0]) > 0) {
-	                    featStart = (parseInt(singPos[0]) - 1) / seqLength;
-	                    smallStart = featStart;
-	                }
-	                if (singPos.length == 1) {
-		                featEnd = (parseInt(singPos[0])) / seqLength;
-	                }
-	                if (singPos.length == 2) {
-		                if (parseInt(singPos[1]) > 1) {
-		                    featEnd = (parseInt(singPos[1]) - 1) / seqLength;
-		                    smallStart = ((parseInt(singPos[1]) + parseInt(singPos[0])) / 2) / seqLength;
-		                }
-		                if (parseInt(singPos[1]) == 1) {
-		                    featEnd = (parseInt(singPos[0])) / seqLength;
-		                }
-	                }
-	                if ((featEnd - featStart) < 0.01) {
-	                    featStart = smallStart;
-	                    featEnd = featStart + 0.01;
-	                }  
-	                var fCol = svgFeat[k][3];
-                	var fiftyPlus;
-                	if ((featEnd - featStart) > 0.5) {
+        if (wdeDigVShowFeatures) {
+            svgFeat.sort(wdeDigSVGFEatSort);
+            for (var k = 0; k < svgFeat.length; k++) {
+                var outText = svgFeat[k][2] + "(" + (svgFeat[k][5] - 1 + wdeZeroOne) + ".." + (svgFeat[k][6] - 1 + wdeZeroOne) + ")";
+                var featMPos = Math.floor((svgFeat[k][5] + svgFeat[k][6] ) / 2);
+                var posList = wdeFECleanPos(svgFeat[k][1]).split(",");
+                for (var i = 0; i < posList.length; i++) {
+                    var featStart = 0;
+                    var featEnd = 0;
+                    var singPos = posList[i].split(".");
+                    var smallStart = 0;
+                    if (parseInt(singPos[0]) > 0) {
+                        featStart = (parseInt(singPos[0]) - 1) / seqLength;
+                        smallStart = featStart;
+                    }
+                    if (singPos.length == 1) {
+                        featEnd = (parseInt(singPos[0])) / seqLength;
+                    }
+                    if (singPos.length == 2) {
+                        if (parseInt(singPos[1]) > 1) {
+                            featEnd = (parseInt(singPos[1]) - 1) / seqLength;
+                            smallStart = ((parseInt(singPos[1]) + parseInt(singPos[0])) / 2) / seqLength;
+                        }
+                        if (parseInt(singPos[1]) == 1) {
+                            featEnd = (parseInt(singPos[0])) / seqLength;
+                        }
+                    }
+                    if ((featEnd - featStart) < 0.01) {
+                        featStart = smallStart;
+                        featEnd = featStart + 0.01;
+                    }  
+                    var fCol = svgFeat[k][3];
+                    var fiftyPlus;
+                    if ((featEnd - featStart) > 0.5) {
                         fiftyPlus = 1;
                     } else {
                         fiftyPlus = 0;
                     }
-	                var radStart = 2 * Math.PI * featStart;
-	                var radEnd = 2 * Math.PI * featEnd;
-	                var x1 = Math.round(430 * Math.sin(radStart));
-	                var y1 = Math.round(-430 * Math.cos(radStart));
-	                if (svgFeat[k][4] == "box") {
-	                    var x1 = Math.round(430 * Math.sin(radStart));
-	                    var y1 = Math.round(-430 * Math.cos(radStart));
-		                var x2 = Math.round(430 * Math.sin(radEnd));
-		                var y2 = Math.round(-430 * Math.cos(radEnd));
-		                var x3 = Math.round(410 * Math.sin(radEnd));
-		                var y3 = Math.round(-410 * Math.cos(radEnd));
-		                var x4 = Math.round(410 * Math.sin(radStart));
-		                var y4 = Math.round(-410 * Math.cos(radStart));
-				        retVal += "<path d='M " + x1 + " " + y1;
-	                    // A rx ry x-axis-rotation large-arc-flag sweep-flag x y
-				        retVal += " A 430 430 0 " + fiftyPlus + " 1 " + x2 + " " + y2;
-				        retVal += " L " + x3 + " " + y3;
-				        retVal += " A 410 410 0 " + fiftyPlus + " 0 " + x4 + " " + y4;
-				        retVal += " Z' style='fill:" + fCol + ";stroke:" + fCol + ";stroke-width:5;' />"
-	                } else {
-	                    if (svgFeat[k][7]) {
-		                    // Reverse
-		                    var x1 = Math.round(420 * Math.sin(radStart));
-		                    var y1 = Math.round(-420 * Math.cos(radStart));
-			                var x2 = Math.round(450 * Math.sin(radStart + 0.06));
-			                var y2 = Math.round(-450 * Math.cos(radStart + 0.06));
-			                var x3 = Math.round(430 * Math.sin(radStart + 0.06));
-			                var y3 = Math.round(-430 * Math.cos(radStart + 0.06));
-			                var x4 = Math.round(430 * Math.sin(radEnd));
-			                var y4 = Math.round(-430 * Math.cos(radEnd));
-			                var x5 = Math.round(410 * Math.sin(radEnd));
-			                var y5 = Math.round(-410 * Math.cos(radEnd));
-			                var x6 = Math.round(410 * Math.sin(radStart + 0.06));
-			                var y6 = Math.round(-410 * Math.cos(radStart + 0.06));
-			                var x7 = Math.round(390 * Math.sin(radStart + 0.06));
-			                var y7 = Math.round(-390 * Math.cos(radStart + 0.06));
-					        retVal += "<path d='M " + x1 + " " + y1;
-					        retVal += " L " + x2 + " " + y2;
-					        retVal += " L " + x3 + " " + y3;
-		                    // A rx ry x-axis-rotation large-arc-flag sweep-flag x y
-					        retVal += " A 430 430 0 " + fiftyPlus + " 1 " + x4 + " " + y4;
-					        retVal += " L " + x5 + " " + y5;
-					        retVal += " A 410 410 0 " + fiftyPlus + " 0 " + x6 + " " + y6;
-					        retVal += " L " + x7 + " " + y7;
-					        retVal += " Z' style='fill:" + fCol + ";stroke:" + fCol + ";stroke-width:5;' />"
-				        } else {
-		                    // Forward
-		                    var x1 = Math.round(430 * Math.sin(radStart));
-		                    var y1 = Math.round(-430 * Math.cos(radStart));
-			                var x2 = Math.round(430 * Math.sin(radEnd - 0.06));
-			                var y2 = Math.round(-430 * Math.cos(radEnd - 0.06));
-			                var x3 = Math.round(450 * Math.sin(radEnd - 0.06));
-			                var y3 = Math.round(-450 * Math.cos(radEnd - 0.06));
-			                var x4 = Math.round(420 * Math.sin(radEnd));
-			                var y4 = Math.round(-420 * Math.cos(radEnd));
-			                var x5 = Math.round(390 * Math.sin(radEnd - 0.06));
-			                var y5 = Math.round(-390 * Math.cos(radEnd - 0.06));
-			                var x6 = Math.round(410 * Math.sin(radEnd - 0.06));
-			                var y6 = Math.round(-410 * Math.cos(radEnd - 0.06));
-			                var x7 = Math.round(410 * Math.sin(radStart));
-			                var y7 = Math.round(-410 * Math.cos(radStart));
-					        retVal += "<path d='M " + x1 + " " + y1;
-		                    // A rx ry x-axis-rotation large-arc-flag sweep-flag x y
-					        retVal += " A 430 430 0 " + fiftyPlus + " 1 " + x2 + " " + y2;
-					        retVal += " L " + x3 + " " + y3;
-					        retVal += " L " + x4 + " " + y4;
-					        retVal += " L " + x5 + " " + y5;
-					        retVal += " L " + x6 + " " + y6;
-					        retVal += " A 410 410 0 " + fiftyPlus + " 0 " + x7 + " " + y7;
-					        retVal += " Z' style='fill:" + fCol + ";stroke:" + fCol + ";stroke-width:5;' />"
-				        }
-	                }
-	            }
-            	radStart = 2 * Math.PI * featMPos  / seqLength;
+                    var radStart = 2 * Math.PI * featStart;
+                    var radEnd = 2 * Math.PI * featEnd;
+                    var x1 = Math.round(430 * Math.sin(radStart));
+                    var y1 = Math.round(-430 * Math.cos(radStart));
+                    if (svgFeat[k][4] == "box") {
+                        var x1 = Math.round(430 * Math.sin(radStart));
+                        var y1 = Math.round(-430 * Math.cos(radStart));
+                        var x2 = Math.round(430 * Math.sin(radEnd));
+                        var y2 = Math.round(-430 * Math.cos(radEnd));
+                        var x3 = Math.round(410 * Math.sin(radEnd));
+                        var y3 = Math.round(-410 * Math.cos(radEnd));
+                        var x4 = Math.round(410 * Math.sin(radStart));
+                        var y4 = Math.round(-410 * Math.cos(radStart));
+                        retVal += "<path d='M " + x1 + " " + y1;
+                        // A rx ry x-axis-rotation large-arc-flag sweep-flag x y
+                        retVal += " A 430 430 0 " + fiftyPlus + " 1 " + x2 + " " + y2;
+                        retVal += " L " + x3 + " " + y3;
+                        retVal += " A 410 410 0 " + fiftyPlus + " 0 " + x4 + " " + y4;
+                        retVal += " Z' style='fill:" + fCol + ";stroke:" + fCol + ";stroke-width:5;' />"
+                    } else {
+                        if (svgFeat[k][7]) {
+                            // Reverse
+                            var x1 = Math.round(420 * Math.sin(radStart));
+                            var y1 = Math.round(-420 * Math.cos(radStart));
+                            var x2 = Math.round(450 * Math.sin(radStart + 0.06));
+                            var y2 = Math.round(-450 * Math.cos(radStart + 0.06));
+                            var x3 = Math.round(430 * Math.sin(radStart + 0.06));
+                            var y3 = Math.round(-430 * Math.cos(radStart + 0.06));
+                            var x4 = Math.round(430 * Math.sin(radEnd));
+                            var y4 = Math.round(-430 * Math.cos(radEnd));
+                            var x5 = Math.round(410 * Math.sin(radEnd));
+                            var y5 = Math.round(-410 * Math.cos(radEnd));
+                            var x6 = Math.round(410 * Math.sin(radStart + 0.06));
+                            var y6 = Math.round(-410 * Math.cos(radStart + 0.06));
+                            var x7 = Math.round(390 * Math.sin(radStart + 0.06));
+                            var y7 = Math.round(-390 * Math.cos(radStart + 0.06));
+                            retVal += "<path d='M " + x1 + " " + y1;
+                            retVal += " L " + x2 + " " + y2;
+                            retVal += " L " + x3 + " " + y3;
+                            // A rx ry x-axis-rotation large-arc-flag sweep-flag x y
+                            retVal += " A 430 430 0 " + fiftyPlus + " 1 " + x4 + " " + y4;
+                            retVal += " L " + x5 + " " + y5;
+                            retVal += " A 410 410 0 " + fiftyPlus + " 0 " + x6 + " " + y6;
+                            retVal += " L " + x7 + " " + y7;
+                            retVal += " Z' style='fill:" + fCol + ";stroke:" + fCol + ";stroke-width:5;' />"
+                        } else {
+                            // Forward
+                            var x1 = Math.round(430 * Math.sin(radStart));
+                            var y1 = Math.round(-430 * Math.cos(radStart));
+                            var x2 = Math.round(430 * Math.sin(radEnd - 0.06));
+                            var y2 = Math.round(-430 * Math.cos(radEnd - 0.06));
+                            var x3 = Math.round(450 * Math.sin(radEnd - 0.06));
+                            var y3 = Math.round(-450 * Math.cos(radEnd - 0.06));
+                            var x4 = Math.round(420 * Math.sin(radEnd));
+                            var y4 = Math.round(-420 * Math.cos(radEnd));
+                            var x5 = Math.round(390 * Math.sin(radEnd - 0.06));
+                            var y5 = Math.round(-390 * Math.cos(radEnd - 0.06));
+                            var x6 = Math.round(410 * Math.sin(radEnd - 0.06));
+                            var y6 = Math.round(-410 * Math.cos(radEnd - 0.06));
+                            var x7 = Math.round(410 * Math.sin(radStart));
+                            var y7 = Math.round(-410 * Math.cos(radStart));
+                            retVal += "<path d='M " + x1 + " " + y1;
+                            // A rx ry x-axis-rotation large-arc-flag sweep-flag x y
+                            retVal += " A 430 430 0 " + fiftyPlus + " 1 " + x2 + " " + y2;
+                            retVal += " L " + x3 + " " + y3;
+                            retVal += " L " + x4 + " " + y4;
+                            retVal += " L " + x5 + " " + y5;
+                            retVal += " L " + x6 + " " + y6;
+                            retVal += " A 410 410 0 " + fiftyPlus + " 0 " + x7 + " " + y7;
+                            retVal += " Z' style='fill:" + fCol + ";stroke:" + fCol + ";stroke-width:5;' />"
+                        }
+                    }
+                }
+                radStart = 2 * Math.PI * featMPos  / seqLength;
                 var x11 = Math.round(430 * Math.sin(radStart));
                 var y11 = Math.round(-430 * Math.cos(radStart));
                 var x12 = Math.round(455 * Math.sin(radStart));
                 var y12 = Math.round(-455 * Math.cos(radStart));
-		        retVal += "<polyline points='" + x11 + "," + y11;
-		        retVal += " " + x12 + "," + y12;
-		        retVal += "' style='stroke:" + fCol + ";stroke-width:5;fill:none' />";
-		        digArr[digArr.length] =[0,"Feat",featMPos,0,0,0,0,0,0,0,0,0,0,fCol,outText];		        
-	        }
-	    }
-	    for (var k = 0 ; k < digArr.length ; k++) {
-	        var rad = 2 * Math.PI * digArr[k][2] / seqLength;
-	        digArr[k][6] = Math.floor(4 * digArr[k][2] / seqLength);
-	        digArr[k][7] = Math.round(450 * Math.sin(rad)); // x1
-	        digArr[k][8] = Math.round(-450 * Math.cos(rad)); // y1
-	        digArr[k][9] = Math.round(475 * Math.sin(rad)); // x2
-	        digArr[k][10] = Math.round(-475 * Math.cos(rad)); // y2
-	        digArr[k][11] = Math.round(500 * Math.sin(rad)); // x3
-	        digArr[k][12] = Math.round(-500 * Math.cos(rad)); // y4
-	        if ((typeof digArr[k][13] === 'undefined') || (digArr[k][13].length < 1)) {
-	            digArr[k][13] = "#000000"; // color
-	        }
-	        if ((typeof digArr[k][14] === 'undefined') || (digArr[k][14].length < 1)) {
-	            digArr[k][14] = (digArr[k][2] - 1 + wdeZeroOne) + " " + digArr[k][1]; // name
-	        }
-	    }
-	    digArr.sort(wdeDigMapSort);
-	    var yPos = [[60,-10,-10,60],[-1,1,1,-1]];
-	    for (var k = 0 ; k < digArr.length ; k++) {
-	        var quar = digArr[k][6];
-	        var x1 = digArr[k][7];
-	        var y1 = digArr[k][8];
-	        var x2 = digArr[k][9];
-	        var y2 = digArr[k][10];
-	        var x3 = digArr[k][11];
-	        var y3 = digArr[k][12];
-	        if ((y3 * yPos[1][quar]) < (yPos[0][quar] * yPos[1][quar] + 50)) {
-	            y3 = yPos[0][quar] + 50 * yPos[1][quar];
-	        }
-	        yPos[0][quar] = y3;
-	        // For Page Size
-	        if ((quar == 0) || (quar == 3)) {
-	            if (maxY[0] > y3) {
-	                maxY[0] = y3;
-	            }
-	        } else {
-	            if (maxY[1] < y3) {
-	                maxY[1] = y3;
-	            }
-	        }
-	        var x4 = x3;
-	        if (quar < 2) {
-	            x4 = x3 + 20;
-	        } else {
-	            x4 = x3 - 20;
-	        }
-	        var y4 = y3;
-	        var x5 = x4;
-	        var orient;
-	        if (quar < 2) {
-	            x5 = x4 + 10;
-	            orient = "begin";
-	        } else {
-	            x5 = x4 - 10;
-	            orient = "end";
-	        }
-	        var y5 = y4 + 10;
-	        retVal += "<polyline points='" + x1 + "," + y1;
-	        retVal += " " + x2 + "," + y2 + " " + x3 + "," + y3;
-	        retVal += " " + x4 + "," + y4;
-	        retVal += "' style='stroke:" + digArr[k][13] + ";stroke-width:5;fill:none' />";
-	        retVal += "<text x='" + x5 + "' y='" + y5;
-	        retVal += "' font-family='Courier' font-size='40' fill='" + digArr[k][13] + "' text-anchor='";
-	        retVal += orient + "'>" + wdeEscapeHTML(digArr[k][14]) + "</text>";
-	    }
+                retVal += "<polyline points='" + x11 + "," + y11;
+                retVal += " " + x12 + "," + y12;
+                retVal += "' style='stroke:" + fCol + ";stroke-width:5;fill:none' />";
+                digArr[digArr.length] =[0,"Feat",featMPos,0,0,0,0,0,0,0,0,0,0,fCol,outText];                
+            }
+        }
+        for (var k = 0 ; k < digArr.length ; k++) {
+            var rad = 2 * Math.PI * digArr[k][2] / seqLength;
+            digArr[k][6] = Math.floor(4 * digArr[k][2] / seqLength);
+            digArr[k][7] = Math.round(450 * Math.sin(rad)); // x1
+            digArr[k][8] = Math.round(-450 * Math.cos(rad)); // y1
+            digArr[k][9] = Math.round(475 * Math.sin(rad)); // x2
+            digArr[k][10] = Math.round(-475 * Math.cos(rad)); // y2
+            digArr[k][11] = Math.round(500 * Math.sin(rad)); // x3
+            digArr[k][12] = Math.round(-500 * Math.cos(rad)); // y4
+            if ((typeof digArr[k][13] === 'undefined') || (digArr[k][13].length < 1)) {
+                digArr[k][13] = "#000000"; // color
+            }
+            if ((typeof digArr[k][14] === 'undefined') || (digArr[k][14].length < 1)) {
+                digArr[k][14] = (digArr[k][2] - 1 + wdeZeroOne) + " " + digArr[k][1]; // name
+            }
+        }
+        digArr.sort(wdeDigMapSort);
+        var yPos = [[60,-10,-10,60],[-1,1,1,-1]];
+        for (var k = 0 ; k < digArr.length ; k++) {
+            var quar = digArr[k][6];
+            var x1 = digArr[k][7];
+            var y1 = digArr[k][8];
+            var x2 = digArr[k][9];
+            var y2 = digArr[k][10];
+            var x3 = digArr[k][11];
+            var y3 = digArr[k][12];
+            if ((y3 * yPos[1][quar]) < (yPos[0][quar] * yPos[1][quar] + 50)) {
+                y3 = yPos[0][quar] + 50 * yPos[1][quar];
+            }
+            yPos[0][quar] = y3;
+            // For Page Size
+            if ((quar == 0) || (quar == 3)) {
+                if (maxY[0] > y3) {
+                    maxY[0] = y3;
+                }
+            } else {
+                if (maxY[1] < y3) {
+                    maxY[1] = y3;
+                }
+            }
+            var x4 = x3;
+            if (quar < 2) {
+                x4 = x3 + 20;
+            } else {
+                x4 = x3 - 20;
+            }
+            var y4 = y3;
+            var x5 = x4;
+            var orient;
+            if (quar < 2) {
+                x5 = x4 + 10;
+                orient = "begin";
+            } else {
+                x5 = x4 - 10;
+                orient = "end";
+            }
+            var y5 = y4 + 10;
+            retVal += "<polyline points='" + x1 + "," + y1;
+            retVal += " " + x2 + "," + y2 + " " + x3 + "," + y3;
+            retVal += " " + x4 + "," + y4;
+            retVal += "' style='stroke:" + digArr[k][13] + ";stroke-width:5;fill:none' />";
+            retVal += "<text x='" + x5 + "' y='" + y5;
+            retVal += "' font-family='Courier' font-size='40' fill='" + digArr[k][13] + "' text-anchor='";
+            retVal += orient + "'>" + wdeEscapeHTML(digArr[k][14]) + "</text>";
+        }
     } else {
         digArr.sort(wdeDigSortPos);
         maxY[0] = -700;
@@ -4261,163 +4261,163 @@ function wdeMapSVG(unique) {
         var fragStart = wdeZeroOne;
         var fragEnd = seqLength - 1 + wdeZeroOne;
         var descr = seqId + " (" + fragStart + ".." + fragEnd + ")";
-	    retVal += "<text x='-125' y='270' font-family='Courier' font-size='40' fill='black' text-anchor='middle'>" +  wdeEscapeHTML(descr) + "</text>";
-	    for (var k = 0 ; k < digArr.length ; k++) {
-	        var xPos = Math.round(1250 * digArr[k][2] / seqLength - 750);
-	        var xLin = xPos;
-	        var yLin = 165;
-	        var xText = xPos - 10;
-	        var yText = 200;
-	        var outText = (digArr[k][2] - 1 + wdeZeroOne) + " " + digArr[k][1];
-	        var xPixText = Math.round(1.4 * 25 * outText.length);
-	        var searchOn = 1;
-	        var line = 0;
-	        while (searchOn) {
-				if(typeof lastX[line] === 'undefined') {
-				    lastX[line] = xText + xPixText;
-				    searchOn = 0;
-				}
-				else {
-				    if (lastX[line] < xText) {
-				        lastX[line] = xText + xPixText;
-				        searchOn = 0;
-				    }
-				}
-				yText -= 50;
-				if (maxY[0] > yText) {
-				    maxY[0] = yText;
-				}
+        retVal += "<text x='-125' y='270' font-family='Courier' font-size='40' fill='black' text-anchor='middle'>" +  wdeEscapeHTML(descr) + "</text>";
+        for (var k = 0 ; k < digArr.length ; k++) {
+            var xPos = Math.round(1250 * digArr[k][2] / seqLength - 750);
+            var xLin = xPos;
+            var yLin = 165;
+            var xText = xPos - 10;
+            var yText = 200;
+            var outText = (digArr[k][2] - 1 + wdeZeroOne) + " " + digArr[k][1];
+            var xPixText = Math.round(1.4 * 25 * outText.length);
+            var searchOn = 1;
+            var line = 0;
+            while (searchOn) {
+                if(typeof lastX[line] === 'undefined') {
+                    lastX[line] = xText + xPixText;
+                    searchOn = 0;
+                }
+                else {
+                    if (lastX[line] < xText) {
+                        lastX[line] = xText + xPixText;
+                        searchOn = 0;
+                    }
+                }
+                yText -= 50;
+                if (maxY[0] > yText) {
+                    maxY[0] = yText;
+                }
                 line++;
             }
-	        retVal += "<line x1='" + xLin + "' y1='200' x2='" + xLin + "' y2='";
-	        retVal += yLin + "' style='stroke:rgb(0,0,0);stroke-width:5' />";
-	        retVal += "<text x='" + xText + "' y='" + yText;
-	        retVal += "' font-family='Courier' font-size='40' fill='black' text-anchor='begin'>";
-	        retVal += wdeEscapeHTML(outText) + "</text>";
-	    }
-	    if (wdeDigVShowFeatures) {
-	        lastX = [-1500];
-	        for (var k = 0; k < svgFeat.length; k++) {
-		        var yLin = 200;
+            retVal += "<line x1='" + xLin + "' y1='200' x2='" + xLin + "' y2='";
+            retVal += yLin + "' style='stroke:rgb(0,0,0);stroke-width:5' />";
+            retVal += "<text x='" + xText + "' y='" + yText;
+            retVal += "' font-family='Courier' font-size='40' fill='black' text-anchor='begin'>";
+            retVal += wdeEscapeHTML(outText) + "</text>";
+        }
+        if (wdeDigVShowFeatures) {
+            lastX = [-1500];
+            for (var k = 0; k < svgFeat.length; k++) {
+                var yLin = 200;
                 var xText = Math.round(1250 * ((svgFeat[k][5] + svgFeat[k][6] ) / 2) / seqLength - 750);
                 var yText = yLin + 70;
                 var outText = svgFeat[k][2] + "(" + (svgFeat[k][5] - 1 + wdeZeroOne) + ".." + (svgFeat[k][6] - 1 + wdeZeroOne) + ")";
                 var xPixText = Math.round(0.7 * 25 * outText.length);
-		        var searchOn = 1;
-		        var line = 0;
-		        var maxFeatX = Math.round(1250 * svgFeat[k][6] / seqLength - 750);
-		        if (maxFeatX < xText + xPixText) {
-		            maxFeatX = xText + xPixText;
-		        }
-		        var minFeatX = Math.round(1250 * svgFeat[k][5] / seqLength - 750);
-		        if (minFeatX > xText - xPixText) {
-		            minFeatX = xText - xPixText;
-		        }
-		        while (searchOn) {
-					if(typeof lastX[line] === 'undefined') {
-					    lastX[line] = maxFeatX;
-					    searchOn = 0;
-					}
-					else {
-					    if (lastX[line] < minFeatX) {
-					        lastX[line] = maxFeatX;
-					        searchOn = 0;
-					    }
-					}
-					yText += 130;
-					yLin += 130;
-					if (maxY[1] < yText) {
-					    maxY[1] = yText;
-					}
-	                line++;
-	            }
-		        var posList = wdeFECleanPos(svgFeat[k][1]).split(",");
-	            for (var i = 0; i < posList.length; i++) {
-	                var featStart = 0;
-	                var featEnd = 0;
-	                var singPos = posList[i].split(".");
-	                var smallStart = 0;
-	                if (parseInt(singPos[0]) > 0) {
-	                    featStart = Math.round(1250 * (parseInt(singPos[0]) - 1) / seqLength - 750);
-	                    smallStart = featStart;
-	                }
-	                if (singPos.length == 1) {
-		                featEnd = Math.round(1250 * (parseInt(singPos[0])) / seqLength - 750);
-	                }
-	                if (singPos.length == 2) {
-		                if (parseInt(singPos[1]) > 1) {
-		                    featEnd = Math.round(1250 * (parseInt(singPos[1]) - 1) / seqLength - 750);
-		                    smallStart = Math.round(1250 * ((parseInt(singPos[1]) + parseInt(singPos[0])) / 2) / seqLength - 750);
-		                }
-		                if (parseInt(singPos[1]) == 1) {
-		                    featEnd = Math.round(1250 * (parseInt(singPos[0])) / seqLength - 750);
-		                }
-	                }
-	                if ( (featEnd - featStart) < 12) {
-	                    featStart = smallStart;
-	                    featEnd = featStart + 12;
-	                }  
-	                var fCol = svgFeat[k][3];
-	                if (svgFeat[k][4] == "box") {
-    	                var x1 = featStart;
-	                    var y1 = yLin;
-	                    var rWidth = featEnd - x1;
-	                    var rLength = 15 ;
-				        retVal += "<rect x='" + x1 + "' y='" + y1;
-				        retVal += "' width='" + rWidth + "' height='" + rLength;
-				        retVal += "' style='fill:" + fCol + ";stroke:" + fCol + ";stroke-width:5;' />"
-	                } else {
-	                    if (svgFeat[k][7]) {
-		                    // Reverse
-		                    var x1 = featStart - 1;
-		                    var y1 = yLin+ (15/2);
-		                    var x2 = featStart + 12;
-		                    var y2 = yLin - 12;
-		                    var x3 = featStart + 12;
-		                    var y3 = yLin;
-		                    var x4 = featEnd;
-		                    var y4 = yLin;
-		                    var x5 = featEnd;
-		                    var y5 = yLin + 15;
-		                    var x6 = featStart + 12;
-		                    var y6 = yLin + 15;
-		                    var x7 = featStart + 12;
-		                    var y7 = yLin + 15 + 12;
-					        retVal += "<polyline points='" + x1 + "," + y1;
-					        retVal += " " + x2 + "," + y2 + " " + x3 + "," + y3;
-					        retVal += " " + x4 + "," + y4 + " " + x5 + "," + y5;
-					        retVal += " " + x6 + "," + y6 + " " + x7 + "," + y7;
-					        retVal += " " + x1 + "," + y1;
-					        retVal += "' style='stroke:" + fCol + ";stroke-width:5;fill:" + fCol + "' />";
-					    } else {
-		                    var x1 = featStart;
-		                    var y1 = yLin;
-		                    var x2 = featEnd - 12;
-		                    var y2 = yLin;
-		                    var x3 = featEnd - 12;
-		                    var y3 = yLin - 12;
-		                    var x4 = featEnd + 1;
-		                    var y4 = yLin + (15/2);
-		                    var x5 = featEnd - 12;
-		                    var y5 = yLin + 15 + 12;
-		                    var x6 = featEnd - 12;
-		                    var y6 = yLin + 15;
-		                    var x7 = featStart;
-		                    var y7 = yLin + 15;
-					        retVal += "<polyline points='" + x1 + "," + y1;
-					        retVal += " " + x2 + "," + y2 + " " + x3 + "," + y3;
-					        retVal += " " + x4 + "," + y4 + " " + x5 + "," + y5;
-					        retVal += " " + x6 + "," + y6 + " " + x7 + "," + y7;
-					        retVal += " " + x1 + "," + y1;
-					        retVal += "' style='stroke:" + fCol + ";stroke-width:5;fill:" + fCol + "' />";
-					    }
-	                }
-	            }
-		        retVal += "<text x='" + xText + "' y='" + yText;
-		        retVal += "' font-family='Courier' font-size='40' fill='black' text-anchor='middle'>";
-		        retVal += wdeEscapeHTML(outText) + "</text>";
-	        }
-	    }
+                var searchOn = 1;
+                var line = 0;
+                var maxFeatX = Math.round(1250 * svgFeat[k][6] / seqLength - 750);
+                if (maxFeatX < xText + xPixText) {
+                    maxFeatX = xText + xPixText;
+                }
+                var minFeatX = Math.round(1250 * svgFeat[k][5] / seqLength - 750);
+                if (minFeatX > xText - xPixText) {
+                    minFeatX = xText - xPixText;
+                }
+                while (searchOn) {
+                    if(typeof lastX[line] === 'undefined') {
+                        lastX[line] = maxFeatX;
+                        searchOn = 0;
+                    }
+                    else {
+                        if (lastX[line] < minFeatX) {
+                            lastX[line] = maxFeatX;
+                            searchOn = 0;
+                        }
+                    }
+                    yText += 130;
+                    yLin += 130;
+                    if (maxY[1] < yText) {
+                        maxY[1] = yText;
+                    }
+                    line++;
+                }
+                var posList = wdeFECleanPos(svgFeat[k][1]).split(",");
+                for (var i = 0; i < posList.length; i++) {
+                    var featStart = 0;
+                    var featEnd = 0;
+                    var singPos = posList[i].split(".");
+                    var smallStart = 0;
+                    if (parseInt(singPos[0]) > 0) {
+                        featStart = Math.round(1250 * (parseInt(singPos[0]) - 1) / seqLength - 750);
+                        smallStart = featStart;
+                    }
+                    if (singPos.length == 1) {
+                        featEnd = Math.round(1250 * (parseInt(singPos[0])) / seqLength - 750);
+                    }
+                    if (singPos.length == 2) {
+                        if (parseInt(singPos[1]) > 1) {
+                            featEnd = Math.round(1250 * (parseInt(singPos[1]) - 1) / seqLength - 750);
+                            smallStart = Math.round(1250 * ((parseInt(singPos[1]) + parseInt(singPos[0])) / 2) / seqLength - 750);
+                        }
+                        if (parseInt(singPos[1]) == 1) {
+                            featEnd = Math.round(1250 * (parseInt(singPos[0])) / seqLength - 750);
+                        }
+                    }
+                    if ( (featEnd - featStart) < 12) {
+                        featStart = smallStart;
+                        featEnd = featStart + 12;
+                    }  
+                    var fCol = svgFeat[k][3];
+                    if (svgFeat[k][4] == "box") {
+                        var x1 = featStart;
+                        var y1 = yLin;
+                        var rWidth = featEnd - x1;
+                        var rLength = 15 ;
+                        retVal += "<rect x='" + x1 + "' y='" + y1;
+                        retVal += "' width='" + rWidth + "' height='" + rLength;
+                        retVal += "' style='fill:" + fCol + ";stroke:" + fCol + ";stroke-width:5;' />"
+                    } else {
+                        if (svgFeat[k][7]) {
+                            // Reverse
+                            var x1 = featStart - 1;
+                            var y1 = yLin+ (15/2);
+                            var x2 = featStart + 12;
+                            var y2 = yLin - 12;
+                            var x3 = featStart + 12;
+                            var y3 = yLin;
+                            var x4 = featEnd;
+                            var y4 = yLin;
+                            var x5 = featEnd;
+                            var y5 = yLin + 15;
+                            var x6 = featStart + 12;
+                            var y6 = yLin + 15;
+                            var x7 = featStart + 12;
+                            var y7 = yLin + 15 + 12;
+                            retVal += "<polyline points='" + x1 + "," + y1;
+                            retVal += " " + x2 + "," + y2 + " " + x3 + "," + y3;
+                            retVal += " " + x4 + "," + y4 + " " + x5 + "," + y5;
+                            retVal += " " + x6 + "," + y6 + " " + x7 + "," + y7;
+                            retVal += " " + x1 + "," + y1;
+                            retVal += "' style='stroke:" + fCol + ";stroke-width:5;fill:" + fCol + "' />";
+                        } else {
+                            var x1 = featStart;
+                            var y1 = yLin;
+                            var x2 = featEnd - 12;
+                            var y2 = yLin;
+                            var x3 = featEnd - 12;
+                            var y3 = yLin - 12;
+                            var x4 = featEnd + 1;
+                            var y4 = yLin + (15/2);
+                            var x5 = featEnd - 12;
+                            var y5 = yLin + 15 + 12;
+                            var x6 = featEnd - 12;
+                            var y6 = yLin + 15;
+                            var x7 = featStart;
+                            var y7 = yLin + 15;
+                            retVal += "<polyline points='" + x1 + "," + y1;
+                            retVal += " " + x2 + "," + y2 + " " + x3 + "," + y3;
+                            retVal += " " + x4 + "," + y4 + " " + x5 + "," + y5;
+                            retVal += " " + x6 + "," + y6 + " " + x7 + "," + y7;
+                            retVal += " " + x1 + "," + y1;
+                            retVal += "' style='stroke:" + fCol + ";stroke-width:5;fill:" + fCol + "' />";
+                        }
+                    }
+                }
+                retVal += "<text x='" + xText + "' y='" + yText;
+                retVal += "' font-family='Courier' font-size='40' fill='black' text-anchor='middle'>";
+                retVal += wdeEscapeHTML(outText) + "</text>";
+            }
+        }
     }
     retVal += "</svg>";
     var finYStart = Math.floor((maxY[0] - 100)/10)*10;
@@ -4435,10 +4435,10 @@ function wdeDigMapSort(a, b) {
         if (b[2] == a[2]) {
             if (a[14] == b[14]) {
                 if (a[6] == 0) {
-		            return a[13].localeCompare(b[13]);
-		        } else {
-		            return b[13].localeCompare(a[13]);
-		        }
+                    return a[13].localeCompare(b[13]);
+                } else {
+                    return b[13].localeCompare(a[13]);
+                }
             }
             return a[14].localeCompare(b[14]);
         }
@@ -4507,51 +4507,51 @@ function wdeSelTransTable() {
     content += "<tr>\n<td></td><td></td><td>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;U</td><td>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;C</td>";
     content += "<td>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;A</td><td>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;G</td><td></td><td></td>\n</tr>\n";
     for (var k = 0 ; k < 4 ; k++) {
-	    for (var j = 0 ; j < 4 ; j++) {
-	        content += "<tr>\n";
-	        if ((k == 0) && (j == 0)) {
-	            content += "<td rowspan='16'>1st\nLetter&nbsp;&nbsp;&nbsp;</td>";
-	        }
-	        if (((k == 0) || (k % 4)) && (j == 0)) {
-	            content += "<td rowspan='4'>&nbsp;" + wdeNumberToBase(k) + "&nbsp;&nbsp;&nbsp;</td>";
-	        }
-	        for (var i = 0 ; i < 4 ; i++) {
-	            var one = wdeNumberToBase(k);
-	            var two = wdeNumberToBase(i);
-	            var tre = wdeNumberToBase(j);
-	            var as = wdeTranslateTripToAs(one, two, tre, wdeVTransCode);
-	            var asStd = wdeTranslateTripToAs(one, two, tre, 0);
-	            var asOrange = 0;
-	            if (as != asStd) {
-	                asOrange = 1;
-	            }
-	            var start = wdeTranslateTripToStart(one, two, tre, wdeVTransCode);
-	            if (start == "M") {
-	                content += '<td>&nbsp;&nbsp;<span style="background-color:green">&nbsp;' + one + two + tre + "&nbsp;</span>";
-	            } else if (as == "*") {
-	                content += '<td>&nbsp;&nbsp;<span style="background-color:red">&nbsp;' + one + two + tre + "&nbsp;</span>";
-	            } else {
-	                content += "<td>&nbsp;&nbsp;&nbsp;" + one + two + tre + "&nbsp;";
-	            }
-	            if (wdeVTransLetter == 1) {
-	               as =  wdeProteinOneThree(as);
-	            }
-	            if ((as == "*") || (as == "*  ")) {
-	                as = "Stop";
-	            }
-	            if (asOrange) {
-	                content += '&nbsp;-&nbsp;<span style="background-color:orange">&nbsp;' + as + "&nbsp;</span>&nbsp;&nbsp;</td>";
-	            } else {
-	                content += "&nbsp;-&nbsp;&nbsp;" + as + "&nbsp;&nbsp;&nbsp;</td>";
-	            }
-		        if (i == 3) {
-		            content += "<td>&nbsp;&nbsp;&nbsp;" + wdeNumberToBase(j) + "&nbsp;</td>";
-		        }
-	        }    
-	        if ((k == 0) && (j == 0)) {
-	            content += "<td rowspan='16'>&nbsp;&nbsp;&nbsp;3rd\nLetter</td>";
-	        }
-	        content += "</tr>\n";
+        for (var j = 0 ; j < 4 ; j++) {
+            content += "<tr>\n";
+            if ((k == 0) && (j == 0)) {
+                content += "<td rowspan='16'>1st\nLetter&nbsp;&nbsp;&nbsp;</td>";
+            }
+            if (((k == 0) || (k % 4)) && (j == 0)) {
+                content += "<td rowspan='4'>&nbsp;" + wdeNumberToBase(k) + "&nbsp;&nbsp;&nbsp;</td>";
+            }
+            for (var i = 0 ; i < 4 ; i++) {
+                var one = wdeNumberToBase(k);
+                var two = wdeNumberToBase(i);
+                var tre = wdeNumberToBase(j);
+                var as = wdeTranslateTripToAs(one, two, tre, wdeVTransCode);
+                var asStd = wdeTranslateTripToAs(one, two, tre, 0);
+                var asOrange = 0;
+                if (as != asStd) {
+                    asOrange = 1;
+                }
+                var start = wdeTranslateTripToStart(one, two, tre, wdeVTransCode);
+                if (start == "M") {
+                    content += '<td>&nbsp;&nbsp;<span style="background-color:green">&nbsp;' + one + two + tre + "&nbsp;</span>";
+                } else if (as == "*") {
+                    content += '<td>&nbsp;&nbsp;<span style="background-color:red">&nbsp;' + one + two + tre + "&nbsp;</span>";
+                } else {
+                    content += "<td>&nbsp;&nbsp;&nbsp;" + one + two + tre + "&nbsp;";
+                }
+                if (wdeVTransLetter == 1) {
+                   as =  wdeProteinOneThree(as);
+                }
+                if ((as == "*") || (as == "*  ")) {
+                    as = "Stop";
+                }
+                if (asOrange) {
+                    content += '&nbsp;-&nbsp;<span style="background-color:orange">&nbsp;' + as + "&nbsp;</span>&nbsp;&nbsp;</td>";
+                } else {
+                    content += "&nbsp;-&nbsp;&nbsp;" + as + "&nbsp;&nbsp;&nbsp;</td>";
+                }
+                if (i == 3) {
+                    content += "<td>&nbsp;&nbsp;&nbsp;" + wdeNumberToBase(j) + "&nbsp;</td>";
+                }
+            }    
+            if ((k == 0) && (j == 0)) {
+                content += "<td rowspan='16'>&nbsp;&nbsp;&nbsp;3rd\nLetter</td>";
+            }
+            content += "</tr>\n";
         }
     }
 
@@ -4654,20 +4654,20 @@ function wdeTransDrawFrame() {
         frames[((i % 3) + 9)] += rStart;
         if (wdeVTransDNACirc && ( i == end - 1)) {
             if (mismatch == 2) {
-	            frames[0] += "  1 ->  2";
-	            frames[1] += "  2 ->  3";
-	            frames[2] += "  3 ->  1";
-	            frames[3] += "  1 <-  2";
-	            frames[4] += "  2 <-  3";
-	            frames[5] += "  3 <-  1";
-	         }        
-	         if (mismatch == 1) {
-	            frames[0] += "  1 ->  3";
-	            frames[1] += "  2 ->  1";
-	            frames[2] += "  3 ->  2";
-	            frames[3] += "  1 <-  3";
-	            frames[4] += "  2 <-  1";
-	            frames[5] += "  3 <-  2";
+                frames[0] += "  1 ->  2";
+                frames[1] += "  2 ->  3";
+                frames[2] += "  3 ->  1";
+                frames[3] += "  1 <-  2";
+                frames[4] += "  2 <-  3";
+                frames[5] += "  3 <-  1";
+             }        
+             if (mismatch == 1) {
+                frames[0] += "  1 ->  3";
+                frames[1] += "  2 ->  1";
+                frames[2] += "  3 ->  2";
+                frames[3] += "  1 <-  3";
+                frames[4] += "  2 <-  1";
+                frames[5] += "  3 <-  2";
             }
         }        
     }
@@ -4686,30 +4686,30 @@ function wdeTransDrawFrame() {
     if (wdeVTransDNACirc) {
         // Find out if the ORF spans the end-start
         for (var k = 6 ; k < 9 ; k++) {
-	        var lastMark = "---";
-	        for (var i = 0 ; i <= frames[k].length ; i = i + 3) {
-	            var word = frames[k].substring(i,(i+3));
-	            if (word == "MMM") {
-	                lastMark = "MMM";
-	            } else if (word == "***") {
-	                lastMark = "---";
-	            }
-	        }
-	        circStart[(k-6)][1] = lastMark;
-	    }
-	    for (var k = 9 ; k < 12 ; k++) {
-	        var lastMark = "---";
-	        for (var i = frames[k].length - 3 ; i >= 0 ; i = i - 3) {
-	            var word = frames[k].substring(i,(i+3));
-	            if (word == "MMM") {
-	                lastMark = "MMM";
-	            } else if (word == "***") {
-	                lastMark = "---";
-	            }
-	        }
-	        circStart[(k-6)][1] = lastMark;
-	    }
-	    // Match the offset
+            var lastMark = "---";
+            for (var i = 0 ; i <= frames[k].length ; i = i + 3) {
+                var word = frames[k].substring(i,(i+3));
+                if (word == "MMM") {
+                    lastMark = "MMM";
+                } else if (word == "***") {
+                    lastMark = "---";
+                }
+            }
+            circStart[(k-6)][1] = lastMark;
+        }
+        for (var k = 9 ; k < 12 ; k++) {
+            var lastMark = "---";
+            for (var i = frames[k].length - 3 ; i >= 0 ; i = i - 3) {
+                var word = frames[k].substring(i,(i+3));
+                if (word == "MMM") {
+                    lastMark = "MMM";
+                } else if (word == "***") {
+                    lastMark = "---";
+                }
+            }
+            circStart[(k-6)][1] = lastMark;
+        }
+        // Match the offset
         if (mismatch == 2) {
             circStart[0][0] = circStart[2][1];
             circStart[1][0] = circStart[0][1];
@@ -4776,82 +4776,82 @@ function wdeTransDrawFrame() {
         // Find the ORFs
         var orfCount = 0;
         var seqName = "test";
-	    for (var k = 6 ; k < 9 ; k++) {
+        for (var k = 6 ; k < 9 ; k++) {
             var inOrf = 0;
             var orf = "";
             var leng = 0;
             var pos;
             // End of an ORF over the origin, it is listed at its start
             var inTail = (circStart[(k-6)][0] == "MMM");
-	        for (var i = 0 ; i < frames[k].length - 3; i = i + 3) {
-	            var word = frames[k].substring(i,(i+3));
-	            if (inTail) {
-	                if (word == "***") {
-	                    inTail = false;
-	                }
-	            } else if (word == "MMM") {
-	                orf += frames[(k - 6)].substring(i,(i+3));
-	                leng++;
-	                if (inOrf == 0) {
-	                    // k - 6 is the frame, it starts 0, 1 or 2 bases later
-	                    pos = i + (k - 6) + wdeZeroOne;
-	                    inOrf = 1;
-	                }
-	            } else if (word == "nnn") {
-	                orf += frames[(k - 6)].substring(i,(i+3));
-	                leng++;
-	            } else if (word == "***") {
-	                orf += frames[(k - 6)].substring(i,(i+3));
-	                if (inOrf) {
-	                    orfs[orfCount] = [seqName + "_" + pos + "_" + leng + "_F", pos, 0, leng, orf];
-	                    orfCount++;
-	                }
-	                leng = 0;
-	                orf = "";
-	                inOrf = 0;
-	            }
-	        }
-	        if (inOrf && wdeVTransDNACirc) {
-	            // Find the End
-	            var endOrf = k;
-	            if (k == 6) {
-	                if (mismatch == 2) {
-	                    endOrf = 7;
-	                }
-	                if (mismatch == 1) {
-	                    endOrf = 8;
-	                }
-	            } else if (k == 7) {
-	                if (mismatch == 2) {
-	                    endOrf = 8;
-	                }
-	                if (mismatch == 1) {
-	                    endOrf = 6;
-	                }	            
-	            } else { // == 8
-	                if (mismatch == 2) {
-	                    endOrf = 6;
-	                }
-	                if (mismatch == 1) {
-	                    endOrf = 7;
-	                }
-	            }
-		        for (var i = 0 ; i < frames[endOrf].length - 3 ; i = i + 3) {
-		            var word = frames[endOrf].substring(i,(i+3));
-		            if (word == "***") {
-		                orf += frames[(endOrf - 6)].substring(i,(i+3));
-		                if (inOrf) {
-		                    orfs[orfCount] = [seqName + "_" + pos + "_" + leng + "_F", pos, 0, leng, orf];
-		                    orfCount++;
-		                }
-		                i = frames[endOrf].length + 5;
-		            } else {
-		                orf += frames[(endOrf - 6)].substring(i,(i+3));
-		                leng++;
-		            }
-		        }
-	        }
-	    }
+            for (var i = 0 ; i < frames[k].length - 3; i = i + 3) {
+                var word = frames[k].substring(i,(i+3));
+                if (inTail) {
+                    if (word == "***") {
+                        inTail = false;
+                    }
+                } else if (word == "MMM") {
+                    orf += frames[(k - 6)].substring(i,(i+3));
+                    leng++;
+                    if (inOrf == 0) {
+                        // k - 6 is the frame, it starts 0, 1 or 2 bases later
+                        pos = i + (k - 6) + wdeZeroOne;
+                        inOrf = 1;
+                    }
+                } else if (word == "nnn") {
+                    orf += frames[(k - 6)].substring(i,(i+3));
+                    leng++;
+                } else if (word == "***") {
+                    orf += frames[(k - 6)].substring(i,(i+3));
+                    if (inOrf) {
+                        orfs[orfCount] = [seqName + "_" + pos + "_" + leng + "_F", pos, 0, leng, orf];
+                        orfCount++;
+                    }
+                    leng = 0;
+                    orf = "";
+                    inOrf = 0;
+                }
+            }
+            if (inOrf && wdeVTransDNACirc) {
+                // Find the End
+                var endOrf = k;
+                if (k == 6) {
+                    if (mismatch == 2) {
+                        endOrf = 7;
+                    }
+                    if (mismatch == 1) {
+                        endOrf = 8;
+                    }
+                } else if (k == 7) {
+                    if (mismatch == 2) {
+                        endOrf = 8;
+                    }
+                    if (mismatch == 1) {
+                        endOrf = 6;
+                    }               
+                } else { // == 8
+                    if (mismatch == 2) {
+                        endOrf = 6;
+                    }
+                    if (mismatch == 1) {
+                        endOrf = 7;
+                    }
+                }
+                for (var i = 0 ; i < frames[endOrf].length - 3 ; i = i + 3) {
+                    var word = frames[endOrf].substring(i,(i+3));
+                    if (word == "***") {
+                        orf += frames[(endOrf - 6)].substring(i,(i+3));
+                        if (inOrf) {
+                            orfs[orfCount] = [seqName + "_" + pos + "_" + leng + "_F", pos, 0, leng, orf];
+                            orfCount++;
+                        }
+                        i = frames[endOrf].length + 5;
+                    } else {
+                        orf += frames[(endOrf - 6)].substring(i,(i+3));
+                        leng++;
+                    }
+                }
+            }
+        }
         for (var k = 9 ; k < 12 ; k++) {
             var inOrf = 0;
             var orf = "";
@@ -4859,79 +4859,79 @@ function wdeTransDrawFrame() {
             var pos;
             // End of an ORF over the origin, it is listed at its start
             var inTail = (circStart[(k-6)][0] == "MMM");
-	        for (var i = frames[k].length - 3 ; i >= 0 ; i = i - 3) {
-	            var word = frames[k].substring(i,(i+3));
-	            if (inTail) {
-	                if (word == "***") {
-	                    inTail = false;
-	                }
-	            } else if (word == "MMM") {
-	                orf += frames[(k - 6)].substring(i,(i+3));
-	                leng++;
-	                if (inOrf == 0) {
-	                    pos = i + (k - 9) + 2;
-	                    // On circular sequences the codon can span the origin
-	                    if (pos >= seq.length) {
-	                        pos = pos - seq.length;
-	                    }
-	                    pos = pos + wdeZeroOne;
-	                    inOrf = 1;
-	                }
-	            } else if (word == "nnn") {
-	                orf += frames[(k - 6)].substring(i,(i+3));
-	                leng++;
-	            } else if (word == "***") {
-	                orf += frames[(k - 6)].substring(i,(i+3));
-	                if (inOrf) {
-	                    orfs[orfCount] = [seqName + "_" + pos + "_" + leng + "_R", pos, 1, leng, orf];
-	                    orfCount++;
-	                }
-	                leng = 0;
-	                orf = "";
-	                inOrf = 0;
-	            }
-	        }
-	        if (inOrf && wdeVTransDNACirc) {
-	            // Find the End
-	            var endOrf = k;
-	            if (k == 9) {
-	                if (mismatch == 2) {
-	                    endOrf = 11;
-	                }
-	                if (mismatch == 1) {
-	                    endOrf = 10;
-	                }
-	            } else if (k == 10) {
-	                if (mismatch == 2) {
-	                    endOrf = 9;
-	                }
-	                if (mismatch == 1) {
-	                    endOrf = 11;
-	                }	            
-	            } else { // == 11
-	                if (mismatch == 2) {
-	                    endOrf = 10;
-	                }
-	                if (mismatch == 1) {
-	                    endOrf = 9;
-	                }
-	            }
-	            for (var i = frames[endOrf].length - 3 ; i >= 0 ; i = i - 3) {
-		            var word = frames[endOrf].substring(i,(i+3));
-		            if (word == "***") {
-		                orf += frames[(endOrf - 6)].substring(i,(i+3));
-		                if (inOrf) {
-	                        orfs[orfCount] = [seqName + "_" + pos + "_" + leng + "_R", pos, 1, leng, orf];
-		                    orfCount++;
-		                }
-		                i = -5;
-		            } else {
-		                orf += frames[(endOrf - 6)].substring(i,(i+3));
-		                leng++;
-		            }
-		        }
-	        }
-	    }
+            for (var i = frames[k].length - 3 ; i >= 0 ; i = i - 3) {
+                var word = frames[k].substring(i,(i+3));
+                if (inTail) {
+                    if (word == "***") {
+                        inTail = false;
+                    }
+                } else if (word == "MMM") {
+                    orf += frames[(k - 6)].substring(i,(i+3));
+                    leng++;
+                    if (inOrf == 0) {
+                        pos = i + (k - 9) + 2;
+                        // On circular sequences the codon can span the origin
+                        if (pos >= seq.length) {
+                            pos = pos - seq.length;
+                        }
+                        pos = pos + wdeZeroOne;
+                        inOrf = 1;
+                    }
+                } else if (word == "nnn") {
+                    orf += frames[(k - 6)].substring(i,(i+3));
+                    leng++;
+                } else if (word == "***") {
+                    orf += frames[(k - 6)].substring(i,(i+3));
+                    if (inOrf) {
+                        orfs[orfCount] = [seqName + "_" + pos + "_" + leng + "_R", pos, 1, leng, orf];
+                        orfCount++;
+                    }
+                    leng = 0;
+                    orf = "";
+                    inOrf = 0;
+                }
+            }
+            if (inOrf && wdeVTransDNACirc) {
+                // Find the End
+                var endOrf = k;
+                if (k == 9) {
+                    if (mismatch == 2) {
+                        endOrf = 11;
+                    }
+                    if (mismatch == 1) {
+                        endOrf = 10;
+                    }
+                } else if (k == 10) {
+                    if (mismatch == 2) {
+                        endOrf = 9;
+                    }
+                    if (mismatch == 1) {
+                        endOrf = 11;
+                    }               
+                } else { // == 11
+                    if (mismatch == 2) {
+                        endOrf = 10;
+                    }
+                    if (mismatch == 1) {
+                        endOrf = 9;
+                    }
+                }
+                for (var i = frames[endOrf].length - 3 ; i >= 0 ; i = i - 3) {
+                    var word = frames[endOrf].substring(i,(i+3));
+                    if (word == "***") {
+                        orf += frames[(endOrf - 6)].substring(i,(i+3));
+                        if (inOrf) {
+                            orfs[orfCount] = [seqName + "_" + pos + "_" + leng + "_R", pos, 1, leng, orf];
+                            orfCount++;
+                        }
+                        i = -5;
+                    } else {
+                        orf += frames[(endOrf - 6)].substring(i,(i+3));
+                        leng++;
+                    }
+                }
+            }
+        }
         // Sort ORFs
         orfs.sort(wdeTransSortOrf);
         
@@ -4939,87 +4939,87 @@ function wdeTransDrawFrame() {
         for (var i = 0 ; i < orfCount ; i++) {
             var minSize = document.getElementById('ORF_AS_NR').value;
             if (minSize <= orfs[i][3]) {
-	            retVal += ">" + orfs[i][0] + "\n";
-	            var orfSeq = orfs[i][4];
-	            var regEx1 = / /g;
-		        orfSeq = orfSeq.replace(regEx1, "");
-			    for (var j = 0; j < orfSeq.length ; j++) {
-			        if (j % 60 == 0) {
-			            if (j != 0) {
-			                retVal += "\n";
-			            }
-			        }
-			        retVal += orfSeq.charAt(j);    
-			    }
+                retVal += ">" + orfs[i][0] + "\n";
+                var orfSeq = orfs[i][4];
+                var regEx1 = / /g;
+                orfSeq = orfSeq.replace(regEx1, "");
+                for (var j = 0; j < orfSeq.length ; j++) {
+                    if (j % 60 == 0) {
+                        if (j != 0) {
+                            retVal += "\n";
+                        }
+                    }
+                    retVal += orfSeq.charAt(j);    
+                }
                 retVal += "\n\n"; 
-		    }
+            }
         }
     } else {
-	    var digits = 0;
-	    var length = seq.length;
-	        for (var i = length; i > 1 ; i = i / 10) {
-	        digits++;
-	    }
-	    digits++;
-	    var segments = Math.ceil(seq.length / 60);
-	    for (var i = 0; i < segments ; i++) {
-	        var start = 60 * i;
-	        var end = 60 * (i + 1);
-	        if (end > length) {
-	            end = -1;
-	        }
-	        var pNum = start + 1;
-	        var num = pNum.toString();
-	        var number = "";
-	        for (var j = digits; j > num.length ; j--) {
-	            number += " ";
-	        }
-	        number += num;
-	        var spacer = "";
-	        for (var j = 0; j < number.length ; j++) {
-	            spacer += " ";
-	        }
-	        var ticks = " |         |         |         |         |         |         |";
-	        if (end > -1) {
-	            if (wdeVTransFrameNr != 1) {
-	                retVal += spacer + "    " + wdeTransHmlPart(frames[2].substring(start,end), frames[8].substring(start,end)) + "\n";
-	                retVal += spacer + "   " + wdeTransHmlPart(frames[1].substring(start,end), frames[7].substring(start,end)) + "\n";
-	            }
-	             retVal += spacer + "  " + wdeTransHmlPart(frames[0].substring(start,end), frames[6].substring(start,end)) + "\n";
-	        
-	            retVal += spacer + "  " + seq.substring(start,end) + "\n";
-	            retVal += number + ticks + "\n";
-	            
-	            if (wdeVTransRevComp) {
-	                retVal += spacer + "  " + rSeq.substring(start,end) + "\n";
-	            }
-	            if (wdeVTransFrameNr == 6) {
-	                retVal += spacer + "    " + wdeTransHmlPart(frames[5].substring(start,end), frames[11].substring(start,end)) + "\n";
-	                retVal += spacer + "   " + wdeTransHmlPart(frames[4].substring(start,end), frames[10].substring(start,end)) + "\n";
-	                retVal += spacer + "  " + wdeTransHmlPart(frames[3].substring(start,end), frames[9].substring(start,end)) + "\n";
-	            }
-	            retVal += "\n\n";
-	        } else {
-	            if (wdeVTransFrameNr != 1) {
-	                retVal += spacer + "    " + wdeTransHmlPart(frames[2].substring(start), frames[8].substring(start)) + "\n";
-	                retVal += spacer + "   " + wdeTransHmlPart(frames[1].substring(start), frames[7].substring(start)) + "\n";
-	            }
-	            retVal += spacer + "  " + wdeTransHmlPart(frames[0].substring(start), frames[6].substring(start)) + "\n";
-	        
-	            retVal += spacer + "  " + seq.substring(start) + "\n";
-	            retVal += number + ticks.substring(0, (length - start + 2)) + "\n";
-	            if (wdeVTransRevComp) {
-	                retVal += spacer + "  " + rSeq.substring(start) + "\n";
-	            }
-	            if (wdeVTransFrameNr == 6) {
-	                retVal += spacer + "    " + wdeTransHmlPart(frames[5].substring(start), frames[11].substring(start)) + "\n";
-	                retVal += spacer + "   " + wdeTransHmlPart(frames[4].substring(start), frames[10].substring(start)) + "\n";
-	                retVal += spacer + "  " + wdeTransHmlPart(frames[3].substring(start), frames[9].substring(start)) + "\n";
-	            }
-	            retVal += "\n\n";
-	        }
-	    }
-	}
+        var digits = 0;
+        var length = seq.length;
+            for (var i = length; i > 1 ; i = i / 10) {
+            digits++;
+        }
+        digits++;
+        var segments = Math.ceil(seq.length / 60);
+        for (var i = 0; i < segments ; i++) {
+            var start = 60 * i;
+            var end = 60 * (i + 1);
+            if (end > length) {
+                end = -1;
+            }
+            var pNum = start + 1;
+            var num = pNum.toString();
+            var number = "";
+            for (var j = digits; j > num.length ; j--) {
+                number += " ";
+            }
+            number += num;
+            var spacer = "";
+            for (var j = 0; j < number.length ; j++) {
+                spacer += " ";
+            }
+            var ticks = " |         |         |         |         |         |         |";
+            if (end > -1) {
+                if (wdeVTransFrameNr != 1) {
+                    retVal += spacer + "    " + wdeTransHmlPart(frames[2].substring(start,end), frames[8].substring(start,end)) + "\n";
+                    retVal += spacer + "   " + wdeTransHmlPart(frames[1].substring(start,end), frames[7].substring(start,end)) + "\n";
+                }
+                 retVal += spacer + "  " + wdeTransHmlPart(frames[0].substring(start,end), frames[6].substring(start,end)) + "\n";
+            
+                retVal += spacer + "  " + seq.substring(start,end) + "\n";
+                retVal += number + ticks + "\n";
+                
+                if (wdeVTransRevComp) {
+                    retVal += spacer + "  " + rSeq.substring(start,end) + "\n";
+                }
+                if (wdeVTransFrameNr == 6) {
+                    retVal += spacer + "    " + wdeTransHmlPart(frames[5].substring(start,end), frames[11].substring(start,end)) + "\n";
+                    retVal += spacer + "   " + wdeTransHmlPart(frames[4].substring(start,end), frames[10].substring(start,end)) + "\n";
+                    retVal += spacer + "  " + wdeTransHmlPart(frames[3].substring(start,end), frames[9].substring(start,end)) + "\n";
+                }
+                retVal += "\n\n";
+            } else {
+                if (wdeVTransFrameNr != 1) {
+                    retVal += spacer + "    " + wdeTransHmlPart(frames[2].substring(start), frames[8].substring(start)) + "\n";
+                    retVal += spacer + "   " + wdeTransHmlPart(frames[1].substring(start), frames[7].substring(start)) + "\n";
+                }
+                retVal += spacer + "  " + wdeTransHmlPart(frames[0].substring(start), frames[6].substring(start)) + "\n";
+            
+                retVal += spacer + "  " + seq.substring(start) + "\n";
+                retVal += number + ticks.substring(0, (length - start + 2)) + "\n";
+                if (wdeVTransRevComp) {
+                    retVal += spacer + "  " + rSeq.substring(start) + "\n";
+                }
+                if (wdeVTransFrameNr == 6) {
+                    retVal += spacer + "    " + wdeTransHmlPart(frames[5].substring(start), frames[11].substring(start)) + "\n";
+                    retVal += spacer + "   " + wdeTransHmlPart(frames[4].substring(start), frames[10].substring(start)) + "\n";
+                    retVal += spacer + "  " + wdeTransHmlPart(frames[3].substring(start), frames[9].substring(start)) + "\n";
+                }
+                retVal += "\n\n";
+            }
+        }
+    }
     window.frames['WDE_TRANS'].document.body.innerHTML = "<pre>" + retVal + "</pre>";
 }
 
@@ -5031,13 +5031,13 @@ function wdeTransSortOrf(a, b) {
         }
         return b[3] - a[3];
     } else {
-	    if (a[2] != b[2]) {
-	        return a[2] - b[2];
-	    }
-	    if (a[1] == b[1]) {
+        if (a[2] != b[2]) {
+            return a[2] - b[2];
+        }
+        if (a[1] == b[1]) {
             return b[3] - a[3];
-	    }
-	    return a[1] - b[1];
+        }
+        return a[1] - b[1];
     }    
 }
 
@@ -5076,17 +5076,17 @@ function wdeSaveTrans() {
     var content = window.frames['WDE_TRANS'].document.body.innerHTML;
     if (wdeVTransOrfView) {
         var regEx1 = /<pre[^>]*>/g;
-	    content = content.replace(regEx1, "");
-	    var regEx2 = /<\/pre>/g;
-	    content = content.replace(regEx2, "");
-	    var regEx3 = /&gt;/g;
-	    content = content.replace(regEx3, ">");
-	    var fileName = document.getElementById('SEQUENCE_ID').value + "_translation.fa";
+        content = content.replace(regEx1, "");
+        var regEx2 = /<\/pre>/g;
+        content = content.replace(regEx2, "");
+        var regEx3 = /&gt;/g;
+        content = content.replace(regEx3, ">");
+        var fileName = document.getElementById('SEQUENCE_ID').value + "_translation.fa";
         wdeSaveFile(fileName, content, "text");
     } else {
-	    content = "<html>\n<body>\n" + content + "\n</body>\n</html>\n";
-	    var fileName = document.getElementById('SEQUENCE_ID').value + "_translation.html";
-	    wdeSaveFile(fileName, content, "html");
+        content = "<html>\n<body>\n" + content + "\n</body>\n</html>\n";
+        var fileName = document.getElementById('SEQUENCE_ID').value + "_translation.html";
+        wdeSaveFile(fileName, content, "html");
     }
 };
 
@@ -5524,11 +5524,11 @@ function wdeSetDamDcmMeth() {
 window.wdeTGCircularLinear = wdeTGCircularLinear;
 function wdeTGCircularLinear(sel){
     if (sel == -1) {
-	    if (wdeCircular == 1) {
-	        sel = 0;
-	    } else {
-	        sel = 1;
-	    }
+        if (wdeCircular == 1) {
+            sel = 0;
+        } else {
+            sel = 1;
+        }
     }
     var lButton = document.getElementById("wdeCircularButton");
     if (sel) {
@@ -5543,11 +5543,11 @@ function wdeTGCircularLinear(sel){
 window.wdeTGDamDcm = wdeTGDamDcm;
 function wdeTGDamDcm(sel,saveLS) {
     if (sel == -1) {
-	    if (wdeDamDcmSel == 1) {
-	        sel = 0;
-	    } else {
-	        sel = 1;
-	    }
+        if (wdeDamDcmSel == 1) {
+            sel = 0;
+        } else {
+            sel = 1;
+        }
     }
     var box = document.getElementById("WDE_DAM_DCM");
     if (sel) {
@@ -5568,11 +5568,11 @@ function wdeTGDamDcm(sel,saveLS) {
 window.wdeTGDigGelBandBlack = wdeTGDigGelBandBlack;
 function wdeTGDigGelBandBlack(sel,rPaint,saveLS){
     if (sel == -1) {
-	    if (wdeDigVBandBlack == 1) {
-	        sel = 0;
-	    } else {
-	        sel = 1;
-	    }
+        if (wdeDigVBandBlack == 1) {
+            sel = 0;
+        } else {
+            sel = 1;
+        }
     }
     var lButton = document.getElementById("WDE_DIG_BAND_BLACK");
     if (sel) {
@@ -5596,11 +5596,11 @@ function wdeTGDigGelBandBlack(sel,rPaint,saveLS){
 window.wdeTGDigShowFeatures = wdeTGDigShowFeatures;
 function wdeTGDigShowFeatures(sel,rPaint,saveLS){
     if (sel == -1) {
-	    if (wdeDigVShowFeatures == 1) {
-	        sel = 0;
-	    } else {
-	        sel = 1;
-	    }
+        if (wdeDigVShowFeatures == 1) {
+            sel = 0;
+        } else {
+            sel = 1;
+        }
     }
     var lButton = document.getElementById("WDE_DIG_SHOW_FEATURES");
     if (sel) {
@@ -5624,11 +5624,11 @@ function wdeTGDigShowFeatures(sel,rPaint,saveLS){
 window.wdeTGFeaturesTransp = wdeTGFeaturesTransp;
 function wdeTGFeaturesTransp(sel,rPaint){
     if (sel == -1) {
-	    if (wdeVFeatTransp == 1) {
-	        sel = 0;
-	    } else {
-	        sel = 1;
-	    }
+        if (wdeVFeatTransp == 1) {
+            sel = 0;
+        } else {
+            sel = 1;
+        }
     }
     var lButton = document.getElementById("wdeFeatTransparent");
     if (sel) {
@@ -5646,11 +5646,11 @@ function wdeTGFeaturesTransp(sel,rPaint){
 window.wdeTGOrfSort = wdeTGOrfSort;
 function wdeTGOrfSort(sel,rPaint){
     if (sel == -1) {
-	    if (wdeVTransOrfSortSize == 1) {
-	        sel = 0;
-	    } else {
-	        sel = 1;
-	    }
+        if (wdeVTransOrfSortSize == 1) {
+            sel = 0;
+        } else {
+            sel = 1;
+        }
     }
     var lButton = document.getElementById("wdeTransOrfSortButton");
     if (sel) {
@@ -5668,11 +5668,11 @@ function wdeTGOrfSort(sel,rPaint){
 window.wdeTGOrfView = wdeTGOrfView;
 function wdeTGOrfView(sel,rPaint){
     if (sel == -1) {
-	    if (wdeVTransOrfView == 1) {
-	        sel = 0;
-	    } else {
-	        sel = 1;
-	    }
+        if (wdeVTransOrfView == 1) {
+            sel = 0;
+        } else {
+            sel = 1;
+        }
     }
     var lButton = document.getElementById("wdeTransOrfViewButton");
     if (sel) {
@@ -5690,13 +5690,13 @@ function wdeTGOrfView(sel,rPaint){
 window.wdeTGTransFrameNr = wdeTGTransFrameNr;
 function wdeTGTransFrameNr(sel,rPaint){
     if (sel == -1) {
-	    if (wdeVTransFrameNr == 6) {
-	        sel = 3;
-	    } else if (wdeVTransFrameNr == 3) {
-	        sel = 1;
-	    } else {
-	        sel = 6;
-	    }
+        if (wdeVTransFrameNr == 6) {
+            sel = 3;
+        } else if (wdeVTransFrameNr == 3) {
+            sel = 1;
+        } else {
+            sel = 6;
+        }
     }
     var lButton = document.getElementById("wdeTransFrameNrButton");
     if (sel == 3) {
@@ -5717,11 +5717,11 @@ function wdeTGTransFrameNr(sel,rPaint){
 window.wdeTGTransRevComp = wdeTGTransRevComp;
 function wdeTGTransRevComp(sel,rPaint){
     if (sel == -1) {
-	    if (wdeVTransRevComp == 1) {
-	        sel = 0;
-	    } else {
-	        sel = 1;
-	    }
+        if (wdeVTransRevComp == 1) {
+            sel = 0;
+        } else {
+            sel = 1;
+        }
     }
     var lButton = document.getElementById("wdeTransRevCompButton");
     if (sel) {
@@ -5739,11 +5739,11 @@ function wdeTGTransRevComp(sel,rPaint){
 window.wdeTGTransTreeOne = wdeTGTransTreeOne;
 function wdeTGTransTreeOne(sel,rPaint){
     if (sel == -1) {
-	    if (wdeVTransLetter == 1) {
-	        sel = 0;
-	    } else {
-	        sel = 1;
-	    }
+        if (wdeVTransLetter == 1) {
+            sel = 0;
+        } else {
+            sel = 1;
+        }
     }
     var lButton = document.getElementById("wdeTransTreeOneButton");
     if (sel) {
@@ -5761,11 +5761,11 @@ function wdeTGTransTreeOne(sel,rPaint){
 window.wdeTGUserSel = wdeTGUserSel;
 function wdeTGUserSel(sel) {
     if (sel == -1) {
-	    if (wdeUser[2] == 1) {
-	        sel = 0;
-	    } else {
-	        sel = 1;
-	    }
+        if (wdeUser[2] == 1) {
+            sel = 0;
+        } else {
+            sel = 1;
+        }
     }
     var box = document.getElementById("WDE_USER_SEL");
     if (sel) {
@@ -5780,11 +5780,11 @@ function wdeTGUserSel(sel) {
 window.wdeTGViewNumbers = wdeTGViewNumbers;
 function wdeTGViewNumbers(sel,rPaint){
     if (sel == -1) {
-	    if (wdeNumbers == 1) {
-	        sel = 0;
-	    } else {
-	        sel = 1;
-	    }
+        if (wdeNumbers == 1) {
+            sel = 0;
+        } else {
+            sel = 1;
+        }
     }
     if (sel) {
         wdeNumbers = 1;
@@ -5799,11 +5799,11 @@ function wdeTGViewNumbers(sel,rPaint){
 window.wdeTGViewZeroOne = wdeTGViewZeroOne;
 function wdeTGViewZeroOne(sel,rPaint,saveLS){
     if (sel == -1) {
-	    if (wdeZeroOne == 1) {
-	        sel = 0;
-	    } else {
-	        sel = 1;
-	    }
+        if (wdeZeroOne == 1) {
+            sel = 0;
+        } else {
+            sel = 1;
+        }
     }
     var lButton = document.getElementById("cmdZeroOneButton");
     if (sel) {

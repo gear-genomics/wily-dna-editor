@@ -11,7 +11,7 @@ open (OUTFILE, ">$output") or print "Error opening $output for writing";
 open (INFILE, "<$file") or print "Error opening $file for reading";
 
 while (<INFILE>) {
-	$fileContent .= $_;
+    $fileContent .= $_;
 }
 close(INFILE);
 
@@ -22,8 +22,8 @@ my $outFil = "";
 $outFil .= "    var varName = \"\" +\n";
 
 foreach (@arr) {
-	my $line = $_;
-	$line =~ s/\"/\\\"/g;
+    my $line = $_;
+    $line =~ s/\"/\\\"/g;
     $outFil .= "    \"$line\\n\" +\n";
 }
 

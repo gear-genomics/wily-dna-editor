@@ -11,7 +11,7 @@ open (OUTFILE, ">$output") or print "Error opening $output for writing";
 open (INFILE, "<$file") or print "Error opening $file for reading";
 
 while (<INFILE>) {
-	$fileContent .= $_;
+    $fileContent .= $_;
 }
 close(INFILE);
 
@@ -58,16 +58,16 @@ print OUTFILE "function wdePopulateFeatureColors() {\n";
 my $i = -1;
 
 foreach (@arr) {
-	my @cur = split("\t" , $_);
-	if ($#cur != 3) {
-		print "Error: $_\n";
-	} else {
-		if ($i > -1) {
-   			print OUTFILE "    wdeFeatColor[$i]=[\"$cur[0]\",\"$cur[1]\",\"$cur[2]\",\"$cur[3]\"];\n";
-		}
-   		$i++;
-	}
-		
+    my @cur = split("\t" , $_);
+    if ($#cur != 3) {
+        print "Error: $_\n";
+    } else {
+        if ($i > -1) {
+            print OUTFILE "    wdeFeatColor[$i]=[\"$cur[0]\",\"$cur[1]\",\"$cur[2]\",\"$cur[3]\"];\n";
+        }
+        $i++;
+    }
+        
 }
 
 print OUTFILE "    wdePopulateFeatRegColors();\n}\n\n";
@@ -77,14 +77,14 @@ print OUTFILE "function wdePopulateFeatRegColors() {\n";
 $i = 0;
 
 foreach (@arr2) {
-	my @cur = split("\t" , $_);
-	if ($#cur != 3) {
-		print "No add: $_\n";
-	} else {
-   		print OUTFILE "    wdeFeatRegColor[$i]=[$cur[0],\"$cur[1]\",\"$cur[2]\",\"$cur[3]\"];\n";
-		$i++;
-	}
-		
+    my @cur = split("\t" , $_);
+    if ($#cur != 3) {
+        print "No add: $_\n";
+    } else {
+        print OUTFILE "    wdeFeatRegColor[$i]=[$cur[0],\"$cur[1]\",\"$cur[2]\",\"$cur[3]\"];\n";
+        $i++;
+    }
+        
 }
 
 print OUTFILE "}\n\n";
