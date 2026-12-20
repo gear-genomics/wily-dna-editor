@@ -431,13 +431,13 @@ function wdeTestAll() {
     currentTestOut = "Clipboard: " + cutEvent.clipboardData.getData() + "\n" + wdeTestShowEdit();
     wdeTestOutComp(wdeTestDataString_047(), currentTestOut, "No", testName, downloadDiff);
 
-    testName = "wdeKeyDownEvent() with Backspace and a letter";
+    testName = "wdeBeforeInputEvent() with Backspace and a letter";
     wdeTestAddToOutput(testName + " - ");
     wdeTestLoadEditSeq();
     wdeTestSelectBases(12, 17);
-    wdeKeyDownEvent(wdeTestEvent("", "Backspace", "Backspace"));
+    wdeTestInput("deleteContentBackward", null);
     currentTestOut = "Backspace:\n" + wdeTestShowEdit();
-    wdeKeyDownEvent(wdeTestEvent("", "KeyG", "G"));
+    wdeTestInput("insertText", "G");
     currentTestOut += "Letter:\n" + wdeTestShowEdit();
     wdeTestOutComp(wdeTestDataString_048(), currentTestOut, "No", testName, downloadDiff);
 
@@ -447,6 +447,26 @@ function wdeTestAll() {
     currentTestOut += wdeTestPasteText(">first\nGGGGG\n>second\nTTTTT\n");
     currentTestOut += wdeTestPasteText("MELVEE");
     wdeTestOutComp(wdeTestDataString_049(), currentTestOut, "No", testName, downloadDiff);
+
+    testName = "Cursor and features after every kind of edit";
+    wdeTestAddToOutput(testName + " - ");
+    wdeTestOutComp(wdeTestDataString_056(), wdeTestAllEdits(), "No", testName, downloadDiff);
+
+    testName = "Input that can not be stopped";
+    wdeTestAddToOutput(testName + " - ");
+    wdeTestOutComp(wdeTestDataString_057(), wdeTestNotStopped(), "No", testName, downloadDiff);
+
+    testName = "wdeUpToLow() with two selected parts";
+    wdeTestAddToOutput(testName + " - ");
+    wdeTestLoadEditSeq();
+    wdeTestSelectBases(2, 8);
+    wdeTestAddSelection(20, 25);
+    wdeUpToLow();
+    wdeTestOutComp(wdeTestDataString_058(), wdeTestShowEdit(), "No", testName, downloadDiff);
+
+    testName = "wdeUndo() and wdeRedo()";
+    wdeTestAddToOutput(testName + " - ");
+    wdeTestOutComp(wdeTestDataString_059(), wdeTestUndoAll() + wdeTestUndoRules(), "No", testName, downloadDiff);
 
     wdeTestAddToOutput("\nTest Special Cases:\n\n");
 
@@ -561,6 +581,7 @@ function wdeTestAll() {
     // See if there is something else for output
     wdeTestPRStringAsFunction3();
     
+    wdeForgetStates();
     wdeFeatureLib = wdeFeatureLibTestBu;
     localStorage.setItem("wde_FeatureLibData", JSON.stringify(wdeFeatureLib));
     wdeLibFocRepaint();
@@ -937,7 +958,7 @@ window.wdeTestLoadSmallSeq = wdeTestLoadSmallSeq;
 function wdeTestLoadSmallSeq() {
     var seq = wdeTestStringSmallSeq();
     document.getElementById('SEQUENCE_ID').value = "HBV Sequence";
-    window.frames['WDE_RTF'].document.body.innerHTML = wdeFormatSeq(seq, wdeZeroOne, wdeNumbers);
+    wdeSetSeq(seq);
     wdeFeatures = [];
     wdeFeatFocUpdate(-1);
     browseTabFunctionality('WDE_main_tab');
@@ -948,7 +969,7 @@ window.wdeTestLoadLargeSeq = wdeTestLoadLargeSeq;
 function wdeTestLoadLargeSeq() {
     var seq = wdeTestStringLargeSeq();
     document.getElementById('SEQUENCE_ID').value = "JN874483.1 Cloning vector pHUGE-LjMtNFS, complete sequence";
-    window.frames['WDE_RTF'].document.body.innerHTML = wdeFormatSeq(seq, wdeZeroOne, wdeNumbers);
+    wdeSetSeq(seq);
     wdeFeatures = [];
     wdeFeatFocUpdate(-1);
     browseTabFunctionality('WDE_main_tab');
@@ -958,7 +979,7 @@ function wdeTestLoadLargeSeq() {
 window.wdeTestLoadLargeGeneBank = wdeTestLoadLargeGeneBank;
 function wdeTestLoadLargeGeneBank() {
     var seq = wdeTestStringLargeGeneBank();
-    window.frames['WDE_RTF'].document.body.innerHTML = wdeFormatSeq(wdeCleanSeq(wdeReadFile(seq, "pHUGE.gb")), wdeZeroOne, wdeNumbers);
+    wdeSetSeq(wdeCleanSeq(wdeReadFile(seq, "pHUGE.gb")));
     browseTabFunctionality('WDE_main_tab');
     wdeSequenceModified();
 }
@@ -966,7 +987,7 @@ function wdeTestLoadLargeGeneBank() {
 window.wdeTestLoadSmallGeneBank = wdeTestLoadSmallGeneBank;
 function wdeTestLoadSmallGeneBank() {
     var seq = wdeTestStringSmallGeneBank();
-    window.frames['WDE_RTF'].document.body.innerHTML = wdeFormatSeq(wdeCleanSeq(wdeReadFile(seq, "pHUGE.gb")), wdeZeroOne, wdeNumbers);
+    wdeSetSeq(wdeCleanSeq(wdeReadFile(seq, "pHUGE.gb")));
     browseTabFunctionality('WDE_main_tab');
     wdeSequenceModified();
 }
@@ -974,7 +995,7 @@ function wdeTestLoadSmallGeneBank() {
 window.wdeTestLoadTinyGeneBank = wdeTestLoadTinyGeneBank;
 function wdeTestLoadTinyGeneBank() {
     var seq = wdeTestStringTinyGeneBank();
-    window.frames['WDE_RTF'].document.body.innerHTML = wdeFormatSeq(wdeCleanSeq(wdeReadFile(seq, "pHUGE.gb")), wdeZeroOne, wdeNumbers);
+    wdeSetSeq(wdeCleanSeq(wdeReadFile(seq, "pHUGE.gb")));
     browseTabFunctionality('WDE_main_tab');
     wdeSequenceModified();
 }
@@ -982,7 +1003,7 @@ function wdeTestLoadTinyGeneBank() {
 window.wdeTestLoadSeq = wdeTestLoadSeq;
 function wdeTestLoadSeq(name, seq, features) {
     document.getElementById('SEQUENCE_ID').value = name;
-    window.frames['WDE_RTF'].document.body.innerHTML = wdeFormatSeq(seq, wdeZeroOne, wdeNumbers);
+    wdeSetSeq(seq);
     wdeFeatures = features;
     wdeFeatFocUpdate(-1);
     browseTabFunctionality('WDE_main_tab');
@@ -1069,11 +1090,9 @@ function wdeTestShowCounting() {
 }
 
 window.wdeTestEvent = wdeTestEvent;
-function wdeTestEvent(clipText, code, key) {
-    // Replaces the event of the browser for cut, paste and keys
+function wdeTestEvent(clipText) {
+    // Replaces the event of the browser for cut and paste
     return {
-        code: code,
-        key: key,
         clipboardData: {
             getData: function() { return clipText; },
             setData: function(type, text) { clipText = text; }
@@ -1081,6 +1100,223 @@ function wdeTestEvent(clipText, code, key) {
         stopPropagation: function() { },
         preventDefault: function() { }
     };
+}
+
+window.wdeTestInput = wdeTestInput;
+function wdeTestInput(type, data, start, end) {
+    // Sends the event of a key to the main field and returns true if the browser was stopped.
+    // The bases behind start up to end are the ones that the browser would delete
+    var win = window.frames['WDE_RTF'];
+    var ranges = [];
+    if (start < end) {
+        var first = wdeFindBase(start + 1);
+        var last = wdeFindBase(end);
+        ranges[0] = new win.StaticRange({startContainer: first[0], startOffset: first[1],
+                                         endContainer: last[0], endOffset: last[1] + 1});
+    }
+    var event = new win.InputEvent("beforeinput", {inputType: type, data: data, targetRanges: ranges,
+                                                   bubbles: true, cancelable: true});
+    return !win.document.body.dispatchEvent(event);
+}
+
+window.wdeTestEdit = wdeTestEdit;
+function wdeTestEdit(name, start, end, edit) {
+    // One line with the cursor, the features and the sequence after an edit
+    wdeTestLoadEditSeq();
+    wdeSetSelBases(start, end);
+    var result = edit();
+    var places = [];
+    for (var k = 0; k < wdeFeatures.length; k++) {
+        places.push(wdeFeatures[k][1]);
+    }
+    return name + ": " + result + " | " + wdeGetSelBases() + " | " + places.join(" ") + " | " + wdeGetSeq() + "\n";
+}
+
+window.wdeTestAllEdits = wdeTestAllEdits;
+function wdeTestAllEdits() {
+    var out = "";
+    out += wdeTestEdit("Backspace behind 20", 20, 20, function() { return wdeTestInput("deleteContentBackward", null); });
+    out += wdeTestEdit("Delete behind 20", 20, 20, function() { return wdeTestInput("deleteContentForward", null); });
+    out += wdeTestEdit("Backspace at the start", 0, 0, function() { return wdeTestInput("deleteContentBackward", null); });
+    out += wdeTestEdit("Delete at the end", 60, 60, function() { return wdeTestInput("deleteContentForward", null); });
+    out += wdeTestEdit("Ctrl and Backspace", 15, 15, function() { return wdeTestInput("deleteWordBackward", null, 10, 15); });
+    out += wdeTestEdit("Ctrl and Delete", 15, 15, function() { return wdeTestInput("deleteWordForward", null, 15, 20); });
+    out += wdeTestEdit("Letter on a selection", 20, 25, function() { return wdeTestInput("insertText", "g"); });
+    out += wdeTestEdit("No base on a selection", 20, 25, function() { return wdeTestInput("insertText", "e"); });
+    out += wdeTestEdit("Ignored", 12, 17, function() {
+        var types = ["insertParagraph", "formatBold", "insertFromDrop", "deleteByDrag"];
+        var stopped = [];
+        for (var i = 0; i < types.length; i++) {
+            stopped.push(types[i] + " " + wdeTestInput(types[i], null));
+        }
+        return stopped.join(" ");
+    });
+    out += wdeTestEdit("Paste", 20, 20, function() { wdePasteEvent(wdeTestEvent("CCATGG")); return "done"; });
+    out += wdeTestEdit("Cut", 25, 35, function() { wdeCutEvent(wdeTestEvent("")); return "done"; });
+    out += wdeTestEdit("Colored features", 5, 5, function() {
+        wdeShowFeatures();
+        wdeSetSelBases(5, 5);
+        wdeTestInput("insertText", "G");
+        var colored = window.frames['WDE_RTF'].document.body.getElementsByTagName("a");
+        return document.getElementById("wdeFeatButton").value + " " + colored.length;
+    });
+    // The view has to follow the cursor
+    var win = window.frames['WDE_RTF'];
+    wdeTestLoadSmallGeneBank();
+    wdeSetSelBases(3182, 3182);
+    out += "Scrolled to the end: " + (win.scrollY > 0);
+    wdeSetSelBases(0, 0);
+    out += ", back to the start: " + (win.scrollY < 10) + "\n";
+    return out;
+}
+
+window.wdeTestInputAid = wdeTestInputAid;
+function wdeTestInputAid(text) {
+    // Writes into the main field like an input aid, nobody can stop it. Returns true if the
+    // program waits until it is finished and then draws the field again
+    var win = window.frames['WDE_RTF'];
+    var before = wdeGetSeq();
+    var sel = win.getSelection();
+    var range = sel.getRangeAt(0);
+    var node = win.document.createTextNode(text);
+    range.deleteContents();
+    range.insertNode(node);
+    range.setStart(node, text.length);
+    range.collapse(true);
+    sel.removeAllRanges();
+    sel.addRange(range);
+    win.document.body.dispatchEvent(new win.InputEvent("input", {inputType: "insertCompositionText", data: text,
+                                                                 isComposing: true, bubbles: true}));
+    var waited = (wdeGetSeq() == before);
+    win.document.body.dispatchEvent(new win.CompositionEvent("compositionend", {data: text, bubbles: true}));
+    return waited && (win.document.body.innerHTML == wdeFormatSeq(wdeGetSeq(), wdeZeroOne, wdeNumbers));
+}
+
+window.wdeTestNotStopped = wdeTestNotStopped;
+function wdeTestNotStopped() {
+    var body = window.frames['WDE_RTF'].document.body;
+    var out = "";
+    out += wdeTestEdit("Input aid", 15, 15, function() { return wdeTestInputAid("acg"); });
+    out += wdeTestEdit("Input aid between equal bases", 12, 12, function() { return wdeTestInputAid("G"); });
+    out += wdeTestEdit("Input aid on a selection", 12, 17, function() { return wdeTestInputAid("ac"); });
+    wdeTestKey(body, "z", false);
+    out += "Taken back, selected again: " + wdeGetSelBases() + "\n";
+    out += wdeTestEdit("Input aid without a base", 15, 15, function() { return wdeTestInputAid("\u4f60"); });
+    out += wdeTestEdit("Backspace that can not be stopped", 15, 15, function() {
+        body.dispatchEvent(new InputEvent("beforeinput", {inputType: "deleteContentBackward", bubbles: true, cancelable: false}));
+        return "left to the browser";
+    });
+    // Firefox fills the field and sends an event without the type of the input
+    wdeTestLoadSeq("", "", []);
+    body.innerHTML = wdeFormatSeq("ACGTACGT", wdeZeroOne, wdeNumbers);
+    body.dispatchEvent(new Event("input", {bubbles: true}));
+    out += "Closed tab opened again: " + wdeGetSeq() + ", steps for undo: " + wdeUndoList.length + "\n";
+    return out;
+}
+
+window.wdeTestKey = wdeTestKey;
+function wdeTestKey(target, key, shift) {
+    // Sends the key together with Ctrl and returns true if the program used it
+    var event = new KeyboardEvent("keydown", {key: key, ctrlKey: true, shiftKey: shift, bubbles: true, cancelable: true});
+    return !target.dispatchEvent(event);
+}
+
+window.wdeTestState = wdeTestState;
+function wdeTestState() {
+    // The sequence and the features, then the sequence in the main field
+    var field = window.frames['WDE_RTF'].document.body.innerHTML;
+    return wdeGetSeq() + JSON.stringify(wdeFeatures) + wdeCleanSeq(field);
+}
+
+window.wdeTestUndoAll = wdeTestUndoAll;
+function wdeTestUndoAll() {
+    // Takes many changes back and does them again, with one line for every change
+    var changes = [
+        ["Letter", 15, 15, function() { wdeTestInput("insertText", "g"); }],
+        ["Backspace", 20, 20, function() { wdeTestInput("deleteContentBackward", null); }],
+        ["Paste", 5, 5, function() { wdePasteEvent(wdeTestEvent("CCATGG")); }],
+        ["Cut", 25, 35, function() { wdeCutEvent(wdeTestEvent("")); }],
+        ["Lower case", 3, 12, function() { wdeUpToLow(); }],
+        ["Reverse complement of a selection", 8, 30, function() { wdeRCompSel(); }],
+        ["Reverse complement of all", 0, 0, function() { wdeRComp(); }],
+        ["New feature", 0, 0, function() { wdeSetFFeatNew("3..9"); wdeSetFFeatSave(); }],
+        ["One check box", 0, 0, function() { wdeSelFeatures({checked: false}, 0); }],
+        ["All check boxes", 0, 0, function() { wdeSelFeatSelMod(-1); }],
+        ["Features from the library", 0, 0, function() { wdeAnnotateSequence(); }],
+        ["Delete feature", 0, 0, function() { wdeFeatFocUpdate(0); wdeSetFFeatDel(); }]
+    ];
+    var body = window.frames['WDE_RTF'].document.body;
+    var library = wdeFeatureLib;
+    wdeFeatureLib = [["gene","1..5","lib","U","D","D","D","","",1,"GAGAG"]];
+    wdeTestLoadEditSeq();
+    wdeForgetStates();
+    var states = [wdeTestState()];
+    for (var i = 0; i < changes.length; i++) {
+        browseTabFunctionality('WDE_main_tab');
+        wdeSetSelBases(changes[i][1], changes[i][2]);
+        changes[i][3]();
+        states.push(wdeTestState());
+    }
+    wdeFeatureLib = library;
+    var lines = [];
+    for (var i = changes.length - 1; i >= 0; i--) {
+        wdeTestKey(body, "z", false);
+        lines[i] = changes[i][0] + ": changed " + (states[i] != states[i + 1]);
+        lines[i] += ", undo " + (wdeTestState() == states[i]);
+        if (document.getElementById('WDE_features').style.display == "none") {
+            lines[i] += " with the cursor at " + wdeGetSelBases();
+        } else {
+            lines[i] += " on the features tab";
+        }
+    }
+    wdeTestKey(body, "z", false);
+    var atStart = (wdeTestState() == states[0]);
+    for (var i = 0; i < changes.length; i++) {
+        // Ctrl+Shift+Z and Ctrl+Y do the same
+        if (i % 2 == 0) {
+            wdeTestKey(body, "Z", true);
+        } else {
+            wdeTestKey(body, "y", false);
+        }
+        lines[i] += ", redo " + (wdeTestState() == states[i + 1]);
+    }
+    wdeTestKey(body, "y", false);
+    var atEnd = (wdeTestState() == states[changes.length]);
+    return lines.join("\n") + "\nNothing left: undo " + atStart + ", redo " + atEnd + "\n";
+}
+
+window.wdeTestUndoRules = wdeTestUndoRules;
+function wdeTestUndoRules() {
+    var win = window.frames['WDE_RTF'];
+    var body = win.document.body;
+    wdeTestLoadEditSeq();
+    wdeForgetStates();
+    wdeShowFeatures();
+    wdeSetSelBases(5, 5);
+    wdeTestInput("insertText", "G");
+    // Undo forgets the found sites and the selected feature, the colors stay
+    wdeUser[3] = 5;
+    wdeFeatFocUpdate(1);
+    wdeTestKey(body, "z", false);
+    var out = "Colors: " + document.getElementById("wdeFeatButton").value + " " + body.getElementsByTagName("a").length;
+    out += ", sites: " + wdeUser[3] + ", selected feature: " + wdeFeatSelNum + "\n";
+    wdeTestInput("insertText", "G");
+    out += "Change after undo: " + wdeUndoList.length + " " + wdeRedoList.length + "\n";
+    // The keys work only where the change is visible and not in a text field
+    out += "Title: " + wdeTestKey(document.getElementById("SEQUENCE_ID"), "z", false) + " " + wdeGetSeq().length;
+    browseTabFunctionality('WDE_digest');
+    out += ", digest tab: " + wdeTestKey(document.body, "z", false) + " " + wdeGetSeq().length;
+    browseTabFunctionality('WDE_features');
+    out += ", feature list: " + wdeTestKey(window.frames['WDE_FEAT_L'].document.body, "z", false) + " " + wdeGetSeq().length;
+    out += ", main tab: " + wdeTestKey(document.body, "y", false) + " " + wdeGetSeq().length + "\n";
+    for (var i = 0; i < 250; i++) {
+        wdeKeepState();
+    }
+    wdeTestKey(body, "z", false);
+    out += "Many changes: " + wdeUndoList.length + " " + wdeRedoList.length;
+    wdeReadFile(">x\nACGT\n", "x.fa");
+    out += ", after a new file: " + wdeUndoList.length + " " + wdeRedoList.length + "\n";
+    return out;
 }
 
 window.wdeTestCatchAlerts = wdeTestCatchAlerts;
@@ -1128,7 +1364,7 @@ function wdeTestReadFile(text) {
     // Reads like wdeLoadFile() and returns the messages
     return wdeTestCatchAlerts(function() {
         var seq = wdeCleanSeq(wdeReadFile(text, "mini.gb"));
-        window.frames['WDE_RTF'].document.body.innerHTML = wdeFormatSeq(seq, wdeZeroOne, wdeNumbers);
+        wdeSetSeq(seq);
     });
 }
 
@@ -18628,6 +18864,84 @@ function wdeTestDataString_055() {
     " 1020 |         |         |\n" +
     ">test_980_3_F\n" +
     ">test_1011_3_R\n";
+    return str;
+}
+
+window.wdeTestDataString_056 = wdeTestDataString_056;
+function wdeTestDataString_056() {
+    var str = "Backspace behind 20: true | 19,19 | 11..19 20..29 complement(40..49) | " +
+    "AAAAACCCCCGGGGGTTTTACACACACACGTGTGTGTGTAGAGAGAGAGCTCTCTCTCT\n" +
+    "Delete behind 20: true | 20,20 | 11..20 21..29 complement(40..49) | " +
+    "AAAAACCCCCGGGGGTTTTTCACACACACGTGTGTGTGTAGAGAGAGAGCTCTCTCTCT\n" +
+    "Backspace at the start: true | 0,0 | 11..30 complement(41..50) | " +
+    "AAAAACCCCCGGGGGTTTTTACACACACACGTGTGTGTGTAGAGAGAGAGCTCTCTCTCT\n" +
+    "Delete at the end: true | 60,60 | 11..30 complement(41..50) | " +
+    "AAAAACCCCCGGGGGTTTTTACACACACACGTGTGTGTGTAGAGAGAGAGCTCTCTCTCT\n" +
+    "Ctrl and Backspace: true | 10,10 | 11..25 complement(36..45) | " +
+    "AAAAACCCCCTTTTTACACACACACGTGTGTGTGTAGAGAGAGAGCTCTCTCTCT\n" +
+    "Ctrl and Delete: true | 15,15 | 11..15 16..25 complement(36..45) | " +
+    "AAAAACCCCCGGGGGACACACACACGTGTGTGTGTAGAGAGAGAGCTCTCTCTCT\n" +
+    "Letter on a selection: true | 21,21 | 11..20 22..26 complement(37..46) | " +
+    "AAAAACCCCCGGGGGTTTTTgCACACGTGTGTGTGTAGAGAGAGAGCTCTCTCTCT\n" +
+    "No base on a selection: true | 20,25 | 11..30 complement(41..50) | " +
+    "AAAAACCCCCGGGGGTTTTTACACACACACGTGTGTGTGTAGAGAGAGAGCTCTCTCTCT\n" +
+    "Ignored: insertParagraph true formatBold true insertFromDrop true deleteByDrag true" +
+    " | 12,17 | 11..30 complement(41..50) | " +
+    "AAAAACCCCCGGGGGTTTTTACACACACACGTGTGTGTGTAGAGAGAGAGCTCTCTCTCT\n" +
+    "Paste: done | 26,26 | 11..20 27..36 complement(47..56) | " +
+    "AAAAACCCCCGGGGGTTTTTCCATGGACACACACACGTGTGTGTGTAGAGAGAGAGCTCTCTCTCT\n" +
+    "Cut: done | 25,25 | 11..25 complement(31..40) | " +
+    "AAAAACCCCCGGGGGTTTTTACACATGTGTAGAGAGAGAGCTCTCTCTCT\n" +
+    "Colored features: Hide Features 2 | 6,6 | 12..31 complement(42..51) | " +
+    "AAAAAGCCCCCGGGGGTTTTTACACACACACGTGTGTGTGTAGAGAGAGAGCTCTCTCTCT\n" +
+    "Scrolled to the end: true, back to the start: true\n";
+    return str;
+}
+
+window.wdeTestDataString_057 = wdeTestDataString_057;
+function wdeTestDataString_057() {
+    var str = "Input aid: true | 18,18 | 11..15 19..33 complement(44..53) | " +
+    "AAAAACCCCCGGGGGacgTTTTTACACACACACGTGTGTGTGTAGAGAGAGAGCTCTCTCTCT\n" +
+    "Input aid between equal bases: true | 13,13 | 11..12 14..31 complement(42..51) | " +
+    "AAAAACCCCCGGGGGGTTTTTACACACACACGTGTGTGTGTAGAGAGAGAGCTCTCTCTCT\n" +
+    "Input aid on a selection: true | 14,14 | 11..12 15..27 complement(38..47) | " +
+    "AAAAACCCCCGGacTTTACACACACACGTGTGTGTGTAGAGAGAGAGCTCTCTCTCT\n" +
+    "Taken back, selected again: 12,17\n" +
+    "Input aid without a base: true | 15,15 | 11..30 complement(41..50) | " +
+    "AAAAACCCCCGGGGGTTTTTACACACACACGTGTGTGTGTAGAGAGAGAGCTCTCTCTCT\n" +
+    "Backspace that can not be stopped: left to the browser | 15,15 | 11..30 complement(41..50) | " +
+    "AAAAACCCCCGGGGGTTTTTACACACACACGTGTGTGTGTAGAGAGAGAGCTCTCTCTCT\n" +
+    "Closed tab opened again: ACGTACGT, steps for undo: 0\n";
+    return str;
+}
+
+window.wdeTestDataString_058 = wdeTestDataString_058;
+function wdeTestDataString_058() {
+    var str = "AAaaacccCCGGGGGTTTTTACACACACACGTGTGTGTGTAGAGAGAGAGCTCTCTCTCT\n" +
+    "one: 11..30\n" +
+    "two: complement(41..50)\n";
+    return str;
+}
+
+window.wdeTestDataString_059 = wdeTestDataString_059;
+function wdeTestDataString_059() {
+    var str = "Letter: changed true, undo true with the cursor at 15,15, redo true\n" +
+    "Backspace: changed true, undo true with the cursor at 20,20, redo true\n" +
+    "Paste: changed true, undo true with the cursor at 5,5, redo true\n" +
+    "Cut: changed true, undo true with the cursor at 25,35, redo true\n" +
+    "Lower case: changed true, undo true with the cursor at 3,12, redo true\n" +
+    "Reverse complement of a selection: changed true, undo true with the cursor at 8,30, redo true\n" +
+    "Reverse complement of all: changed true, undo true with the cursor at 0,0, redo true\n" +
+    "New feature: changed true, undo true on the features tab, redo true\n" +
+    "One check box: changed true, undo true on the features tab, redo true\n" +
+    "All check boxes: changed true, undo true on the features tab, redo true\n" +
+    "Features from the library: changed true, undo true on the features tab, redo true\n" +
+    "Delete feature: changed true, undo true on the features tab, redo true\n" +
+    "Nothing left: undo true, redo true\n" +
+    "Colors: Hide Features 2, sites: -, selected feature: -1\n" +
+    "Change after undo: 1 0\n" +
+    "Title: false 61, digest tab: false 61, feature list: true 60, main tab: true 61\n" +
+    "Many changes: 199 1, after a new file: 0 0\n";
     return str;
 }
 

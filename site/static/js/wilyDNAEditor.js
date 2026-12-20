@@ -125,6 +125,13 @@ var wdeLibSelFeat = ["gene","","Enter Feature Name","U","D","D","arrow","","",1,
 var wdeLibSelNum = -1;
 var wdeVFeatTransp = 0;
 
+var wdeMainSeq = ""; // The sequence, only bases, see wdeGetSeq() and wdeSetSeq()
+var wdeUndoList = []; // One state for every change, see wdeKeepState()
+// [][0] = sequence
+// [][1] = copy of wdeFeatures[]
+// [][2] = cursor or selection as in wdeGetSelBases()
+var wdeRedoList = [];
+// same as wdeUndoList[] with the changes taken back
 var wdeSeqHigh = [];
 var wdeSeqFeat = [];
 var wdeMainRange = null; // Selected on the main tab, see wdeKeepSelection()
@@ -137,7 +144,7 @@ document.addEventListener("DOMContentLoaded", function() {
 });
 
 window.addEventListener("beforeunload", function(e) {
-  var seq = wdeCleanSeq(window.frames['WDE_RTF'].document.body.innerHTML);
+  var seq = wdeGetSeq();
   if (seq != "") {
     e.preventDefault();
     e.returnValue = "";
@@ -298,7 +305,12 @@ function wdeActivateStartup(){
     window.frames['WDE_RTF'].document.addEventListener('cut', wdeCutEvent);
     window.frames['WDE_RTF'].document.addEventListener('copy', wdeCopyEvent);
     window.frames['WDE_RTF'].document.addEventListener('paste', wdePasteEvent);
-    window.frames['WDE_RTF'].document.addEventListener('keydown', wdeKeyDownEvent, false);
+    window.frames['WDE_RTF'].document.addEventListener('beforeinput', wdeBeforeInputEvent);
+    window.frames['WDE_RTF'].document.addEventListener('input', wdeInputEvent);
+    window.frames['WDE_RTF'].document.addEventListener('compositionend', wdeInputEvent);
+    window.frames['WDE_RTF'].document.addEventListener('keydown', wdeKeyDownEvent);
+    window.frames['WDE_FEAT_L'].document.addEventListener('keydown', wdeKeyDownEvent);
+    document.addEventListener('keydown', wdeKeyDownEvent);
     wdePopulateEnzmes();
     wdePopulateTranslation();
     wdePopulateFeatureColors();
@@ -554,9 +566,251 @@ function wdeDeleteLocalStorage(){
     localStorage.clear(); 
 }
 
+window.wdeGetSeq = wdeGetSeq;
+function wdeGetSeq(){
+    return wdeMainSeq;
+}
+
+window.wdeSetSeq = wdeSetSeq;
+function wdeSetSeq(seq){
+    // Keeps the sequence, only bases from wdeCleanSeq(), and shows it in the main field
+    wdeMainSeq = seq;
+    window.frames['WDE_RTF'].document.body.innerHTML = wdeFormatSeq(seq, wdeZeroOne, wdeNumbers);
+}
+
+window.wdeGetSelBases = wdeGetSelBases;
+function wdeGetSelBases(){
+    // The selection in the main field as [start, end], the number of bases in front of both ends:
+    // [20, 25] selects the bases 21 to 25, [20, 20] is the cursor behind base 20
+    var sel = window.frames['WDE_RTF'].getSelection();
+    if (!sel || (sel.rangeCount == 0)) {
+        return null;
+    }
+    return wdeRangeBases(sel.getRangeAt(0));
+}
+
+window.wdeRangeBases = wdeRangeBases;
+function wdeRangeBases(range){
+    // The same numbers for any range of the main field
+    var doc = window.frames['WDE_RTF'].document;
+    var before = doc.createRange();
+    before.selectNodeContents(doc.body);
+    before.setEnd(range.startContainer, range.startOffset);
+    var start = wdeCleanSeq(before.toString()).length;
+    if (range.collapsed) {
+        return [start, start];
+    }
+    before.setEnd(range.endContainer, range.endOffset);
+    return [start, wdeCleanSeq(before.toString()).length];
+}
+
+window.wdeSetSelBases = wdeSetSelBases;
+function wdeSetSelBases(start, end, keepView){
+    // Selects in the main field, start and end are the same as in wdeGetSelBases().
+    // The field scrolls to this place, but not with keepView
+    var sel = window.frames['WDE_RTF'].getSelection();
+    if (!sel) {
+        return;
+    }
+    var doc = window.frames['WDE_RTF'].document;
+    var range = doc.createRange();
+    range.selectNodeContents(doc.getElementById("wdeStartNode") || doc.body);
+    range.collapse(true);
+    var first = wdeFindBase(start + 1);
+    var last = wdeFindBase(end);
+    if (last) {
+        range.setEnd(last[0], last[1] + 1);
+    } else if (first) {
+        range.setEnd(first[0], first[1]);
+    }
+    if (first && (start < end)) {
+        range.setStart(first[0], first[1]);
+    } else {
+        // Only the cursor
+        range.collapse(false);
+    }
+    sel.removeAllRanges();
+    sel.addRange(range);
+    if (!keepView) {
+        wdeScrollToBase(last || first);
+    }
+}
+
+window.wdeScrollToBase = wdeScrollToBase;
+function wdeScrollToBase(place){
+    // Scrolls the main field, if this place from wdeFindBase() is outside of the visible part
+    if (!place) {
+        return;
+    }
+    var win = window.frames['WDE_RTF'];
+    var range = win.document.createRange();
+    range.setStart(place[0], place[1]);
+    range.setEnd(place[0], place[1] + 1);
+    var box = range.getBoundingClientRect();
+    if (box.top < 0) {
+        win.scrollBy(0, box.top - 30);
+    } else if (box.bottom > win.innerHeight) {
+        win.scrollBy(0, box.bottom - win.innerHeight + 30);
+    }
+}
+
+window.wdeFindBase = wdeFindBase;
+function wdeFindBase(number){
+    // The place of a base, counted from 1, as [text node, index], null in front of the first one
+    if (number < 1) {
+        return null;
+    }
+    var doc = window.frames['WDE_RTF'].document;
+    var walker = doc.createTreeWalker(doc.body, NodeFilter.SHOW_TEXT);
+    var place = null;
+    var count = 0;
+    while (walker.nextNode()) {
+        // Reading the text is slow, so only once for every node
+        var node = walker.currentNode;
+        var text = node.data;
+        for (var i = 0; i < text.length; i++) {
+            if (/[a-z]/i.test(text.charAt(i))) {
+                count++;
+                place = [node, i];
+                if (count == number) {
+                    return place;
+                }
+            }
+        }
+    }
+    // Not enough bases, so the last one
+    return place;
+}
+
+window.wdeReplaceBases = wdeReplaceBases;
+function wdeReplaceBases(start, end, bases){
+    // Replaces the bases behind start up to end, start and end are the same as in wdeGetSelBases().
+    // Moves the features and sets the cursor behind the new bases
+    if ((start == end) && (bases == "")) {
+        return;
+    }
+    wdeKeepState();
+    var seq = wdeGetSeq();
+    // Split the features at both ends and delete the parts between them
+    wdeFeatSplitAtLoc(start);
+    wdeFeatSplitAtLoc(end);
+    wdeFeatModifyBetween((start + 1), end, "D");
+    // Move everything behind the replaced bases
+    wdeFeatShiftAfterLoc(end, start - end + bases.length);
+    wdeFeatures.sort(wdeFeatListSort);
+    seq = seq.substring(0, start) + bases + seq.substring(end);
+    var cursor = start + bases.length;
+    wdeFinishEdit(seq, [cursor, cursor], false);
+}
+
+window.wdeFinishEdit = wdeFinishEdit;
+function wdeFinishEdit(seq, sel, keepView){
+    // The end of every edit, shows the new sequence with the moved features. The found sites and the
+    // feature selected on the features tab do not fit any more, the colors of the features stay.
+    // sel is the new selection as in wdeGetSelBases() or null
+    var colored = wdeFEdisp;
+    wdeSequenceModified();
+    wdeFeatFocUpdate(-1);
+    if (colored) {
+        wdeMarkFeatures(seq.length);
+    }
+    wdeSetSeq(seq);
+    if (sel) {
+        wdeSetSelBases(sel[0], sel[1], keepView);
+    }
+}
+
+window.wdeKeepState = wdeKeepState;
+function wdeKeepState(){
+    // Has to be called before every change of the sequence or the features, it is one step for undo
+    wdeUndoList.push(wdeCopyState());
+    if (wdeUndoList.length > 200) {
+        wdeUndoList.shift();
+    }
+    wdeRedoList = [];
+}
+
+window.wdeCopyState = wdeCopyState;
+function wdeCopyState(){
+    // The columns are described at wdeUndoList
+    var features = [];
+    for (var k = 0; k < wdeFeatures.length; k++) {
+        features[k] = wdeFeatures[k].slice(0);
+    }
+    return [wdeGetSeq(), features, wdeGetSelBases()];
+}
+
+window.wdeForgetStates = wdeForgetStates;
+function wdeForgetStates(){
+    wdeUndoList = [];
+    wdeRedoList = [];
+}
+
+window.wdeUndo = wdeUndo;
+function wdeUndo(){
+    wdeMoveState(wdeUndoList, wdeRedoList);
+}
+
+window.wdeRedo = wdeRedo;
+function wdeRedo(){
+    wdeMoveState(wdeRedoList, wdeUndoList);
+}
+
+window.wdeMoveState = wdeMoveState;
+function wdeMoveState(from, to){
+    // Goes back to the last state in the list from and keeps the current one in the list to
+    if (from.length == 0) {
+        return;
+    }
+    to.push(wdeCopyState());
+    var state = from.pop();
+    wdeFeatures = state[1];
+    // Open the tab that shows the change
+    if (state[0] == wdeGetSeq()) {
+        wdeFeatFocUpdate(-1);
+        browseTabFunctionality('WDE_features');
+        return;
+    }
+    browseTabFunctionality('WDE_main_tab');
+    wdeFinishEdit(state[0], state[2], false);
+    window.frames['WDE_RTF'].focus();
+}
+
+window.wdeKeyDownEvent = wdeKeyDownEvent;
+function wdeKeyDownEvent(e) {
+    // Undo is Ctrl+Z, redo is Ctrl+Y or Ctrl+Shift+Z, on a Mac with Cmd.
+    // The browser can not do it, because it did not do the changes
+    if (!(e.ctrlKey || e.metaKey) || e.altKey) {
+        return;
+    }
+    var key = e.key.toLowerCase();
+    var undo = (key == "z") && !e.shiftKey;
+    var redo = ((key == "z") && e.shiftKey) || ((key == "y") && !e.shiftKey);
+    if (!undo && !redo) {
+        return;
+    }
+    // Text fields have their own undo
+    var field = e.target;
+    if ((field.tagName == "TEXTAREA") || ((field.tagName == "INPUT") && (field.type == "text"))) {
+        return;
+    }
+    // Only where the sequence or the features are visible
+    if ((document.getElementById('WDE_main_tab').style.display == "none") &&
+        (document.getElementById('WDE_features').style.display == "none")) {
+        return;
+    }
+    e.stopPropagation();
+    e.preventDefault();
+    if (undo) {
+        wdeUndo();
+    } else {
+        wdeRedo();
+    }
+}
+
 window.wdeRepaint = wdeRepaint;
 function wdeRepaint(){
-    window.frames['WDE_RTF'].document.body.innerHTML = wdeFormatSeq(wdeCleanSeq(window.frames['WDE_RTF'].document.body.innerHTML), wdeZeroOne, wdeNumbers);
+    wdeSetSeq(wdeGetSeq());
 }
 
 window.wdeCopyEvent  = wdeCopyEvent ;
@@ -571,46 +825,12 @@ window.wdeCutEvent  = wdeCutEvent ;
 function wdeCutEvent (e) {
     e.stopPropagation();
     e.preventDefault();
-    var sel, range;
-    if (window.frames['WDE_RTF'].getSelection) {
-        sel = window.frames['WDE_RTF'].getSelection();
-        if (sel.rangeCount) {
-            range = sel.getRangeAt(0);
-            var pureSelection = wdeCleanSeq(range.toString());
-            if (pureSelection < 1) {
-                return;
-            }
-            e.clipboardData.setData('text/plain', pureSelection);
-            var theSelection = "X" + pureSelection + "X";
-            range.deleteContents();
-            range.insertNode(window.frames['WDE_RTF'].document.createTextNode(theSelection));
-            var seqWSel = wdeCleanSeqWithMarks(window.frames['WDE_RTF'].document.body.innerHTML);
-            var loc = [];
-            var locCount = 0;
-            for (var i = 0; i < seqWSel.length ; i++) {
-                if (seqWSel.charAt(i) == "X") {
-                    loc[loc.length] = locCount;
-                } else  {
-                    locCount++;
-                } 
-            }
-            seqWSel = seqWSel.replace(/x.+x/ig, "");
-            window.frames['WDE_RTF'].document.body.innerHTML = wdeFormatSeq(seqWSel, wdeZeroOne, wdeNumbers);
-            // We have the split positions, now split the features they span
-            wdeFeatSplitAtLoc(loc[0]);
-            wdeFeatSplitAtLoc(loc[1]);
-            // Now delete the features between the locations
-            wdeFeatModifyBetween((loc[0] + 1),loc[1],"D");
-            // Do the shift
-            var shiftDiff = loc[0] - loc[1];
-            wdeFeatShiftAfterLoc(loc[1],shiftDiff);
-            // Sort the feature list
-            wdeSequenceModified();
-            wdeFeatures.sort(wdeFeatListSort);
-            wdeFeatFocRepaint();
-            wdeRepaint();
-        }
+    var sel = wdeGetSelBases();
+    if (!sel || (sel[0] == sel[1])) {
+        return;
     }
+    e.clipboardData.setData('text/plain', wdeGetSeq().substring(sel[0], sel[1]));
+    wdeReplaceBases(sel[0], sel[1], "");
 }
 
 window.wdePasteEvent  = wdePasteEvent ;
@@ -620,137 +840,87 @@ function wdePasteEvent (e) {
     var clipText = wdeFirstEntry(e.clipboardData.getData('text/plain'), ">", "FASTA");
     clipText = wdeRemoveFastaHeader(clipText);
     var toPaste = wdeCleanSeqWarn(clipText);
-    var sel, range;
-    if (window.frames['WDE_RTF'].getSelection) {
-        sel = window.frames['WDE_RTF'].getSelection();
-        if (sel.rangeCount) {
-            range = sel.getRangeAt(0);
-            var theSelection = "X" + range.toString() + "X";
-            range.deleteContents();
-            range.insertNode(window.frames['WDE_RTF'].document.createTextNode(theSelection));
-            var seqWSel = wdeCleanSeqWithMarks(window.frames['WDE_RTF'].document.body.innerHTML);
-            var loc = [];
-            var locCount = 0;
-            for (var i = 0; i < seqWSel.length ; i++) {
-                if (seqWSel.charAt(i) == "X") {
-                    loc[loc.length] = locCount;
-                } else  {
-                    locCount++;
-                } 
-            }
-            seqWSel = seqWSel.replace(/x.*x/ig, toPaste);
-            window.frames['WDE_RTF'].document.body.innerHTML = wdeFormatSeq(seqWSel, wdeZeroOne, wdeNumbers);
-            // We have the split positions, now split the features they span
-            wdeFeatSplitAtLoc(loc[0]);
-            wdeFeatSplitAtLoc(loc[1]);
-            // Now delete the features between the locations
-            wdeFeatModifyBetween((loc[0] + 1),loc[1],"D");
-            // Do the shift
-            var shiftDiff = loc[0] - loc[1] + toPaste.length;
-            wdeFeatShiftAfterLoc(loc[1],shiftDiff);
-            // Sort the feature list
-            wdeSequenceModified();
-            wdeFeatures.sort(wdeFeatListSort);
-            wdeFeatFocRepaint();
-            wdeRepaint();
-        }
+    var sel = wdeGetSelBases();
+    if (sel) {
+        wdeReplaceBases(sel[0], sel[1], toPaste);
     }
 }
 
-window.wdeKeyDownEvent = wdeKeyDownEvent;
-function wdeKeyDownEvent(e) {
-    var sel, range;
-    e = e || WDE_RTF.contentWindow.event;
-    var pCtrlKey = e.ctrlKey || e.metaKey || e.altKey;
-    var validLetter = "";
-    var validKey = false;
-    var letterCode = e.code;
-    if ((letterCode.substring(0, 3) == "Key") && !(pCtrlKey)) {
-        validKey = true;
-        validLetter = wdeRetAmbiqutyOnly(e.key);
+window.wdeBeforeInputEvent = wdeBeforeInputEvent;
+function wdeBeforeInputEvent(e) {
+    // The browser reports every change of the main field before it happens, but it must not do it:
+    // letters and deletions go to wdeReplaceBases(), all others like Enter or bold are ignored
+    if (!e.cancelable) {
+        // Can not be stopped, wdeInputEvent() takes it from the field
+        return;
     }
-    if ((letterCode == "Backspace") || (letterCode == "Delete")) {
-        validKey = true;
+    e.stopPropagation();
+    e.preventDefault();
+    var sel = wdeGetSelBases();
+    if (!sel) {
+        return;
     }
-    if ((window.frames['WDE_RTF'].getSelection) && validKey) {
-        sel = window.frames['WDE_RTF'].getSelection();
-        if (sel.rangeCount) {
-            range = sel.getRangeAt(0);
-            var delPart = 0;
-            var rangeBefore = document.createRange();
-            var referenceNode = window.frames['WDE_RTF'].document.getElementById("wdeStartNode");
-            rangeBefore.setStartBefore(referenceNode);
-            rangeBefore.setEnd(range.startContainer,range.startOffset);
-            var beforeStr = rangeBefore.toString();
-            var posMark = wdeCleanSeq(beforeStr).length;
-            if (letterCode == "Backspace") {
-                wdeFeatSplitAtLoc(posMark);
-                if (!(range.collapsed)) {
-                    delPart = wdeCleanSeq(range.toString()).length;
-                    wdeFeatSplitAtLoc(posMark + delPart);
-                    wdeFeatModifyBetween((posMark + 1),(posMark + delPart),"D");
-                    wdeFeatShiftAfterLoc((posMark + delPart),( - delPart));
-                    range.deleteContents();
-                    e.stopPropagation();
-                    e.preventDefault();
-                } else {
-                    var lastLetter = wdeCleanSeq(beforeStr.charAt(beforeStr.length - 1));
-                    if (lastLetter != "") {
-                        wdeFeatSplitAtLoc(posMark - 1);
-                        range.deleteContents();
-                        wdeFeatModifyBetween((posMark),(posMark + 1),"D");
-                        wdeFeatShiftAfterLoc((posMark - 1), -1);
-                    }
-                }         
-            } else if (letterCode == "Delete") {
-                wdeFeatSplitAtLoc(posMark);
-                if (!(range.collapsed)) {
-                    delPart = wdeCleanSeq(range.toString()).length;
-                    wdeFeatSplitAtLoc(posMark + delPart);
-                    wdeFeatModifyBetween((posMark + 1),(posMark + delPart),"D");
-                    wdeFeatShiftAfterLoc((posMark + delPart),( - delPart));
-                    range.deleteContents();
-                    e.stopPropagation();
-                    e.preventDefault();
-                } else {
-                    var lastLetter = wdeCleanSeq(beforeStr.charAt(beforeStr.length - 1));
-                    if (lastLetter != "") {
-                        wdeFeatSplitAtLoc(posMark);
-                        range.deleteContents();
-                        wdeFeatModifyBetween((posMark + 1),(posMark + 2),"D");
-                        wdeFeatShiftAfterLoc((posMark + 1), -1);
-                    }
-                }
-            } else {
-                e.stopPropagation();
-                e.preventDefault();
-                if ((validLetter === "X") || (validLetter === "x")) {
-                    validLetter = "";
-                }
-                if (validLetter != "") {
-                    wdeFeatSplitAtLoc(posMark);
-                    if (!(range.collapsed)) {
-                        delPart = wdeCleanSeq(range.toString()).length;
-                        wdeFeatSplitAtLoc(posMark + delPart);
-                        wdeFeatModifyBetween((posMark + 1),(posMark + delPart),"D");
-                        wdeFeatShiftAfterLoc((posMark + delPart),( - delPart));
-                    }            
-                    range.deleteContents();
-                    wdeFeatShiftAfterLoc(posMark, 1);
-                    var textNode = document.createTextNode(validLetter);
-                    range.insertNode(textNode);
-                    // Move caret to the end of the newly inserted text node
-                    range.setStart(textNode, textNode.length);
-                    range.setEnd(textNode, textNode.length);
-                    sel.removeAllRanges();
-                    sel.addRange(range);
-                }
-            }
-            wdeSequenceModified();
-            wdeFeatures.sort(wdeFeatListSort);
-            wdeFeatFocRepaint();
+    if (e.inputType == "insertText") {
+        var bases = wdeCleanSeq(e.data || "");
+        if (bases != "") {
+            wdeReplaceBases(sel[0], sel[1], bases);
         }
+    } else if (/^delete/.test(e.inputType) && (e.inputType != "deleteByDrag")) {
+        var part = wdeBasesToDelete(e, sel);
+        wdeReplaceBases(part[0], part[1], "");
     }
+}
+
+window.wdeInputEvent = wdeInputEvent;
+function wdeInputEvent(e) {
+    // Only changes that could not be stopped get here: from an input aid, for example for Chinese,
+    // or from Firefox, which fills the field when it opens a closed tab again.
+    // Finds the difference to the sequence and does the same with wdeReplaceBases()
+    if (e.isComposing) {
+        // The input aid is not finished
+        return;
+    }
+    var seq = wdeGetSeq();
+    var field = wdeCleanSeq(window.frames['WDE_RTF'].document.body.innerHTML);
+    var sel = wdeGetSelBases() || [0, 0];
+    var shorter = Math.min(seq.length, field.length);
+    // Number of equal bases at the end, up to the cursor, then at the start
+    var atEnd = 0;
+    while ((atEnd < shorter) && (atEnd < field.length - sel[1]) &&
+           (seq.charAt(seq.length - 1 - atEnd) == field.charAt(field.length - 1 - atEnd))) {
+        atEnd++;
+    }
+    var atStart = 0;
+    while ((atStart < shorter - atEnd) && (seq.charAt(atStart) == field.charAt(atStart))) {
+        atStart++;
+    }
+    // Remove what the browser wrote, do the change and put the cursor back
+    wdeRepaint();
+    wdeSetSelBases(atStart, seq.length - atEnd);
+    wdeReplaceBases(atStart, seq.length - atEnd, field.substring(atStart, field.length - atEnd));
+    wdeSetSelBases(sel[1], sel[1]);
+    if ((e.type == "input") && !e.inputType) {
+        // This was Firefox with a closed tab, it is like a new file
+        wdeForgetStates();
+    }
+}
+
+window.wdeBasesToDelete = wdeBasesToDelete;
+function wdeBasesToDelete(e, sel) {
+    // Returns [start, end]: the selection, or what the key deletes next to the cursor.
+    // With Ctrl it is more than one base, only the browser knows how much
+    var ranges = e.getTargetRanges();
+    if ((sel[0] == sel[1]) && (ranges.length > 0)) {
+        sel = wdeRangeBases(ranges[0]);
+    }
+    if (sel[0] != sel[1]) {
+        return sel;
+    }
+    // Only a gap or a line number is next to the cursor, so take the base behind it
+    if (/Backward$/.test(e.inputType)) {
+        return [Math.max(sel[0] - 1, 0), sel[1]];
+    }
+    return [sel[0], Math.min(sel[1] + 1, wdeGetSeq().length)];
 }
 
 window.wdeSendP3P = wdeSendP3P;
@@ -761,7 +931,7 @@ function wdeSendP3P(){
   form.setAttribute("target", "_blank");
   var params = {};
   params['SEQUENCE_ID'] = getHtmlTagValue('SEQUENCE_ID');
-  params['SEQUENCE_TEMPLATE'] = wdeCleanSeq(window.frames['WDE_RTF'].document.body.innerHTML);
+  params['SEQUENCE_TEMPLATE'] = wdeGetSeq();
   for(var key in params) {
     if(params.hasOwnProperty(key)) {
       var hiddenField = document.createElement("input");
@@ -794,7 +964,7 @@ function wdeLoadFile(f){
                 alert("The GenBank file has no sequence!\n\nNothing was loaded.");
                 return;
             }
-            window.frames['WDE_RTF'].document.body.innerHTML = wdeFormatSeq(wdeCleanSeqWarn(wdeReadFile(txt, file.name)), wdeZeroOne, wdeNumbers);
+            wdeSetSeq(wdeCleanSeqWarn(wdeReadFile(txt, file.name)));
         }
         reader.readAsText(file);
     } else {
@@ -805,6 +975,7 @@ function wdeLoadFile(f){
 
 window.wdeReadFile = wdeReadFile;
 function wdeReadFile(seq, file) {
+    wdeForgetStates();
     wdeCleanInputFields();
     wdeFeatures = [];
     // Forget the header of the file loaded before
@@ -1121,7 +1292,7 @@ function wdeReadLibFile(seq, file) {
 
 window.wdeSaveGenBank = wdeSaveGenBank;
 function wdeSaveGenBank() {
-    var seq = wdeCleanSeq(window.frames['WDE_RTF'].document.body.innerHTML);
+    var seq = wdeGetSeq();
     var title = document.getElementById('SEQUENCE_ID').value;
     var content = "LOCUS       ";
     content += wdeVGBAcc;
@@ -1363,7 +1534,7 @@ function wdeSaveFasta() {
     var content = ">";
     content += document.getElementById('SEQUENCE_ID').value;
     content += "\n";
-    var seq = wdeCleanSeq(window.frames['WDE_RTF'].document.body.innerHTML);
+    var seq = wdeGetSeq();
         for (var i = 0; i < seq.length ; i++) {
             if (i % 70 == 0) {
                 if (i != 0) {
@@ -1408,18 +1579,15 @@ function wdeSaveFile(fileName,content,type) {
 
 window.wdeModifySelection = wdeModifySelection;
 function wdeModifySelection(modifyFunction){
-    var sel, range;
-    if (window.frames['WDE_RTF'].getSelection) {
-        sel = window.frames['WDE_RTF'].getSelection();
-        var theSelection = sel.toString();
-        var replacementText = modifyFunction(theSelection);
-        if (sel.rangeCount) {
-            range = sel.getRangeAt(0);
-            range.deleteContents();
-            range.insertNode(window.frames['WDE_RTF'].document.createTextNode(replacementText));
-        }
-    } 
-    wdeRepaint();
+    var sel = wdeGetSelBases();
+    if (!sel || (sel[0] == sel[1])) {
+        return;
+    }
+    wdeKeepState();
+    var seq = wdeGetSeq();
+    var modified = modifyFunction(seq.substring(sel[0], sel[1]));
+    wdeSetSeq(seq.substring(0, sel[0]) + modified + seq.substring(sel[1]));
+    wdeSetSelBases(sel[0], sel[1], true);
 }
 
 window.wdeUpToLow = wdeUpToLow;
@@ -1476,51 +1644,37 @@ function wdeCopyPaste() {
 
 window.wdeRCompSel = wdeRCompSel;
 function wdeRCompSel() {
-    var sel, range;
-    if (window.frames['WDE_RTF'].getSelection) {
-        sel = window.frames['WDE_RTF'].getSelection();
-        if (sel.rangeCount) {
-            wdeSequenceModified();
-            range = sel.getRangeAt(0);
-            var theSelection = "X" + wdeReverseComplement(wdeCleanSeq(range.toString())) + "X";
-            range.deleteContents();
-            range.insertNode(window.frames['WDE_RTF'].document.createTextNode(theSelection));
-            var seqWSel = wdeCleanSeqWithMarks(window.frames['WDE_RTF'].document.body.innerHTML);
-            var loc = [];
-            var locCount = 0;
-            for (var i = 0; i < seqWSel.length ; i++) {
-                if (seqWSel.charAt(i) == "X") {
-                    loc[loc.length] = locCount;
-                } else  {
-                    locCount++;
-                } 
-            }
-            seqWSel = seqWSel.replace(/x/ig, "");
-            window.frames['WDE_RTF'].document.body.innerHTML = wdeFormatSeq(seqWSel, wdeZeroOne, wdeNumbers);
-            // We have the split positions, now split the features they span
-            wdeFeatSplitAtLoc(loc[0]);
-            wdeFeatSplitAtLoc(loc[1]);
-            // Now reverse the features between the locations
-            wdeFeatModifyBetween((loc[0] + 1),loc[1],"R");
-            // Sort the feature list
-            wdeFeatures.sort(wdeFeatListSort);
-            wdeFeatFocRepaint();
-        }
+    var sel = wdeGetSelBases();
+    if (!sel || (sel[0] == sel[1])) {
+        return;
     }
+    wdeKeepState();
+    var seq = wdeGetSeq();
+    var reversed = wdeReverseComplement(seq.substring(sel[0], sel[1]));
+    // Split the features at both ends and reverse the parts between them
+    wdeFeatSplitAtLoc(sel[0]);
+    wdeFeatSplitAtLoc(sel[1]);
+    wdeFeatModifyBetween((sel[0] + 1), sel[1], "R");
+    wdeFeatures.sort(wdeFeatListSort);
+    wdeFinishEdit(seq.substring(0, sel[0]) + reversed + seq.substring(sel[1]), sel, true);
 }
 
 window.wdeRComp = wdeRComp;
 function wdeRComp(){
-    wdeSequenceModified();
-    var seq = wdeCleanSeq(window.frames['WDE_RTF'].document.body.innerHTML);
-    window.frames['WDE_RTF'].document.body.innerHTML = wdeFormatSeq(wdeReverseComplement(seq), wdeZeroOne, wdeNumbers);
+    wdeKeepState();
+    var seq = wdeGetSeq();
     // Flip the Features
     var lastPos = seq.length + 1;
     for (var k = 0; k < wdeFeatures.length; k++) {
         wdeFeatures[k][1] = wdeFeatRevCompLoc(wdeFeatures[k][1], lastPos, 0);
     }
     wdeFeatures.sort(wdeFeatListSort);
-    wdeFeatFocRepaint();
+    // The same bases stay selected, now counted from the other end
+    var sel = wdeGetSelBases();
+    if (sel) {
+        sel = [seq.length - sel[1], seq.length - sel[0]];
+    }
+    wdeFinishEdit(wdeReverseComplement(seq), sel, true);
 }
 
 window.wdeFeatModifyBetween = wdeFeatModifyBetween;
@@ -1811,7 +1965,7 @@ window.wdeHighlight = wdeHighlight;
 function wdeHighlight(){
     // Set Highlights to nothing
     wdeDigSeqNote = {};
-    var seq = wdeCleanSeq(window.frames['WDE_RTF'].document.body.innerHTML);
+    var seq = wdeGetSeq();
     var end = seq.length;
     for (var j = 0; j < end ; j++) {
         wdeSeqHigh[j] = ".";
@@ -1994,9 +2148,16 @@ function wdeEscapeHTML(text){
 
 window.wdeCleanSeq = wdeCleanSeq;
 function wdeCleanSeq(seq){
-    var retSeq = wdeCleanSeqWithMarks(seq);
-    retSeq = retSeq.replace(/x/ig, "");
-    return retSeq;
+    // Remove all HTML tags
+    seq = seq.replace(/<span style="background-color: *[^" ]+">/ig, " ");
+    seq = seq.replace(/<\/span>/g, " ");
+    seq = seq.replace(/<pre[^>]*>/g, " ");
+    seq = seq.replace(/<\/pre>/g, " ");
+    seq = seq.replace(/<a [^>]+>/ig, " ");
+    seq = seq.replace(/<\/a>/g, " ");
+    seq = seq.replace(/<br[ \/]*>/g, " ");
+
+    return wdeRetAmbiqutyOnly(seq);
 }
 
 window.wdeCleanSeqWarn = wdeCleanSeqWarn;
@@ -2011,24 +2172,9 @@ function wdeCleanSeqWarn(text){
     return seq;
 }
 
-window.wdeCleanSeqWithMarks = wdeCleanSeqWithMarks;
-function wdeCleanSeqWithMarks(seq){
-    var retSeq = "";
-    // Remove all HTML tags
-    seq = seq.replace(/<span style="background-color: *[^" ]+">/ig, " ");
-    seq = seq.replace(/<\/span>/g, " ");
-    seq = seq.replace(/<pre[^>]*>/g, " ");
-    seq = seq.replace(/<\/pre>/g, " ");
-    seq = seq.replace(/<a [^>]+>/ig, " ");
-    seq = seq.replace(/<\/a>/g, " ");
-    seq = seq.replace(/<br[ \/]*>/g, " ");
-
-    retSeq = wdeRetAmbiqutyOnly(seq);
-    return retSeq;
-}
-
 window.wdeSelFeatSelMod  = wdeSelFeatSelMod ;
 function wdeSelFeatSelMod (sel) {
+    wdeKeepState();
     for (var k = 0; k < wdeFeatures.length; k++) {
         if (sel == -1) {
             if (wdeFeatures[k][9] == 1) {
@@ -2050,65 +2196,69 @@ function wdeSelFeatSelMod (sel) {
 
 window.wdeShowFeatures = wdeShowFeatures;
 function wdeShowFeatures(){
-    // Set Marks to nothing
-    var lButton = document.getElementById("wdeFeatButton");
-    var seq = wdeCleanSeq(window.frames['WDE_RTF'].document.body.innerHTML);
-    var end = seq.length + 2;
-    wdeSeqFeat = [];
-    for (var j = 0; j < end ; j++) {
-        wdeSeqFeat[j] = ".";
-    }
     if (wdeFEdisp) {
         wdeFEdisp = 0;
+        wdeSeqFeat = [];
         wdeFeatInfo = [];
-        lButton.value = "Show Features";
+        document.getElementById("wdeFeatButton").value = "Show Features";
+    } else if (wdeMarkFeatures(wdeGetSeq().length)) {
+        browseTabFunctionality('WDE_main_tab');
     } else {
-        var sel = 0;
-        // Place the Marks
-        for (var k = 0; k < wdeFeatures.length; k++) {
-            if (wdeFeatures[k][9] == 0) {
-                continue;
-            }
-            var posListString = wdeFECleanPos(wdeFeatures[k][1]);
-            if (posListString.length <= 0) {
-                continue;
-            }
-            var posList = posListString.split(",");
-            for (var i = 0; i < posList.length; i++) {
-                var singPos = posList[i].split(".");
-                if (parseInt(singPos[0]) > seq.length) {
-                    singPos[0] = seq.length;
-                }
-                if (parseInt(singPos[0]) > 0) {
-                    wdeSeqFeat[(parseInt(singPos[0]) - 1)] = "R";
-                    sel++;
-                }
-                if (singPos.length == 1) {
-                    wdeSeqFeat[parseInt(singPos[0])] = "R";
-                }
-                if (singPos.length == 2) {
-                    if (parseInt(singPos[1]) > seq.length) {
-                        singPos[1] = seq.length;
-                    }
-                    if (parseInt(singPos[1]) > 1) {
-                        wdeSeqFeat[parseInt(singPos[1])] = "R";
-                    }
-                    if (parseInt(singPos[1]) == 1) {
-                        wdeSeqFeat[(parseInt(singPos[0]) + 1)] = "R";
-                    }
-                }
-            }
-        }
-        if (sel > 0) {
-            wdeFEdisp = 1;
-            lButton.value = "Hide Features";
-            browseTabFunctionality('WDE_main_tab');
-        } else {
-  //        browseTabFunctionality('WDE_restriction_sites');
-            alert("No features to display!\n\nCreate at least one feature.");
-        }
+        alert("No features to display!\n\nCreate at least one feature.");
     }
     wdeRepaint();
+}
+
+window.wdeMarkFeatures = wdeMarkFeatures;
+function wdeMarkFeatures(length){
+    // Marks where the features start and end, the next repaint colors them.
+    // Returns false without features to show
+    wdeSeqFeat = [];
+    for (var j = 0; j < length + 2 ; j++) {
+        wdeSeqFeat[j] = ".";
+    }
+    var sel = 0;
+    // Place the Marks
+    for (var k = 0; k < wdeFeatures.length; k++) {
+        if (wdeFeatures[k][9] == 0) {
+            continue;
+        }
+        var posListString = wdeFECleanPos(wdeFeatures[k][1]);
+        if (posListString.length <= 0) {
+            continue;
+        }
+        var posList = posListString.split(",");
+        for (var i = 0; i < posList.length; i++) {
+            var singPos = posList[i].split(".");
+            if (parseInt(singPos[0]) > length) {
+                singPos[0] = length;
+            }
+            if (parseInt(singPos[0]) > 0) {
+                wdeSeqFeat[(parseInt(singPos[0]) - 1)] = "R";
+                sel++;
+            }
+            if (singPos.length == 1) {
+                wdeSeqFeat[parseInt(singPos[0])] = "R";
+            }
+            if (singPos.length == 2) {
+                if (parseInt(singPos[1]) > length) {
+                    singPos[1] = length;
+                }
+                if (parseInt(singPos[1]) > 1) {
+                    wdeSeqFeat[parseInt(singPos[1])] = "R";
+                }
+                if (parseInt(singPos[1]) == 1) {
+                    wdeSeqFeat[(parseInt(singPos[0]) + 1)] = "R";
+                }
+            }
+        }
+    }
+    if (sel == 0) {
+        return false;
+    }
+    wdeFEdisp = 1;
+    document.getElementById("wdeFeatButton").value = "Hide Features";
+    return true;
 }
 
 window.wdeHideFeatures = wdeHideFeatures;
@@ -2688,7 +2838,8 @@ function wdeLibFocRepaint() {
 
 window.wdeAnnotateSequence = wdeAnnotateSequence;
 function wdeAnnotateSequence() {
-    var seq = wdeCleanSeq(window.frames['WDE_RTF'].document.body.innerHTML);
+    wdeKeepState();
+    var seq = wdeGetSeq();
     for (var k = 0; k < wdeFeatureLib.length; k++) {
         var testSeq = wdeCleanSeq(wdeFeatureLib[k][10]);
         // Forward
@@ -2766,7 +2917,7 @@ function wdeDeleteLib() {
 
 window.wdeSelAddLib = wdeSelAddLib;
 function wdeSelAddLib() {
-    var seq = wdeCleanSeq(window.frames['WDE_RTF'].document.body.innerHTML);
+    var seq = wdeGetSeq();
     var pos = wdeLibExtractFeature(wdeFeatSelFeat, seq);
     if (pos == -1) {
         return;
@@ -2788,7 +2939,7 @@ function wdeSelAddLib() {
 
 window.wdeAllAddLib = wdeAllAddLib;
 function wdeAllAddLib() {
-    var seq = wdeCleanSeq(window.frames['WDE_RTF'].document.body.innerHTML);
+    var seq = wdeGetSeq();
     for (var k = 0; k < wdeFeatures.length; k++) {
         wdeLibExtractFeature(wdeFeatures[k], seq);
     }
@@ -2870,6 +3021,7 @@ function wdeLibShiftByFirst(loc,offset){
 
 window.wdeSelFeatures = wdeSelFeatures;
 function wdeSelFeatures(checkBox, enzId) {
+    wdeKeepState();
     if (checkBox.checked) {
         wdeFeatures[enzId][9] = 1;
         
@@ -3100,43 +3252,26 @@ function wdeSetFLibNew(loc) {
 
 window.wdeNewFeaturesFromSel = wdeNewFeaturesFromSel;
 function wdeNewFeaturesFromSel() {
-    var sel;
-    var range;
-    var loc = "";
-    if (window.frames['WDE_RTF'].getSelection) {
-        sel = window.frames['WDE_RTF'].getSelection();
-        var numb = sel.rangeCount;
-        for (var i = sel.rangeCount - 1; i >= 0 ; i--) {
-            range = sel.getRangeAt(i);
-            var theSelection = "X" + range.toString() + "x";
-            range.deleteContents();
-            range.insertNode(window.frames['WDE_RTF'].document.createTextNode(theSelection));
+    // Firefox can select several parts with the Ctrl key, they are joined
+    var parts = [];
+    var sel = window.frames['WDE_RTF'].getSelection();
+    for (var i = 0; i < sel.rangeCount; i++) {
+        var part = wdeRangeBases(sel.getRangeAt(i));
+        if (part[0] != part[1]) {
+            parts.push((part[0] + 1) + ".." + part[1]);
         }
-        var seqWSel = wdeCleanSeqWithMarks(window.frames['WDE_RTF'].document.body.innerHTML);
-        var locCount = 1;
-        for (var i = 0; i < seqWSel.length ; i++) {
-            if (seqWSel.charAt(i) == "X") {
-                loc += locCount;
-            } else if (seqWSel.charAt(i) == "x") {
-                loc += ".." + (locCount - 1) + ",";
-            } else  {
-                locCount++;
-            } 
-        }
-        loc = loc.replace(/,$/, "");
-        if (numb > 1) {
-            loc = "join(" + loc + ")";
-        }
-        seqWSel = seqWSel.replace(/x/ig, "");
-        window.frames['WDE_RTF'].document.body.innerHTML = wdeFormatSeq(seqWSel, wdeZeroOne, wdeNumbers);
+    }
+    var loc = parts.join(",");
+    if (parts.length > 1) {
+        loc = "join(" + loc + ")";
     }
     wdeSetFFeatNew(loc);
-    wdeRepaint();
     browseTabFunctionality('WDE_features');
 }
 
 window.wdeSetFFeatSave = wdeSetFFeatSave;
 function wdeSetFFeatSave() {
+    wdeKeepState();
     var myArr = wdeFeatSelFeat;
     if ((wdeFeatSelNum > -1) && (wdeFeatSelNum < wdeFeatures.length)) {
         wdeFeatures[wdeFeatSelNum] = myArr;
@@ -3228,6 +3363,7 @@ function wdeLibListSort(a, b) {
 window.wdeSetFFeatDel = wdeSetFFeatDel;
 function wdeSetFFeatDel() {
     if ((wdeFeatSelNum > -1) && (wdeFeatSelNum < wdeFeatures.length)) {
+        wdeKeepState();
         wdeFeatures.splice(wdeFeatSelNum, 1); 
     }
     wdeFeatSelFeat = ["gene","","Enter Feature Name","U","D","D","arrow","","",1,""];
@@ -3249,7 +3385,7 @@ function wdeSetFLibDel() {
 window.wdeFindUserSeq = wdeFindUserSeq;
 function wdeFindUserSeq() {
     // All sequence has to be lowecase to save the convesion later
-    var seq = wdeCleanSeq(window.frames['WDE_RTF'].document.body.innerHTML).toLowerCase();
+    var seq = wdeGetSeq().toLowerCase();
     wdeUser[1] = document.getElementById('WDE_USER_SEQ').value;
     wdeUser[0] = document.getElementById('WDE_USER_NAME').value;
     var cutDiff = wdeDigCutPosFor(wdeUser[1]);        
@@ -3328,7 +3464,7 @@ function wdeFindUserSeq() {
 window.wdeFindRE = wdeFindRE;
 function wdeFindRE() {
     // All sequence has to be lowercase to save the conversion later
-    var seqPure = wdeCleanSeq(window.frames['WDE_RTF'].document.body.innerHTML).toLowerCase();
+    var seqPure = wdeGetSeq().toLowerCase();
     wdeFindREOnSeq(seqPure);
     wdeDrawEnzymes();
     wdeREdisp = 0;
@@ -3451,7 +3587,7 @@ function wdeSelREOutsidesSel() {
             for (var k = 0; k < wdeEnzy.length; k++) {
                 selRECut.push(wdeEnzy[k][3]);
             }
-            var seqPure = wdeCleanSeq(window.frames['WDE_RTF'].document.body.innerHTML).toLowerCase();
+            var seqPure = wdeGetSeq().toLowerCase();
             wdeFindREOnSeq(seqPure);
             for (var k = 0; k < wdeEnzy.length; k++) {
                 if ((selRECut[k] == 0) && (wdeEnzy[k][3] > 0)) {
@@ -3765,7 +3901,7 @@ function wdeDigCleanDigList(circ) {
         var lastPos = 1;
         var lastEnz = "Start";
         var amount = document.getElementById('WDE_DIGEST_AMOUNT').value;
-        var seqLength = wdeCleanSeq(window.frames['WDE_RTF'].document.body.innerHTML).length;
+        var seqLength = wdeGetSeq().length;
         var baseWeight = amount / seqLength;
         var weight;
         for (var i = 1; i < listArr.length; i++) {
@@ -4001,7 +4137,7 @@ function wdeMapSVG(unique) {
     var retVal = "";
     var circ = wdeCircular;
     var seqId = document.getElementById('SEQUENCE_ID').value;
-    var seqLength = wdeCleanSeq(window.frames['WDE_RTF'].document.body.innerHTML).length;
+    var seqLength = wdeGetSeq().length;
     var digArr = [];
     if (resFound == true) {
         digArr = wdeDigCleanDigList(circ);
@@ -4487,23 +4623,14 @@ function wdeTransInSel() {
     }
     wdeVTransDNA = theSelection;
     wdeVTransDNACirc = 0;
-    wdeVTransDNAStart = wdeBasesBefore(wdeMainRange);
+    wdeVTransDNAStart = wdeRangeBases(wdeMainRange)[0];
     wdeSelTransTable();
     browseTabFunctionality('WDE_translate');
 }
 
-window.wdeBasesBefore = wdeBasesBefore;
-function wdeBasesBefore(range) {
-    // Number of bases from the start of the sequence to the start of the range
-    var before = range.cloneRange();
-    before.selectNodeContents(window.frames['WDE_RTF'].document.body);
-    before.setEnd(range.startContainer, range.startOffset);
-    return wdeCleanSeq(before.toString()).length;
-}
-
 window.wdeTransInAll = wdeTransInAll;
 function wdeTransInAll() {
-    wdeVTransDNA = wdeCleanSeq(window.frames['WDE_RTF'].document.body.innerHTML);
+    wdeVTransDNA = wdeGetSeq();
     wdeVTransDNACirc = wdeCircular;
     wdeVTransDNAStart = 0;
     wdeSelTransTable();
@@ -5360,7 +5487,6 @@ function wdeIsSameSeq(seq1, seq2){
 }
 
 // All non ambiguty codes are lost and u->t
-// X and x are kept as selection marks
 window.wdeRetAmbiqutyOnly = wdeRetAmbiqutyOnly;
 function wdeRetAmbiqutyOnly(seq){
     var retSeq = "";
@@ -5385,10 +5511,6 @@ function wdeRetAmbiqutyOnly(seq){
             case "n": retSeq += "n";
                 break;
             case "N": retSeq += "N";
-                break;
-            case "x": retSeq += "x";
-                break;
-            case "X": retSeq += "X";
                 break;
             case "u": retSeq += "t";
                 break;
@@ -6077,7 +6199,7 @@ function wdeLoadSampleFile() {
     "     4321 ataaaaatag gcgtatcacg aggccctttc gtcttcaaga a\n" +
     "//\n";
 
-    window.frames['WDE_RTF'].document.body.innerHTML = wdeFormatSeq(wdeCleanSeq(wdeReadFile(sampleSeq, "Sample File")), wdeZeroOne, wdeNumbers);
+    wdeSetSeq(wdeCleanSeq(wdeReadFile(sampleSeq, "Sample File")));
 }
 
 //////////////////////////////////////////////////////////////////////
