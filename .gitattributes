@@ -1,0 +1,2 @@
+# Text files always get Linux line ends
+* text=auto eol=lf
