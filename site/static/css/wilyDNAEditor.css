@@ -4,7 +4,7 @@ html {
 
 body {
     color: black;
-    background-color: white;
+    background: white url(../img/pattern.png);
     margin: 1em;
     padding: 0;
     text-align: center
@@ -152,6 +152,7 @@ textarea#sequenceTextarea {
     padding: 0px;
     margin: 8px 0 8px 0;
     border: 2px solid #ccccff;
+    background-color: white;
     text-align: left;
 }
 .wde_footer_l {

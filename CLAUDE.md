@@ -16,6 +16,9 @@ There is no build step. The app runs straight from `site`, and the public sites 
 cd site && python3 -m http.server    # http://localhost:8000/
 ```
 
+- `.github/workflows/pages.yml` publishes `site` to GitHub Pages on every push to `main`.
+- Keep links inside `site` relative, it is also served from a subfolder (`/wily-dna-editor/`).
+
 There is no linter.
 
 ## Tests
