@@ -1,0 +1,175 @@
+html {
+  overflow-y: scroll;
+}
+
+body {
+    color: black;
+    background-color: white;
+    margin: 1em;
+    padding: 0;
+    text-align: center
+}
+
+a:visited {
+    color: blue;
+}
+
+.WDE_fit_to_table {
+  padding:0.3em;
+}
+
+.WDE_page {
+    text-align: left;
+    margin: auto;
+    width: 1024px;
+}
+
+div#WDE_no_javascript {
+    width: 880px;
+    border: 2px solid #ccccff;
+    margin: 4px 0px 0px 0px;
+    clear: left;
+    float: left;
+    background-color: red;
+    overflow: hidden;
+    padding: 10px;  
+}
+
+.WDE_tab_page {
+    width:876px;
+    border: 2px solid #ccccff;
+    clear: left;
+    float: left;
+    background-color: rgb(255, 255, 230);
+    overflow:hidden;
+    padding: 8px 8px 8px 16px;
+    line-height: 2;
+}
+
+div#WDE_lonly_tab {
+    padding: 10px;
+    width: 880px;
+    margin: 4px 0px 0px 0px;
+}
+
+div#WDE_enzymes_spacer{
+    font-size: 80%;
+    line-height: 1.5;
+}
+
+.WDE_tab_page_no_border {
+    width:900px;
+    clear: left;
+    float: left;
+    background-color: rgb(255, 255, 230);
+    overflow:hidden;
+}
+
+div#WDE_menu_bar {
+    float: left;
+    width: 900px;
+    padding: 0px;
+    margin: 8px 0 0 8px;
+    line-height: normal;
+    text-align: left;
+}
+
+div#WDE_menu_bar ul {
+    margin: 0px;
+    padding: 0px;
+    list-style: none;
+}
+
+div#WDE_menu_bar li {
+    float: left;
+    margin: 0;
+    border: 2px solid #ccccff;
+    border-bottom-width: 0;
+}
+
+div#WDE_menu_bar a {
+    top: 2px;
+    display: block;
+    padding: 0.24em 1em;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+div#WDE_top_bar {
+    width: 900px;
+    padding: 0px;
+    border: 2px solid #ccccff;
+}
+
+.WDE_background {
+    background-color:#ccccff;
+}
+
+.WDE_top_bar_table {
+    border:0; width:100%;
+}
+
+.WDE_top_bar_cell {
+    border:0;
+    padding:0.4em;
+    background-color:#ccccff;
+}
+
+.WDE_top_bar_title {
+    font-size: 2.2em;
+    font-weight:700;
+}
+
+.WDE_top_bar_explain {
+    font-size: 1.0em;
+    font-weight:500;
+}
+
+.WDE_top_bar_link {
+    font-weight:bold;
+    text-decoration: none;
+}
+
+.WDE_table_no_border {
+    border:0;
+    width:100%;
+    empty-cells:show;
+}
+
+.WDE_note {
+    background-color:rgb(255,120,60);
+    padding:0px; 
+}
+
+textarea#sequenceTextarea { 
+    font-family:Courier,monospace;
+    width:95%;
+}
+
+.wde_footer_bar {
+    float:left;
+    width: 900px;
+    padding: 0px;
+    margin: 8px 0 8px 0;
+    border: 2px solid #ccccff;
+    text-align: left;
+}
+.wde_footer_l {
+    float: left;
+    margin: 8px;
+    font-size: 80%;
+    font-family: Arial;
+    font-weight: bold;
+    text-align: left;
+}
+.wde_footer_r {
+    float: right;
+    margin: 8px;
+    font-size: 80%;
+    font-family: Arial;
+    font-weight: bold;
+    text-align: left;
+}
+
+
+
