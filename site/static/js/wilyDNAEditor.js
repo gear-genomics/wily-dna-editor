@@ -34,7 +34,7 @@
 // OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 // Set here the Version
-var wdeVVersion = "1.4.0";
+var wdeVVersion = "1.4.1";
 
 // Link to Primer3Plus
 const uploadTargetP3P = "https://gear.embl.de/primer3plus/api/v1/upload";
@@ -91,6 +91,7 @@ var wdeVTransOrfView = 0;
 var wdeVTransOrfSortSize = 1;
 var wdeVGBAcc = "";
 var wdeVGBDBDate = "";
+var wdeVGBMolType = "DNA"; // From the LOCUS line, like DNA, mRNA or ss-RNA
 const wdeVGBHeaderDef = "ACCESSION   \nVERSION     \nSOURCE      .\n  ORGANISM  .\n";
 var wdeVGBHeader = wdeVGBHeaderDef;
 var wdeFeatures = [];
@@ -162,6 +163,10 @@ function browseTabFunctionality(tab) {
   browseTabSelect(tab,'WDE_sel_features','WDE_features');
   browseTabSelect(tab,'WDE_sel_feature_lib','WDE_feature_lib');
   browseTabSelect(tab,'WDE_sel_Settings','WDE_settings');
+  // Firefox forgets the selection of the hidden main field, so the kept one is set again
+  if ((tab == 'WDE_main_tab') && wdeMainSel) {
+    wdeSetSelBases(wdeMainSel[0], wdeMainSel[1], true);
+  }
 }
 
 function browseTabSelect(sel,btn,tab) {
@@ -958,6 +963,8 @@ function wdeLoadFile(f){
             var txt = event.target.result;
             var regEx1 = /\r\n/g;
             txt = txt.replace(regEx1, "\n");
+            // Empty lines in front would hide LOCUS or >
+            txt = txt.replace(/^\s+/, "");
             if (/^LOCUS/.test(txt) && !wdeGenBankHasSeq(txt)) {
                 alert("The GenBank file has no sequence!\n\nNothing was loaded.");
                 return;
@@ -981,6 +988,7 @@ function wdeReadFile(seq, file) {
     // Forget the header of the file loaded before
     wdeVGBAcc = "";
     wdeVGBDBDate = "";
+    wdeVGBMolType = "DNA";
     wdeVGBHeader = wdeVGBHeaderDef;
     wdeSequenceModified();
     // FASTA file format
@@ -1015,6 +1023,10 @@ function wdeReadFile(seq, file) {
         } else if (!hasTopology && /\d+ bp\s+\S+\s+(.+$)/.test(gbLin[0])) {
              // Old files: the date follows after the molecule type
              wdeVGBDBDate = RegExp.$1;
+        }
+        // The molecule type follows the length
+        if (/\d+ bp\s+(\S*NA)(\s|$)/.test(gbLin[0])) {
+             wdeVGBMolType = RegExp.$1;
         }
         var curHead = "";
         var curFeat = -1;
@@ -1121,10 +1133,11 @@ function wdeProcessGenebank(feat) {
                 feat[k][6] = RegExp.$1;
                 qNote = qNote.replace(/drawShape\(([^\)]+)\)\s*/g, "");
             }
-            if (/tag\(([^\)]+)\)\s*/g.test(qNote)) {
-                feat[k][2] = RegExp.$1;
+            // In tag() a \ protects ) and \, see wdeTagText()
+            if (/tag\(((?:\\[\\)]|[^)])+)\)\s*/.test(qNote)) {
+                feat[k][2] = RegExp.$1.replace(/\\([\\)])/g, "$1");
                 feat[k][3] = "U";
-                qNote = qNote.replace(/tag\([^\)]+\)\s*/g, "");
+                qNote = qNote.replace(/tag\((?:\\[\\)]|[^)])+\)\s*/g, "");
             }
             feat[k][7] = qNote;
             if (feat[k][3] != "U") {
@@ -1152,6 +1165,8 @@ function wdeProcessGenebank(feat) {
                   feat[k][2] = RegExp.$1;
             }
         }
+        // A name over two lines of the file is one name with a space
+        feat[k][2] = feat[k][2].replace(/\s*\n\s*/g, " ");
     }
 }
 
@@ -1210,6 +1225,8 @@ function wdeLoadLibFile(f){
             var txt = event.target.result;
             var regEx1 = /\r\n/g;
             txt = txt.replace(regEx1, "\n");
+            // Empty lines in front would hide LOCUS or >
+            txt = txt.replace(/^\s+/, "");
             if (!(/^LOCUS/.test(txt))) {
                 alert("The library only reads GenBank files!\n\nNothing was loaded.");
                 return;
@@ -1290,13 +1307,25 @@ function wdeReadLibFile(seq, file) {
     wdeLibFocRepaint();
 }
 
+window.wdeTagText = wdeTagText;
+function wdeTagText(name) {
+    // The name inside of tag() in the note: a \ protects ) and \, " is written twice like
+    // everywhere in GenBank. wdeProcessGenebank() reads it back
+    return name.replace(/\\/g, "\\\\").replace(/\)/g, "\\)").replace(/"/g, '""');
+}
+
 window.wdeSaveGenBank = wdeSaveGenBank;
 function wdeSaveGenBank() {
     var seq = wdeGetSeq();
     var title = document.getElementById('SEQUENCE_ID').value;
     var content = "LOCUS       ";
     content += wdeVGBAcc;
-    content += "" + seq.length + " bp    DNA     ";
+    // The molecule type of the loaded file, with at least one space behind it
+    var molType = wdeVGBMolType + " ";
+    while (molType.length < 8) {
+        molType += " ";
+    }
+    content += "" + seq.length + " bp    " + molType;
     if (wdeCircular) {
         content += "circular ";
     } else {
@@ -1341,11 +1370,12 @@ function wdeSaveGenBank() {
         }
         var finNote = '/note="';
         var myPara = 0;
-        if (wdeFeatures[k][4] != "D") {
+        // A wrong color is left out, it could break the note
+        if ((wdeFeatures[k][4] != "D") && wdeIsHexColor(wdeFeatures[k][4])) {
             finNote +="forCol(" + wdeFeatures[k][4] + ") ";
             myPara = 1;
         }
-        if (wdeFeatures[k][5] != "D") {
+        if ((wdeFeatures[k][5] != "D") && wdeIsHexColor(wdeFeatures[k][5])) {
             finNote +="revCol(" + wdeFeatures[k][5] + ") ";
             myPara = 1;
         }
@@ -1355,7 +1385,7 @@ function wdeSaveGenBank() {
         }
         if (wdeFeatures[k][3] == "U") {
             finNote = finNote.replace(/ $/g, "");
-            finNote +="\ntag(" + wdeFeatures[k][2] + ")";
+            finNote +="\ntag(" + wdeTagText(wdeFeatures[k][2]) + ")";
             myPara = 1;
         }
         if ((wdeFeatures[k][7] != "") && (wdeFeatures[k][7] != '/note=""')) {
@@ -1372,7 +1402,10 @@ function wdeSaveGenBank() {
         var qualifiers = wdeFeatures[k][8];
         if (/note="/g.test(qualifiers)) {            
             if (finNote != '/note=""') {
-                qualifiers = qualifiers.replace(/\/note="[^"]+"/g, finNote);
+                // The note through a function: in a text, replace() would read $& or $' as patterns
+                qualifiers = qualifiers.replace(/\/note="[^"]+"/g, function() {
+                    return finNote;
+                });
             } else {
                 qualifiers = qualifiers.replace(/\/note="[^"]+"\s*/g, "");
             }
@@ -1458,11 +1491,12 @@ function wdeSaveLibFile() {
         }
         var finNote = '/note="';
         var myPara = 0;
-        if (wdeFeatureLib[k][4] != "D") {
+        // A wrong color is left out, it could break the note
+        if ((wdeFeatureLib[k][4] != "D") && wdeIsHexColor(wdeFeatureLib[k][4])) {
             finNote +="forCol(" + wdeFeatureLib[k][4] + ") ";
             myPara = 1;
         }
-        if (wdeFeatureLib[k][5] != "D") {
+        if ((wdeFeatureLib[k][5] != "D") && wdeIsHexColor(wdeFeatureLib[k][5])) {
             finNote +="revCol(" + wdeFeatureLib[k][5] + ") ";
             myPara = 1;
         }
@@ -1472,7 +1506,7 @@ function wdeSaveLibFile() {
         }
         if (wdeFeatureLib[k][3] == "U") {
             finNote = finNote.replace(/ $/g, "");
-            finNote +="\ntag(" + wdeFeatureLib[k][2] + ")";
+            finNote +="\ntag(" + wdeTagText(wdeFeatureLib[k][2]) + ")";
             myPara = 1;
         }
         if ((wdeFeatureLib[k][7] != "") && (wdeFeatureLib[k][7] != '/note=""')) {
@@ -1489,7 +1523,10 @@ function wdeSaveLibFile() {
         var qualifiers = wdeFeatureLib[k][8];
         if (/note="/g.test(qualifiers)) {            
             if (finNote != '/note=""') {
-                qualifiers = qualifiers.replace(/\/note="[^"]+"/g, finNote);
+                // The note through a function: in a text, replace() would read $& or $' as patterns
+                qualifiers = qualifiers.replace(/\/note="[^"]+"/g, function() {
+                    return finNote;
+                });
             } else {
                 qualifiers = qualifiers.replace(/\/note="[^"]+"\s*/g, "");
             }
@@ -2386,6 +2423,11 @@ function wdeColorAddColor(base, add, step) {
 
 window.wdeColorHexToRgb = wdeColorHexToRgb;
 function wdeColorHexToRgb(hex) {
+    // #f00 is short for #ff0000
+    var short = /^#?([a-f\d])([a-f\d])([a-f\d])$/i.exec(hex);
+    if (short) {
+        hex = short[1] + short[1] + short[2] + short[2] + short[3] + short[3];
+    }
     var result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
     var ret = [];
     if (result) {
@@ -5045,7 +5087,11 @@ function wdeTransDrawFrame() {
     if (wdeVTransOrfView) {
         // Find the ORFs
         var orfCount = 0;
-        var seqName = "test";
+        // The ORFs are named after the sequence, without spaces
+        var seqName = document.getElementById('SEQUENCE_ID').value.trim().replace(/\s+/g, "_");
+        if (seqName == "") {
+            seqName = "ORF";
+        }
         for (var k = 6 ; k < 9 ; k++) {
             var inOrf = 0;
             var orf = "";
@@ -5209,7 +5255,7 @@ function wdeTransDrawFrame() {
         for (var i = 0 ; i < orfCount ; i++) {
             var minSize = document.getElementById('ORF_AS_NR').value;
             if (minSize <= orfs[i][3]) {
-                retVal += ">" + orfs[i][0] + "\n";
+                retVal += ">" + wdeEscapeHTML(orfs[i][0]) + "\n";
                 var orfSeq = orfs[i][4];
                 var regEx1 = / /g;
                 orfSeq = orfSeq.replace(regEx1, "");
@@ -5346,12 +5392,8 @@ window.wdeSaveTrans = wdeSaveTrans;
 function wdeSaveTrans() {
     var content = window.frames['WDE_TRANS'].document.body.innerHTML;
     if (wdeVTransOrfView) {
-        var regEx1 = /<pre[^>]*>/g;
-        content = content.replace(regEx1, "");
-        var regEx2 = /<\/pre>/g;
-        content = content.replace(regEx2, "");
-        var regEx3 = /&gt;/g;
-        content = content.replace(regEx3, ">");
+        // The plain text, the names can contain characters like < and &
+        content = window.frames['WDE_TRANS'].document.body.textContent;
         var fileName = document.getElementById('SEQUENCE_ID').value + "_translation.fa";
         wdeSaveFile(fileName, content, "text");
     } else {

@@ -7,6 +7,7 @@ The Wily DNA Editor is a browser-only DNA sequence editor in plain JavaScript, w
 ## Working mode
 
 - Work step by step: make one small change, explain it, then wait for the go before the next one. The maintainer wants to follow every change.
+- Wily runs on the user's machine with the user's own data. It has to work and be robust, but it need not be hardened against every variation of input data; if it crashes, the user reloads.
 
 ## Commands
 
@@ -28,7 +29,7 @@ The suite runs only inside a browser: Settings tab, "Run Tests For All Functions
 - Headless: serve `site` as above, drive Firefox through `geckodriver`, execute `wdeLoadTestSeq('TA')` and poll `window.frames['WDE_TEST_OUT'].document.body.innerText` for `Finished Tests`.
 - Use a separate browser profile. A run resets the saved settings and replaces the feature library in `localStorage` until it has finished.
 - Single tests cannot be selected: `wdeTestAll()` is one sequence, and tests reuse the state left by earlier ones.
-- Prefer Firefox, Chrome skips the `wdeFindRE()` test on the large GenBank file.
+- Prefer Firefox: only Firefox forgets the selection of the hidden main field, so only there the test for it can fail.
 - Expected results are literal HTML, SVG, JSON and GenBank strings in `wdeTestDataString_NNN()`, so any change to generated markup fails a test. The checkbox next to the button downloads expected (`_A_LIB`) and current (`_B_CUR`) output; the `if (0)` blocks in `wdeTestOutComp()` write a new expected string.
 - File download and upload are not covered; `developers/notes/test_results.txt` lists the manual check.
 
@@ -46,6 +47,7 @@ The suite runs only inside a browser: Settings tab, "Run Tests For All Functions
 - **A new setting** touches `wdeLoadLocalStorage`, `wdeSettingsToString`, `wdeStringToSettings` and `wdeResetInterface`.
 - **`wdeSendP3P()`** posts `SEQUENCE_ID` and `SEQUENCE_TEMPLATE` to `/api/v1/upload` of the Primer3Plus server (github.com/primer3-org/primer3plus, `server/server.py`).
 - **Version:** `wdeVVersion` in `wilyDNAEditor.js` is the one shown to users.
+- **Text from users** goes into `replace()` only through a function (`function() { return text; }`): in a replacement string `$&`, `$'`, `` $` `` and `$$` have a meaning.
 - **Indentation:** spaces, never tabs (4 in JavaScript and Perl). Only `array_features_curated.txt` and the table inside `Create_Array_from_Features.pl` need tabs, as column separators.
 
 ## Generated tables

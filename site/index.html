@@ -231,7 +231,7 @@
       <input type="button" id="wdeTransOrfSortButton" onClick="wdeTGOrfSort(-1,1)" value="Sort ORFs by Position">&nbsp;
       &nbsp;&nbsp;&nbsp;&nbsp;
       <a>Min ORF Length:</a>&nbsp;
-      <input id="ORF_AS_NR" value="10" onChange="wdeTransDrawFrame()" type="text" style="text-align:right;" size="2" onchange="wdeSetLocalStorage('wde_ORF_AS_NR','ORF_AS_NR');">&nbsp;
+      <input id="ORF_AS_NR" value="10" onChange="wdeSetLocalStorage('wde_ORF_AS_NR','ORF_AS_NR'); wdeTransDrawFrame();" type="text" style="text-align:right;" size="2">&nbsp;
       <a>As</a>
 
       <div id="WDE_translate_spacer">&nbsp;

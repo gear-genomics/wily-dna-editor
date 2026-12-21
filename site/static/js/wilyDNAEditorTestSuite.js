@@ -88,7 +88,6 @@ function wdeTestAll() {
     if(document.getElementById("WDE_TEST_DOWNLOAD_DIFF").checked != 0) {
         downloadDiff = 1;
     }
-    var browser = wdeDetectBorwser();
     
     var startTime = new Date();
     wdeTestLastTime = startTime;
@@ -186,16 +185,12 @@ function wdeTestAll() {
     wdeTestAddToOutput(testName + " - ");
     wdeTestOutComp(wdeTestDataString_011(), document.getElementById("WDE_enzymes_spacer").innerHTML, "HTML", testName, downloadDiff);
 
-    if (browser != "chrome") {
-        testName = "wdeFindRE() on LargeGeneBank";
-        wdeTestAddToOutput(testName + " - ");
-        wdeTestLoadLargeGeneBank();
-        wdeFindRE();
-        currentTestOut = JSON.stringify(wdeEnzy);
-        wdeTestOutComp(wdeTestDataString_012(), currentTestOut, "No", testName, downloadDiff);
-    } else {
-        wdeTestAddToOutput("wdeFindRE() on LargeGeneBank - [SKIPPED on CHOME]\n");
-    }
+    testName = "wdeFindRE() on LargeGeneBank";
+    wdeTestAddToOutput(testName + " - ");
+    wdeTestLoadLargeGeneBank();
+    wdeFindRE();
+    currentTestOut = JSON.stringify(wdeEnzy);
+    wdeTestOutComp(wdeTestDataString_012(), currentTestOut, "No", testName, downloadDiff);
 
     testName = "wdeFindRE() on SmallGeneBank";
     wdeTestAddToOutput(testName + " - ");
@@ -375,6 +370,46 @@ function wdeTestAll() {
     testName = "wdeStringToSettings() with = in a value";
     wdeTestAddToOutput(testName + " - ");
     wdeTestOutComp(wdeTestDataString_078(), wdeTestSettingsText(), "No", testName, downloadDiff);
+
+    testName = "wdeLoadFile() with empty lines in front";
+    wdeTestAddToOutput(testName + " - ");
+    wdeTestOutComp(wdeTestDataString_079(), wdeTestFilesWithSpace(), "No", testName, downloadDiff);
+
+    testName = "Selection after a change of the tab";
+    wdeTestAddToOutput(testName + " - ");
+    wdeTestOutComp(wdeTestDataString_080(), wdeTestSelectionAfterTabs(), "No", testName, downloadDiff);
+
+    testName = "ORF minimum length is stored";
+    wdeTestAddToOutput(testName + " - ");
+    wdeTestOutComp(wdeTestDataString_081(), wdeTestOrfLengthStored(), "No", testName, downloadDiff);
+
+    testName = "GenBank names over two lines";
+    wdeTestAddToOutput(testName + " - ");
+    wdeTestOutComp(wdeTestDataString_082(), wdeTestLongNames(), "No", testName, downloadDiff);
+
+    testName = "Colors with three digits";
+    wdeTestAddToOutput(testName + " - ");
+    wdeTestOutComp(wdeTestDataString_083(), wdeTestShortColors(), "No", testName, downloadDiff);
+
+    testName = "ORF names from the Sequence Id";
+    wdeTestAddToOutput(testName + " - ");
+    wdeTestOutComp(wdeTestDataString_084(), wdeTestOrfNames(), "No", testName, downloadDiff);
+
+    testName = "Molecule type in the LOCUS line";
+    wdeTestAddToOutput(testName + " - ");
+    wdeTestOutComp(wdeTestDataString_085(), wdeTestMoleculeType(), "No", testName, downloadDiff);
+
+    testName = "Wrong colors are not saved";
+    wdeTestAddToOutput(testName + " - ");
+    wdeTestOutComp(wdeTestDataString_086(), wdeTestWrongColors(), "No", testName, downloadDiff);
+
+    testName = "Names with ) and \" in GenBank files";
+    wdeTestAddToOutput(testName + " - ");
+    wdeTestOutComp(wdeTestDataString_087(), wdeTestSpecialTags(), "No", testName, downloadDiff);
+
+    testName = "Names with $ in GenBank files";
+    wdeTestAddToOutput(testName + " - ");
+    wdeTestOutComp(wdeTestDataString_088(), wdeTestDollarNames(), "No", testName, downloadDiff);
 
     wdeSelREdeselect();
     wdeTGUserSel(0);
@@ -1038,6 +1073,8 @@ function wdeTestLoadSmallSeq() {
     var seq = wdeTestStringSmallSeq();
     document.getElementById('SEQUENCE_ID').value = "HBV Sequence";
     wdeSetSeq(seq);
+    // A new sequence has no selection yet, like in wdeReadFile()
+    wdeMainSel = null;
     wdeFeatures = [];
     wdeFeatFocUpdate(-1);
     browseTabFunctionality('WDE_main_tab');
@@ -1049,6 +1086,8 @@ function wdeTestLoadLargeSeq() {
     var seq = wdeTestStringLargeSeq();
     document.getElementById('SEQUENCE_ID').value = "JN874483.1 Cloning vector pHUGE-LjMtNFS, complete sequence";
     wdeSetSeq(seq);
+    // A new sequence has no selection yet, like in wdeReadFile()
+    wdeMainSel = null;
     wdeFeatures = [];
     wdeFeatFocUpdate(-1);
     browseTabFunctionality('WDE_main_tab');
@@ -1083,6 +1122,8 @@ window.wdeTestLoadSeq = wdeTestLoadSeq;
 function wdeTestLoadSeq(name, seq, features) {
     document.getElementById('SEQUENCE_ID').value = name;
     wdeSetSeq(seq);
+    // A new sequence has no selection yet, like in wdeReadFile()
+    wdeMainSel = null;
     wdeFeatures = features;
     wdeFeatFocUpdate(-1);
     browseTabFunctionality('WDE_main_tab');
@@ -2162,6 +2203,306 @@ function wdeTestSettingsText() {
     var out = "Read again: " + field.value + ", all settings the same: " + (wdeSettingsToString() == text) + "\n";
     wdeStringToSettings(before);
     return out + "Back: " + field.value + "\n";
+}
+
+window.wdeTestLoadFile = wdeTestLoadFile;
+function wdeTestLoadFile(load, text) {
+    // Loads the text like a file with wdeLoadFile() or wdeLoadLibFile() and returns the messages.
+    // The browser reads files later, this reader does it at once
+    var browserReader = window.FileReader;
+    window.FileReader = function() {
+        var reader = this;
+        reader.readAsText = function(file) {
+            reader.onload({target: {result: file.text}});
+        };
+    };
+    var messages = wdeTestCatchAlerts(function() {
+        load({target: {files: [{name: "test.gb", text: text}]}});
+    });
+    window.FileReader = browserReader;
+    return messages;
+}
+
+window.wdeTestFilesWithSpace = wdeTestFilesWithSpace;
+function wdeTestFilesWithSpace() {
+    // Empty lines and spaces in front of LOCUS or > must not hide the format
+    var genbank = wdeTestStringMiniGeneBank("MINI       12 bp    DNA     circular 22-JUL-2017");
+    var fasta = ">My plasmid\nACGTACGTACGT\n";
+    var files = [["GenBank", genbank],
+                 ["GenBank with empty lines", "\n\n  \n" + genbank],
+                 ["FASTA with an empty line", "\n" + fasta],
+                 ["FASTA with Windows line ends", "\r\n" + fasta.replace(/\n/g, "\r\n")]];
+    var out = "";
+    for (var i = 0; i < files.length; i++) {
+        var messages = wdeTestLoadFile(wdeLoadFile, files[i][1]);
+        out += files[i][0] + ": " + document.getElementById('SEQUENCE_ID').value + ", " + wdeGetSeq();
+        out += ", " + wdeFeatures.length + " features\n" + messages;
+    }
+    var library = wdeFeatureLib;
+    wdeFeatureLib = [];
+    var messages = wdeTestLoadFile(wdeLoadLibFile, "\n" + genbank);
+    out += "Library with an empty line: " + wdeFeatureLib.length + " features";
+    for (var k = 0; k < wdeFeatureLib.length; k++) {
+        out += ", " + wdeFeatureLib[k][2] + " " + wdeFeatureLib[k][10];
+    }
+    out += "\n" + messages;
+    wdeFeatureLib = library;
+    return out;
+}
+
+window.wdeTestSelectionAfterTabs = wdeTestSelectionAfterTabs;
+function wdeTestSelectionAfterTabs() {
+    // Firefox forgets the selection of the hidden main field, the program sets it again
+    var tabs = ["WDE_restriction_sites", "WDE_translate", "WDE_features"];
+    var out = "";
+    wdeTestLoadEditSeq();
+    for (var i = 0; i < tabs.length; i++) {
+        wdeSetSelBases(10, 20);
+        wdeTestOpenTab(tabs[i]);
+        wdeTestOpenTab('WDE_main_tab');
+        out += tabs[i] + " and back: " + wdeGetSelBases() + "\n";
+    }
+    wdeSetSelBases(25, 25);
+    wdeTestOpenTab('WDE_digest');
+    wdeTestOpenTab('WDE_main_tab');
+    out += "Cursor: " + wdeGetSelBases() + "\n";
+    wdeSetSelBases(12, 30);
+    wdeTestOpenTab('WDE_digest');
+    wdeTestOpenTab('WDE_main_tab');
+    out += "Translate Selection: " + wdeTestCatchAlerts(wdeTransInSel) + wdeVTransDNA + "\n";
+    // The view stays where it is
+    wdeTestLoadSmallGeneBank();
+    wdeSetSelBases(3000, 3100);
+    window.frames['WDE_RTF'].scrollTo(0, 0);
+    wdeTestOpenTab('WDE_digest');
+    wdeTestOpenTab('WDE_main_tab');
+    out += "3182 bases: " + wdeGetSelBases() + ", view at " + window.frames['WDE_RTF'].scrollY + "\n";
+    return out;
+}
+
+window.wdeTestOrfLengthStored = wdeTestOrfLengthStored;
+function wdeTestOrfLengthStored() {
+    // A change of the field is kept for the next start and shows the ORFs again, one ORF has 8 codons
+    var field = document.getElementById('ORF_AS_NR');
+    var value = field.value;
+    wdeTestLoadSeq("ORF", "ccc" + "ATG" + "GCC".repeat(7) + "TAA" + "ccc", []);
+    wdeTransInAll();
+    wdeTGOrfView(1, 1);
+    var out = "";
+    var sizes = ["10", "7", value];
+    for (var i = 0; i < sizes.length; i++) {
+        field.value = sizes[i];
+        field.dispatchEvent(new Event("change"));
+        var orfs = window.frames['WDE_TRANS'].document.body.textContent.split("\n").filter(function(line) {
+            return /^>/.test(line);
+        });
+        out += "Minimum " + sizes[i] + ": stored " + localStorage.getItem("wde_ORF_AS_NR") + ", ORFs " + orfs.join(" ") + "\n";
+    }
+    wdeTGOrfView(0, 0);
+    return out;
+}
+
+window.wdeTestLongNames = wdeTestLongNames;
+function wdeTestLongNames() {
+    // A name can go on in the next line of the file, then the lines are joined with a space
+    var text = "LOCUS       LONG                      12 bp    DNA     linear   01-JAN-2020\n" +
+        "FEATURES             Location/Qualifiers\n" +
+        "     gene            3..8\n" +
+        "                     /gene=\"first part of a long\n" +
+        "                     name\"\n" +
+        "     CDS             3..8\n" +
+        "                     /product=\"a long\n" +
+        "                     product\"\n" +
+        "     misc_feature    9..10\n" +
+        "                     /note=\"a note\n" +
+        "                     over two lines\"\n" +
+        "ORIGIN\n" +
+        "        1 acgtacgtac gt\n" +
+        "//\n";
+    var out = wdeTestReadFile(text);
+    for (var k = 0; k < wdeFeatures.length; k++) {
+        out += wdeFeatures[k][0] + ": " + wdeFeatures[k][2] + "\n";
+    }
+    var library = wdeFeatureLib;
+    out += "Library:\n" + wdeTestReadLibrary(text);
+    wdeFeatureLib = library;
+    // The file was linear
+    wdeTGCircularLinear(1);
+    return out;
+}
+
+window.wdeTestShortColors = wdeTestShortColors;
+function wdeTestShortColors() {
+    // #f00 is short for #ff0000, also in the transparent view where colors are mixed
+    var sets = [["f00"], ["ff0000"], ["0c0"], ["00cc00"], ["f00", "00f"], ["ff0000", "0000ff"]];
+    var out = "";
+    for (var i = 0; i < sets.length; i++) {
+        var features = [];
+        for (var k = 0; k < sets[i].length; k++) {
+            features.push(["gene", "3..18", "x" + k, "U", sets[i][k], "D", "D", "", "", 1]);
+        }
+        wdeTestLoadSeq("Colors", "ACGTACGTACGTACGTACGT", features);
+        var shown = [];
+        for (var transparent = 0; transparent < 2; transparent++) {
+            wdeTGFeaturesTransp(transparent, 0);
+            wdeShowFeatures();
+            shown.push(window.frames['WDE_RTF'].document.body.getElementsByTagName("a")[0].style.backgroundColor);
+            wdeShowFeatures();
+        }
+        out += sets[i].join(" and ") + ": solid " + shown[0] + ", transparent " + shown[1] + "\n";
+    }
+    wdeTGFeaturesTransp(0, 0);
+    return out;
+}
+
+window.wdeTestOrfNames = wdeTestOrfNames;
+function wdeTestOrfNames() {
+    // The ORFs are named after the sequence, spaces become _, without an Id they are called ORF
+    var ids = ["My plasmid", "  two  spaces ", "", "A&B <C>"];
+    var seq = "ccc" + "ATG" + "GCC".repeat(12) + "TAA" + "ccc";
+    var out = "";
+    for (var i = 0; i < ids.length; i++) {
+        wdeTestLoadSeq(ids[i], seq, []);
+        wdeTransInAll();
+        wdeTGOrfView(1, 1);
+        var names = window.frames['WDE_TRANS'].document.body.textContent.split("\n").filter(function(line) {
+            return /^>/.test(line);
+        });
+        out += "'" + ids[i] + "': " + names.join(" ") + "\n";
+    }
+    // The saved file has the name as it is
+    var browserSave = window.wdeSaveFile;
+    var saved = "";
+    window.wdeSaveFile = function(name, content) {
+        saved = name + " | " + content.split("\n")[0];
+    };
+    wdeSaveTrans();
+    window.wdeSaveFile = browserSave;
+    wdeTGOrfView(0, 0);
+    return out + "Saved: " + saved + "\n";
+}
+
+window.wdeTestMoleculeType = wdeTestMoleculeType;
+function wdeTestMoleculeType() {
+    // The LOCUS line keeps the molecule type of the file, without one it is DNA. A file without
+    // a date gets the one of today, so dates are not shown
+    var locus = ["MINI       12 bp    mRNA    linear   01-JAN-2020",
+                 "MINI       12 bp    ss-RNA  circular 01-JAN-2020",
+                 "MINI       12 bp ds-DNA circular",
+                 "MINI       12 bp    ss-snoRNA linear 01-JAN-2020",
+                 "MINI       12 bp            circular 01-JAN-2020"];
+    var out = "";
+    for (var i = 0; i < locus.length; i++) {
+        wdeTestReadFile(wdeTestStringMiniGeneBank(locus[i]));
+        out += locus[i] + "\n  -> " + wdeSaveGenBank()[1].split("\n")[0].replace(/\d+-[A-Z]+-\d+/, "date") + "\n";
+    }
+    wdeTestReadFile(">fasta\nACGTACGT\n");
+    out += "FASTA after mRNA\n  -> " + wdeSaveGenBank()[1].split("\n")[0].replace(/\d+-[A-Z]+-\d+/, "date") + "\n";
+    return out;
+}
+
+window.wdeTestWrongColors = wdeTestWrongColors;
+function wdeTestWrongColors() {
+    // A wrong color is left out when saving, it could break the note of the feature
+    var wrong = 'f00")<b>';
+    wdeTestLoadSeq("Colors", "ACGTACGTACGT", [["gene","3..8","abc","U",wrong,"00ff00","D","","",1],
+                                              ["gene","9..11","def","U","f00","xyz","D","","",1]]);
+    var text = wdeSaveGenBank()[1];
+    var notes = text.split("\n").filter(function(line) {
+        return /forCol|revCol|tag\(/.test(line);
+    });
+    var out = "Saved: " + notes.join(" ").replace(/\s+/g, " ") + "\n";
+    wdeTestReadFile(text);
+    for (var k = 0; k < wdeFeatures.length; k++) {
+        out += "Read again: " + wdeFeatures[k][2] + ", colors " + wdeFeatures[k][4] + " " + wdeFeatures[k][5] + "\n";
+    }
+    var library = wdeFeatureLib;
+    wdeFeatureLib = [["gene","","lib","U",wrong,"0000ff","D","","",1,"ACGTAC"],
+                     ["gene","","lib2","U","00ff00","xyz","D","","",1,"TTTTTT"]];
+    notes = wdeSaveLibFile()[1].split("\n").filter(function(line) {
+        return /forCol|revCol|tag\(/.test(line);
+    });
+    out += "Library: " + notes.join(" ").replace(/\s+/g, " ") + "\n";
+    wdeFeatureLib = library;
+    return out;
+}
+
+window.wdeTestSpecialTags = wdeTestSpecialTags;
+function wdeTestSpecialTags() {
+    // Names typed by the user are saved in the note as tag(), they have to come back as they are
+    var names = ["lacZ (alpha)", '5" end', "1) first", "a\\b", "c\\)", "plain"];
+    var features = [];
+    for (var i = 0; i < names.length; i++) {
+        features.push(["gene", (7 * i + 1) + ".." + (7 * i + 6), names[i], "U", "D", "D", "D", "", "", 1]);
+    }
+    // A note of its own stays as it is
+    features.push(["gene", "43..48", "noted (x)", "U", "D", "D", "D", '/note="say "hi" (twice)"', "", 1]);
+    // The library takes only features of at least 6 bases and every sequence once
+    var seq = "ATGCCGTTAGCAGGTACCTTGAATTCGCTAGCATGGACTGACCATAGTCAGGATCCG";
+    wdeTestLoadSeq("Names", seq, features);
+    var text = wdeSaveGenBank()[1];
+    var saved = text.split("\n").filter(function(line) {
+        return /tag\(|say/.test(line);
+    });
+    var out = "Saved: " + saved.join(" ").replace(/\s+/g, " ") + "\n";
+    wdeTestReadFile(text);
+    for (var k = 0; k < wdeFeatures.length; k++) {
+        out += "Read again: " + wdeFeatures[k][2] + " | " + wdeFeatures[k][7] + "\n";
+    }
+    // The same names in the library
+    var library = wdeFeatureLib;
+    wdeFeatureLib = [];
+    wdeTestLoadSeq("Names", seq, features);
+    wdeAllAddLib();
+    out += "Library:\n" + wdeTestReadLibrary(wdeSaveLibFile()[1]);
+    wdeFeatureLib = library;
+    // Files of older versions had no \ in front of )
+    var old = "LOCUS       OLD                       12 bp    DNA     linear   01-JAN-2020\n" +
+        "FEATURES             Location/Qualifiers\n" +
+        "     gene            1..2\n" +
+        "                     /note=\"tag(a\\b)\"\n" +
+        "     gene            3..4\n" +
+        "                     /note=\"tag(abc)\"\n" +
+        "ORIGIN\n" +
+        "        1 acgtacgtac gt\n" +
+        "//\n";
+    wdeTestReadFile(old);
+    out += "Old file:";
+    for (var k = 0; k < wdeFeatures.length; k++) {
+        out += " " + wdeFeatures[k][2];
+    }
+    wdeTGCircularLinear(1);
+    return out + "\n";
+}
+
+window.wdeTestDollarNames = wdeTestDollarNames;
+function wdeTestDollarNames() {
+    // replace() reads $& $' $` and $$ in a text, names and notes have to keep them. Only a feature
+    // read from a file has a note to replace, so the features are saved, read and saved again
+    var names = ["a$&b", "c$'d", "e$`f", "g$$h"];
+    var features = [];
+    for (var i = 0; i < names.length; i++) {
+        features.push(["gene", (7 * i + 1) + ".." + (7 * i + 6), names[i], "U", "D", "D", "D", "", "", 1]);
+    }
+    features.push(["gene", "29..34", "cost", "U", "D", "D", "D", '/note="pay $& or $$"', "", 1]);
+    wdeTestLoadSeq("Dollar", "ATGCCGTTAGCAGGTACCTTGAATTCGCTAGCATGGAC", features);
+    wdeTestReadFile(wdeSaveGenBank()[1]);
+    var text = wdeSaveGenBank()[1];
+    var saved = text.split("\n").filter(function(line) {
+        return /tag\(|pay/.test(line);
+    });
+    var out = "Saved: " + saved.join(" ").replace(/\s+/g, " ") + "\n";
+    wdeTestReadFile(text);
+    for (var k = 0; k < wdeFeatures.length; k++) {
+        out += "Read again: " + wdeFeatures[k][2] + " | " + wdeFeatures[k][7] + "\n";
+    }
+    // The library gets the features read from the file
+    var library = wdeFeatureLib;
+    wdeFeatureLib = [];
+    wdeAllAddLib();
+    out += "Library:\n" + wdeTestReadLibrary(wdeSaveLibFile()[1]);
+    wdeFeatureLib = library;
+    return out;
 }
 
 ////////////////////////////////////////////////////////
@@ -14410,7 +14751,7 @@ function wdeTestDataString_030() {
 
 window.wdeTestDataString_031 = wdeTestDataString_031;
 function wdeTestDataString_031() {
-    var str = "<pre>&gt;test_407_832_F\nMetProLeuSerTyrGlnHisPheA" +
+    var str = "<pre>&gt;Hepatitis_B_Virus,_complete_sequence._407_832_F\nMetProLeuSerTyrGlnHisPheA" +
     "rgArgLeuLeuLeuLeuAspAspGluAlaGlyPro\nLeuGluGluGluLeuProArgLe" +
     "uAlaAspGluGlyLeuAsnArgArgValAlaGluAsp\nLeuAsnLeuGlyAsnLeuAsn" +
     "ValSerIleProTrpThrHisLysValGlyAsnPheThr\nGlyLeuTyrSerSerThrV" +
@@ -14453,7 +14794,7 @@ function wdeTestDataString_031() {
     "hrSerPheValTyrValProSerAlaLeuAsnProAlaAspAspProSer\nArgGlyAr" +
     "gLeuGlyLeuSerArgProLeuLeuArgLeuProPheArgProThrThrGly\nArgThr" +
     "SerLeuTyrAlaAspSerProSerValProSerHisLeuProAspArgValHis\nPheA" +
-    "laSerProLeuHisValAlaTrpArgProPro***\n\n&gt;test_948_389_F\nM" +
+    "laSerProLeuHisValAlaTrpArgProPro***\n\n&gt;Hepatitis_B_Virus,_complete_sequence._948_389_F\nM" +
     "etGlyGlnAsnLeuSerThrSerAsnProLeuGlyPhePheProAspHisGlnLeuAsp\n" +
     "ProAlaPheArgAlaAsnThrAlaAsnProAspTrpAspPheAsnProAsnLysAspThr" +
     "\nTrpProAspAlaAsnLysValGlyAlaGlyAlaPheGlyLeuGlyPheThrProProH" +
@@ -14474,7 +14815,7 @@ function wdeTestDataString_031() {
     "AlaArgPheSerTrpLeuSerLeuLeuVal\nProPheValGlnTrpPheValGlyLeuS" +
     "erProThrValTrpLeuSerValIleTrpMet\nMetTrpTyrTrpGlyProSerLeuTy" +
     "rSerIleLeuSerProPheLeuProLeuLeuPro\nIlePhePheCysLeuTrpValTyr" +
-    "Ile***\n\n&gt;test_3096_212_F\nMetGlnLeuPheHisLeuCysLeuIleIl" +
+    "Ile***\n\n&gt;Hepatitis_B_Virus,_complete_sequence._3096_212_F\nMetGlnLeuPheHisLeuCysLeuIleIl" +
     "eSerCysSerCysProThrValGlnAlaSer\nLysLeuCysLeuGlyTrpLeuTrpGly" +
     "MetAspIleAspProTyrLysGluPheGlyAla\nThrValGluLeuLeuSerPheLeuP" +
     "roSerAspPhePheProSerValArgAspLeuLeu\nAspThrAlaSerAlaLeuTyrAr" +
@@ -14486,7 +14827,7 @@ function wdeTestDataString_031() {
     "snAlaProIleLeuSerThrLeuProGluThrThrValValArgArg\nArgGlyArgSe" +
     "rProArgArgArgThrProSerProArgArgArgArgSerGlnSerPro\nArgArgArg" +
     "ArgSerGlnSerArgGluSerGlnCys***\n\n" +
-    "&gt;test_2656_154_F\nMetAlaAlaArgL" +
+    "&gt;Hepatitis_B_Virus,_complete_sequence._2656_154_F\nMetAlaAlaArgL" +
     "euCysCysGlnLeuAspProAlaArgAspValLeuCysLeuArgPro\nValGlyAlaGl" +
     "uSerCysGlyArgProPheSerGlySerLeuGlyThrLeuSerSerPro\nSerProSer" +
     "AlaValProThrAspHisGlyAlaHisLeuSerLeuArgGlyLeuProVal\nCysAlaP" +
@@ -14494,7 +14835,7 @@ function wdeTestDataString_031() {
     "rValAsnAlaHisGlnIleLeuProLysValLeuHisLysArgThrLeuGlyLeu\nSer" +
     "AlaMetSerThrThrAspLeuGluAlaTyrPheLysAspCysLeuPheLysAspTrp\nG" +
     "luGluLeuGlyGluGluIleArgLeuLysValPheValLeuGlyGlyCysArgHisLys\n" +
-    "LeuValCysAlaProAlaProCysAsnPhePheThrSerAla***\n\n&gt;test_25" +
+    "LeuValCysAlaProAlaProCysAsnPhePheThrSerAla***\n\n&gt;Hepatitis_B_Virus,_complete_sequence._25" +
     "51_133_R\nMetAspArgGlnArgSerArgLysGlySerThrHisAlaLeuMetAlaHi" +
     "sAspGlnAla\nProAlaSerGlyGlyCysValSerLysHisLeuAlaGlnThrTrpPro" +
     "LeuProGlyAsn\nGlyValLysValGlnValLeuPheThrGlnLysGlyLeuValSerT" +
@@ -14502,70 +14843,70 @@ function wdeTestDataString_031() {
     "gIleThrThrLeuCys\nLysArgGlySerLysThrGlnLysThrHisAsnSerLeuThr" +
     "TyrPheProIleAsnArg\nProValAsnArgLysPheSerLysThrPhePheAspPheL" +
     "euTyrAspValPheLeuTrp\nGlnGlyProIleThrSerAsnAspIleThrHisLysIl" +
-    "e***\n\n&gt;test_2891_95_R\nMetArgArgAlaGluValLysArgSerAlaHi" +
+    "e***\n\n&gt;Hepatitis_B_Virus,_complete_sequence._2891_95_R\nMetArgArgAlaGluValLysArgSerAlaHi" +
     "sGlyProAlaAspGluLysAlaGlnThr\nGlySerProArgLysGluArgCysAlaPro" +
     "TrpSerValGlyThrAlaAspGlyGluGly\nAspGluArgValProSerAspProGluL" +
     "ysGlyArgProGlnAspSerAlaProThrGly\nArgLysGlnArgThrSerArgAlaGl" +
     "ySerSerTrpGlnHisSerLeuAlaAlaMetGlu\nThrMetTyrIleCysGlyIleGly" +
-    "GlnGlnSerTyrGlnSerArg***\n\n&gt;test_655_62_R\nMetTyrIleArgL" +
+    "GlnGlnSerTyrGlnSerArg***\n\n&gt;Hepatitis_B_Virus,_complete_sequence._655_62_R\nMetTyrIleArgL" +
     "ysArgTrpCysPheProMetArgIleLysAspArgTyrSerArgArg\nIleLysProSe" +
     "rLysValProHisLeuMetSerProArgAsnThrAsnIleGluIlePro\nGluIleGlu" +
     "IlePheCysAspAlaAlaIleGluThrPheValCysGluAlaArgGluPhe\nPhePhe*" +
-    "**\n\n&gt;test_2848_61_R\nMetArgArgHisArgArgGlyValArgValLysA" +
+    "**\n\n&gt;Hepatitis_B_Virus,_complete_sequence._2848_61_R\nMetArgArgHisArgArgGlyValArgValLysA" +
     "rgGlyAlaProArgGlyArgSerGlu\nArgGlnThrGluLysGlyThrArgGluSerGl" +
     "nAlaThrProArgArgValValArgArg\nIleGlnArgArgArgAspValAsnLysGly" +
-    "ArgProAlaGlnAspProValGlySerThr\nAla***\n\n&gt;test_1447_60_R" +
+    "ArgProAlaGlnAspProValGlySerThr\nAla***\n\n&gt;Hepatitis_B_Virus,_complete_sequence._1447_60_R" +
     "\nMetPheSerMetPheSerAlaGlySerProIleLeuGluLysIleAspAspLysGlyG" +
     "lu\nAlaValValArgThrGlyPheThrValProGluLeuGluProProAlaGlyLysTy" +
     "rArg\nProLeuThrLeuGlySerCysArgValTrpTrpLysValValGluPheHisCys" +
-    "MetAla\n***\n\n&gt;test_2166_56_F\nMetSerLeuAspValMetGlyProC" +
+    "MetAla\n***\n\n&gt;Hepatitis_B_Virus,_complete_sequence._2166_56_F\nMetSerLeuAspValMetGlyProC" +
     "ysHisLysAsnThrSerTyrLysLysSerLysAsn\nValLeuGluAsnPheLeuLeuTh" +
     "rGlyLeuLeuIleGlyLysTyrValAsnGluLeuTrp\nValPheTrpValLeuLeuPro" +
-    "LeuLeuHisAsnValValIleLeuArg***\n\n&gt;test_546_49_F\nMetLeuV" +
+    "LeuLeuHisAsnValValIleLeuArg***\n\n&gt;Hepatitis_B_Virus,_complete_sequence._546_49_F\nMetLeuV" +
     "alPheLeuGlyLeuIleArgTrpGlyThrLeuLeuGlyPheIleLeuLeuLeu\nTyrLe" +
     "uSerLeuIleLeuIleGlyLysHisHisLeuPheLeuIleTyrIleTyrThrLys\nThr" +
-    "LeuSerLysAsnValAsnSerLeu***\n\n&gt;test_2113_45_R\nMetTyrThr" +
+    "LeuSerLysAsnValAsnSerLeu***\n\n&gt;Hepatitis_B_Virus,_complete_sequence._2113_45_R\nMetTyrThr" +
     "GlnArgGlnLysLysIleGlyAsnSerGlyLysLysGlyLeuLysMetLeu\nTyrArgL" +
     "euGlyProGlnTyrHisIleIleHisIleThrGluSerGlnThrValGlyGlu\nSerPr" +
-    "oThrAsnHis***\n\n&gt;test_2986_37_R\nMetProGlnGlyArgSerLeuTh" +
+    "oThrAsnHis***\n\n&gt;Hepatitis_B_Virus,_complete_sequence._2986_37_R\nMetProGlnGlyArgSerLeuTh" +
     "rLeuLeuArgValGlnGluSerSerTyrValArgPro\nTrpAlaIlePheGlyGlyArg" +
-    "SerArgTrpSerProCysAspValGlnArg***\n\n&gt;test_2137_31_F\nMet" +
+    "SerArgTrpSerProCysAspValGlnArg***\n\n&gt;Hepatitis_B_Virus,_complete_sequence._2137_31_F\nMet" +
     "GlyLeuLeuSerLysPheTyrGlyLeuCysHisTrpMetLeuTrpValLeuAlaThr\nA" +
-    "rgThrHisHisThrLysAsnGlnArgMetPhe***\n\n&gt;test_2269_31_F\nM" +
+    "rgThrHisHisThrLysAsnGlnArgMetPhe***\n\n&gt;Hepatitis_B_Virus,_complete_sequence._2269_31_F\nM" +
     "etSerThrAsnCysGlySerPheGlyPheCysCysProPheTyrThrMetTrpLeuSer\n" +
-    "CysValAspAlaPheValCysMetTyrSerIle***\n\n&gt;test_2604_31_R\n" +
+    "CysValAspAlaPheValCysMetTyrSerIle***\n\n&gt;Hepatitis_B_Virus,_complete_sequence._2604_31_R\n" +
     "MetPheAlaProAspLeuLeuArgAlaLysGlnAlaAlaArgSerSerAlaValTrpIle" +
-    "\nGlyArgGlyAlaGluLysValProArgMetArg***\n\n&gt;test_1797_29_R" +
+    "\nGlyArgGlyAlaGluLysValProArgMetArg***\n\n&gt;Hepatitis_B_Virus,_complete_sequence._1797_29_R" +
     "\nMetValProCysTrpLeuLeuArgIleLeuGluLeuGluAspLysArgAlaThrTyrL" +
-    "eu\nAspSerProGluGluProThrArgArg***\n\n&gt;test_923_28_R\nMet" +
+    "eu\nAspSerProGluGluProThrArgArg***\n\n&gt;Hepatitis_B_Virus,_complete_sequence._923_28_R\nMet" +
     "ValThrHisLysMetArgArgTyrValLeuPheLeuSerTyrIleIleTyrProPro\nS" +
-    "erIleGluCysValAsnSerVal***\n\n&gt;test_2502_25_R\nMetThrLysP" +
+    "erIleGluCysValAsnSerVal***\n\n&gt;Hepatitis_B_Virus,_complete_sequence._2502_25_R\nMetThrLysP" +
     "roGlnProValGlyValAlaSerAlaAsnThrTrpHisArgProGlyArg\nCysArgAl" +
-    "aThrGly***\n\n&gt;test_1810_24_R\nMetGlnValArgHisGlyProValLe" +
-    "uValValGluAspProGlyIleArgGlyGlnThr\nGlyAsnIlePro***\n\n&gt;t" +
-    "est_2346_24_F\nMetHisValPheAsnLeuSerArgLeuSerLeuSerArgGlnLeu" +
-    "ThrArgProPheCys\nValAsnAsnThr***\n\n&gt;test_1891_23_R\nMetG" +
+    "aThrGly***\n\n&gt;Hepatitis_B_Virus,_complete_sequence._1810_24_R\nMetGlnValArgHisGlyProValLe" +
+    "uValValGluAspProGlyIleArgGlyGlnThr\nGlyAsnIlePro***\n\n&gt;Hepatitis_B_Virus,_complete_sequence." +
+    "_2346_24_F\nMetHisValPheAsnLeuSerArgLeuSerLeuSerArgGlnLeu" +
+    "ThrArgProPheCys\nValAsnAsnThr***\n\n&gt;Hepatitis_B_Virus,_complete_sequence._1891_23_R\nMetG" +
     "lyIleGlnValGlnPheProSerGluGlyLeuValGlnGlnGlnGluGlyTyrIle\nGl" +
-    "uValPro***\n\n&gt;test_1899_22_R\nMetMetGlyTrpGluTyrArgCysAs" +
-    "nPheArgProLysValTrpTyrSerAsnArgArg\nAspThr***\n\n&gt;test_31" +
+    "uValPro***\n\n&gt;Hepatitis_B_Virus,_complete_sequence._1899_22_R\nMetMetGlyTrpGluTyrArgCysAs" +
+    "nPheArgProLysValTrpTyrSerAsnArgArg\nAspThr***\n\n&gt;Hepatitis_B_Virus,_complete_sequence._31" +
     "34_22_F\nMetSerTyrCysSerSerLeuGlnAlaValProTrpValAlaLeuGlyHis" +
-    "GlyHisArg\nProLeu***\n\n&gt;test_1711_20_R\nMetArgHisSerSerA" +
-    "rgMetLysArgLysMetIleLysArgArgArgHisIleGlnArg\n***\n\n&gt;tes" +
-    "t_3097_20_R\nMetValLeuValArgArgProIleTyrAlaTyrSerLeuLeuValGl" +
-    "nArgProLeuThr\n***\n\n&gt;test_1101_17_R\nMetLeuGlnLeuLeuPro" +
-    "CysTrpArgLeuAlaArgCysProCysTrpAsp***\n\n&gt;test_669_15_R\nM" +
-    "etSerTrpCysLysCysIleLeuGlyLysAspGlyValPheGln***\n\n&gt;test_" +
+    "GlyHisArg\nProLeu***\n\n&gt;Hepatitis_B_Virus,_complete_sequence._1711_20_R\nMetArgHisSerSerA" +
+    "rgMetLysArgLysMetIleLysArgArgArgHisIleGlnArg\n***\n\n&gt;Hepatitis_B_Virus,_complete_sequence." +
+    "_3097_20_R\nMetValLeuValArgArgProIleTyrAlaTyrSerLeuLeuValGl" +
+    "nArgProLeuThr\n***\n\n&gt;Hepatitis_B_Virus,_complete_sequence._1101_17_R\nMetLeuGlnLeuLeuPro" +
+    "CysTrpArgLeuAlaArgCysProCysTrpAsp***\n\n&gt;Hepatitis_B_Virus,_complete_sequence._669_15_R\nM" +
+    "etSerTrpCysLysCysIleLeuGlyLysAspGlyValPheGln***\n\n&gt;Hepatitis_B_Virus,_complete_sequence._" +
     "1262_15_R\nMetSerValSerGlnArgTrpArgGlnArgGlyArgLeuProSer***\n" +
-    "\n&gt;test_8_14_R\nMetSerMetProGlnSerHisProArgHisSerLeuGluAl" +
-    "a***\n\n&gt;test_814_13_R\nMetPheTrpIleIleArgPheAsnThrLeuIle" +
-    "GlnTrp***\n\n&gt;test_2351_13_R\nMetHisThrLysAlaSerThrGlnAsp" +
+    "\n&gt;Hepatitis_B_Virus,_complete_sequence._8_14_R\nMetSerMetProGlnSerHisProArgHisSerLeuGluAl" +
+    "a***\n\n&gt;Hepatitis_B_Virus,_complete_sequence._814_13_R\nMetPheTrpIleIleArgPheAsnThrLeuIle" +
+    "GlnTrp***\n\n&gt;Hepatitis_B_Virus,_complete_sequence._2351_13_R\nMetHisThrLysAlaSerThrGlnAsp" +
     "AsnHisIleVal***\n\n</pre>";
     return str;
 }
 
 window.wdeTestDataString_032 = wdeTestDataString_032;
 function wdeTestDataString_032() {
-    var str = "<pre>&gt;test_407_832_F\nMetProLeuSerTyrGlnHisPheArgArgLeu" +
+    var str = "<pre>&gt;Hepatitis_B_Virus,_complete_sequence._407_832_F\nMetProLeuSerTyrGlnHisPheArgArgLeu" +
     "LeuLeuLeuAspAspGluAlaGlyPro\nLeuGluGluGluLeuProArgLeuAlaAspG" +
     "luGlyLeuAsnArgArgValAlaGluAsp\nLeuAsnLeuGlyAsnLeuAsnValSerIl" +
     "eProTrpThrHisLysValGlyAsnPheThr\nGlyLeuTyrSerSerThrValProVal" +
@@ -14608,10 +14949,10 @@ function wdeTestDataString_032() {
     "ValTyrValProSerAlaLeuAsnProAlaAspAspProSer\nArgGlyArgLeuGlyL" +
     "euSerArgProLeuLeuArgLeuProPheArgProThrThrGly\nArgThrSerLeuTy" +
     "rAlaAspSerProSerValProSerHisLeuProAspArgValHis\nPheAlaSerPro" +
-    "LeuHisValAlaTrpArgProPro***\n\n&gt;test_546_49_F\nMetLeuValP" +
+    "LeuHisValAlaTrpArgProPro***\n\n&gt;Hepatitis_B_Virus,_complete_sequence._546_49_F\nMetLeuValP" +
     "heLeuGlyLeuIleArgTrpGlyThrLeuLeuGlyPheIleLeuLeuLeu\nTyrLeuSe" +
     "rLeuIleLeuIleGlyLysHisHisLeuPheLeuIleTyrIleTyrThrLys\nThrLeu" +
-    "SerLysAsnValAsnSerLeu***\n\n&gt;test_948_389_F\nMetGlyGlnAsn" +
+    "SerLysAsnValAsnSerLeu***\n\n&gt;Hepatitis_B_Virus,_complete_sequence._948_389_F\nMetGlyGlnAsn" +
     "LeuSerThrSerAsnProLeuGlyPhePheProAspHisGlnLeuAsp\nProAlaPheA" +
     "rgAlaAsnThrAlaAsnProAspTrpAspPheAsnProAsnLysAspThr\nTrpProAs" +
     "pAlaAsnLysValGlyAlaGlyAlaPheGlyLeuGlyPheThrProProHis\nGlyGly" +
@@ -14632,16 +14973,16 @@ function wdeTestDataString_032() {
     "erTrpLeuSerLeuLeuVal\nProPheValGlnTrpPheValGlyLeuSerProThrVa" +
     "lTrpLeuSerValIleTrpMet\nMetTrpTyrTrpGlyProSerLeuTyrSerIleLeu" +
     "SerProPheLeuProLeuLeuPro\nIlePhePheCysLeuTrpValTyrIle***\n\n" +
-    "&gt;test_2137_31_F\nMetGlyLeuLeuSerLysPheTyrGlyLeuCysHisTrpM" +
+    "&gt;Hepatitis_B_Virus,_complete_sequence._2137_31_F\nMetGlyLeuLeuSerLysPheTyrGlyLeuCysHisTrpM" +
     "etLeuTrpValLeuAlaThr\nArgThrHisHisThrLysAsnGlnArgMetPhe***\n" +
-    "\n&gt;test_2166_56_F\nMetSerLeuAspValMetGlyProCysHisLysAsnTh" +
+    "\n&gt;Hepatitis_B_Virus,_complete_sequence._2166_56_F\nMetSerLeuAspValMetGlyProCysHisLysAsnTh" +
     "rSerTyrLysLysSerLysAsn\nValLeuGluAsnPheLeuLeuThrGlyLeuLeuIle" +
     "GlyLysTyrValAsnGluLeuTrp\nValPheTrpValLeuLeuProLeuLeuHisAsnV" +
-    "alValIleLeuArg***\n\n&gt;test_2269_31_F\nMetSerThrAsnCysGlyS" +
+    "alValIleLeuArg***\n\n&gt;Hepatitis_B_Virus,_complete_sequence._2269_31_F\nMetSerThrAsnCysGlyS" +
     "erPheGlyPheCysCysProPheTyrThrMetTrpLeuSer\nCysValAspAlaPheVa" +
-    "lCysMetTyrSerIle***\n\n&gt;test_2346_24_F\nMetHisValPheAsnLe" +
+    "lCysMetTyrSerIle***\n\n&gt;Hepatitis_B_Virus,_complete_sequence._2346_24_F\nMetHisValPheAsnLe" +
     "uSerArgLeuSerLeuSerArgGlnLeuThrArgProPheCys\nValAsnAsnThr***" +
-    "\n\n&gt;test_2656_154_F\nMetAlaAlaArgLeuCysCysGlnLeuAspProAl" +
+    "\n\n&gt;Hepatitis_B_Virus,_complete_sequence._2656_154_F\nMetAlaAlaArgLeuCysCysGlnLeuAspProAl" +
     "aArgAspValLeuCysLeuArgPro\nValGlyAlaGluSerCysGlyArgProPheSer" +
     "GlySerLeuGlyThrLeuSerSerPro\nSerProSerAlaValProThrAspHisGlyA" +
     "laHisLeuSerLeuArgGlyLeuProVal\nCysAlaPheSerSerAlaGlyProCysAl" +
@@ -14649,7 +14990,7 @@ function wdeTestDataString_032() {
     "ProLysValLeuHisLysArgThrLeuGlyLeu\nSerAlaMetSerThrThrAspLeuG" +
     "luAlaTyrPheLysAspCysLeuPheLysAspTrp\nGluGluLeuGlyGluGluIleAr" +
     "gLeuLysValPheValLeuGlyGlyCysArgHisLys\nLeuValCysAlaProAlaPro" +
-    "CysAsnPhePheThrSerAla***\n\n&gt;test_3096_212_F\nMetGlnLeuPh" +
+    "CysAsnPhePheThrSerAla***\n\n&gt;Hepatitis_B_Virus,_complete_sequence._3096_212_F\nMetGlnLeuPh" +
     "eHisLeuCysLeuIleIleSerCysSerCysProThrValGlnAlaSer\nLysLeuCys" +
     "LeuGlyTrpLeuTrpGlyMetAspIleAspProTyrLysGluPheGlyAla\nThrValG" +
     "luLeuLeuSerPheLeuProSerAspPhePheProSerValArgAspLeuLeu\nAspTh" +
@@ -14660,58 +15001,58 @@ function wdeTestDataString_032() {
     "\nArgGluThrValIleGluTyrLeuValSerPheGlyValTrpIleArgThrProProA" +
     "la\nTyrArgProProAsnAlaProIleLeuSerThrLeuProGluThrThrValValAr" +
     "gArg\nArgGlyArgSerProArgArgArgThrProSerProArgArgArgArgSerGln" +
-    "SerPro\nArgArgArgArgSerGlnSerArgGluSerGlnCys***\n\n&gt;test_" +
+    "SerPro\nArgArgArgArgSerGlnSerArgGluSerGlnCys***\n\n&gt;Hepatitis_B_Virus,_complete_sequence._" +
     "3134_22_F\nMetSerTyrCysSerSerLeuGlnAlaValProTrpValAlaLeuGlyH" +
-    "isGlyHisArg\nProLeu***\n\n&gt;test_8_14_R\nMetSerMetProGlnSe" +
-    "rHisProArgHisSerLeuGluAla***\n\n&gt;test_655_62_R\nMetTyrIle" +
+    "isGlyHisArg\nProLeu***\n\n&gt;Hepatitis_B_Virus,_complete_sequence._8_14_R\nMetSerMetProGlnSe" +
+    "rHisProArgHisSerLeuGluAla***\n\n&gt;Hepatitis_B_Virus,_complete_sequence._655_62_R\nMetTyrIle" +
     "ArgLysArgTrpCysPheProMetArgIleLysAspArgTyrSerArgArg\nIleLysP" +
     "roSerLysValProHisLeuMetSerProArgAsnThrAsnIleGluIlePro\nGluIl" +
     "eGluIlePheCysAspAlaAlaIleGluThrPheValCysGluAlaArgGluPhe\nPhe" +
-    "Phe***\n\n&gt;test_669_15_R\nMetSerTrpCysLysCysIleLeuGlyLysA" +
-    "spGlyValPheGln***\n\n&gt;test_814_13_R\nMetPheTrpIleIleArgPh" +
-    "eAsnThrLeuIleGlnTrp***\n\n&gt;test_923_28_R\nMetValThrHisLys" +
+    "Phe***\n\n&gt;Hepatitis_B_Virus,_complete_sequence._669_15_R\nMetSerTrpCysLysCysIleLeuGlyLysA" +
+    "spGlyValPheGln***\n\n&gt;Hepatitis_B_Virus,_complete_sequence._814_13_R\nMetPheTrpIleIleArgPh" +
+    "eAsnThrLeuIleGlnTrp***\n\n&gt;Hepatitis_B_Virus,_complete_sequence._923_28_R\nMetValThrHisLys" +
     "MetArgArgTyrValLeuPheLeuSerTyrIleIleTyrProPro\nSerIleGluCysV" +
-    "alAsnSerVal***\n\n&gt;test_1101_17_R\nMetLeuGlnLeuLeuProCysT" +
-    "rpArgLeuAlaArgCysProCysTrpAsp***\n\n&gt;test_1262_15_R\nMetS" +
-    "erValSerGlnArgTrpArgGlnArgGlyArgLeuProSer***\n\n&gt;test_144" +
+    "alAsnSerVal***\n\n&gt;Hepatitis_B_Virus,_complete_sequence._1101_17_R\nMetLeuGlnLeuLeuProCysT" +
+    "rpArgLeuAlaArgCysProCysTrpAsp***\n\n&gt;Hepatitis_B_Virus,_complete_sequence._1262_15_R\nMetS" +
+    "erValSerGlnArgTrpArgGlnArgGlyArgLeuProSer***\n\n&gt;Hepatitis_B_Virus,_complete_sequence._144" +
     "7_60_R\nMetPheSerMetPheSerAlaGlySerProIleLeuGluLysIleAspAspL" +
     "ysGlyGlu\nAlaValValArgThrGlyPheThrValProGluLeuGluProProAlaGl" +
     "yLysTyrArg\nProLeuThrLeuGlySerCysArgValTrpTrpLysValValGluPhe" +
-    "HisCysMetAla\n***\n\n&gt;test_1711_20_R\nMetArgHisSerSerArgM" +
-    "etLysArgLysMetIleLysArgArgArgHisIleGlnArg\n***\n\n&gt;test_1" +
+    "HisCysMetAla\n***\n\n&gt;Hepatitis_B_Virus,_complete_sequence._1711_20_R\nMetArgHisSerSerArgM" +
+    "etLysArgLysMetIleLysArgArgArgHisIleGlnArg\n***\n\n&gt;Hepatitis_B_Virus,_complete_sequence._1" +
     "797_29_R\nMetValProCysTrpLeuLeuArgIleLeuGluLeuGluAspLysArgAl" +
-    "aThrTyrLeu\nAspSerProGluGluProThrArgArg***\n\n&gt;test_1810_" +
+    "aThrTyrLeu\nAspSerProGluGluProThrArgArg***\n\n&gt;Hepatitis_B_Virus,_complete_sequence._1810_" +
     "24_R\nMetGlnValArgHisGlyProValLeuValValGluAspProGlyIleArgGly" +
-    "GlnThr\nGlyAsnIlePro***\n\n&gt;test_1891_23_R\nMetGlyIleGlnV" +
+    "GlnThr\nGlyAsnIlePro***\n\n&gt;Hepatitis_B_Virus,_complete_sequence._1891_23_R\nMetGlyIleGlnV" +
     "alGlnPheProSerGluGlyLeuValGlnGlnGlnGluGlyTyrIle\nGluValPro**" +
-    "*\n\n&gt;test_1899_22_R\nMetMetGlyTrpGluTyrArgCysAsnPheArgPr" +
-    "oLysValTrpTyrSerAsnArgArg\nAspThr***\n\n&gt;test_2113_45_R\n" +
+    "*\n\n&gt;Hepatitis_B_Virus,_complete_sequence._1899_22_R\nMetMetGlyTrpGluTyrArgCysAsnPheArgPr" +
+    "oLysValTrpTyrSerAsnArgArg\nAspThr***\n\n&gt;Hepatitis_B_Virus,_complete_sequence._2113_45_R\n" +
     "MetTyrThrGlnArgGlnLysLysIleGlyAsnSerGlyLysLysGlyLeuLysMetLeu" +
     "\nTyrArgLeuGlyProGlnTyrHisIleIleHisIleThrGluSerGlnThrValGlyG" +
-    "lu\nSerProThrAsnHis***\n\n&gt;test_2351_13_R\nMetHisThrLysAl" +
-    "aSerThrGlnAspAsnHisIleVal***\n\n&gt;test_2502_25_R\nMetThrLy" +
+    "lu\nSerProThrAsnHis***\n\n&gt;Hepatitis_B_Virus,_complete_sequence._2351_13_R\nMetHisThrLysAl" +
+    "aSerThrGlnAspAsnHisIleVal***\n\n&gt;Hepatitis_B_Virus,_complete_sequence._2502_25_R\nMetThrLy" +
     "sProGlnProValGlyValAlaSerAlaAsnThrTrpHisArgProGlyArg\nCysArg" +
-    "AlaThrGly***\n\n&gt;test_2551_133_R\nMetAspArgGlnArgSerArgLy" +
+    "AlaThrGly***\n\n&gt;Hepatitis_B_Virus,_complete_sequence._2551_133_R\nMetAspArgGlnArgSerArgLy" +
     "sGlySerThrHisAlaLeuMetAlaHisAspGlnAla\nProAlaSerGlyGlyCysVal" +
     "SerLysHisLeuAlaGlnThrTrpProLeuProGlyAsn\nGlyValLysValGlnValL" +
     "euPheThrGlnLysGlyLeuValSerTrpArgGluSerGlu\nSerLeuLeuArgLeuAs" +
     "nThrCysIleGlnArgHisGlnArgArgIleThrThrLeuCys\nLysArgGlySerLys" +
     "ThrGlnLysThrHisAsnSerLeuThrTyrPheProIleAsnArg\nProValAsnArgL" +
     "ysPheSerLysThrPhePheAspPheLeuTyrAspValPheLeuTrp\nGlnGlyProIl" +
-    "eThrSerAsnAspIleThrHisLysIle***\n\n&gt;test_2604_31_R\nMetPh" +
+    "eThrSerAsnAspIleThrHisLysIle***\n\n&gt;Hepatitis_B_Virus,_complete_sequence._2604_31_R\nMetPh" +
     "eAlaProAspLeuLeuArgAlaLysGlnAlaAlaArgSerSerAlaValTrpIle\nGly" +
-    "ArgGlyAlaGluLysValProArgMetArg***\n\n&gt;test_2848_61_R\nMet" +
+    "ArgGlyAlaGluLysValProArgMetArg***\n\n&gt;Hepatitis_B_Virus,_complete_sequence._2848_61_R\nMet" +
     "ArgArgHisArgArgGlyValArgValLysArgGlyAlaProArgGlyArgSerGlu\nA" +
     "rgGlnThrGluLysGlyThrArgGluSerGlnAlaThrProArgArgValValArgArg\n" +
     "IleGlnArgArgArgAspValAsnLysGlyArgProAlaGlnAspProValGlySerThr" +
-    "\nAla***\n\n&gt;test_2891_95_R\nMetArgArgAlaGluValLysArgSerA" +
+    "\nAla***\n\n&gt;Hepatitis_B_Virus,_complete_sequence._2891_95_R\nMetArgArgAlaGluValLysArgSerA" +
     "laHisGlyProAlaAspGluLysAlaGlnThr\nGlySerProArgLysGluArgCysAl" +
     "aProTrpSerValGlyThrAlaAspGlyGluGly\nAspGluArgValProSerAspPro" +
     "GluLysGlyArgProGlnAspSerAlaProThrGly\nArgLysGlnArgThrSerArgA" +
     "laGlySerSerTrpGlnHisSerLeuAlaAlaMetGlu\nThrMetTyrIleCysGlyIl" +
-    "eGlyGlnGlnSerTyrGlnSerArg***\n\n&gt;test_2986_37_R\nMetProGl" +
+    "eGlyGlnGlnSerTyrGlnSerArg***\n\n&gt;Hepatitis_B_Virus,_complete_sequence._2986_37_R\nMetProGl" +
     "nGlyArgSerLeuThrLeuLeuArgValGlnGluSerSerTyrValArgPro\nTrpAla" +
-    "IlePheGlyGlyArgSerArgTrpSerProCysAspValGlnArg***\n\n&gt;test" +
+    "IlePheGlyGlyArgSerArgTrpSerProCysAspValGlnArg***\n\n&gt;Hepatitis_B_Virus,_complete_sequence." +
     "_3097_20_R\nMetValLeuValArgArgProIleTyrAlaTyrSerLeuLeuValGln" +
     "ArgProLeuThr\n***\n\n</pre>";
     return str;
@@ -19532,14 +19873,14 @@ function wdeTestDataString_053() {
     '      ArgTrpProArgValGlyTrpProArg\n' +
     '     GlyGlyHisGlyLeuGlyGlyHisGly\n' +
     '\n\n</pre>\n' +
-    '<pre>&gt;test_8_7_R\n' +
+    '<pre>&gt;Ring_8_7_R\n' +
     'MetAlaAlaAlaMetGlyGly***\n\n' +
-    '&gt;test_22_6_F\n' +
+    '&gt;Ring_22_6_F\n' +
     'MetAlaAlaAlaMetAla***\n\n' +
     '</pre>\n' +
-    '<pre>&gt;test_1_7_R\n' +
+    '<pre>&gt;Ring_1_7_R\n' +
     'MetAlaAlaAlaMetGlyGly***\n\n' +
-    '&gt;test_15_6_F\n' +
+    '&gt;Ring_15_6_F\n' +
     'MetAlaAlaAlaMetAla***\n\n' +
     '</pre>';
     return str;
@@ -19563,29 +19904,29 @@ function wdeTestDataString_055() {
     "  961 |         |         |         |         |         |         |\n" +
     "       CCCCCCCCCCCCCCCCCCCC\n" +
     " 1021 |         |         |\n" +
-    ">test_981_3_F\n" +
-    ">test_1012_3_R\n" +
+    ">Selection_981_3_F\n" +
+    ">Selection_1012_3_R\n" +
     "Sequence Start: 0\n" +
     "     CCCCCCCCCCCCCCCCCCCCATGGCCGCCTAACCCCCCCCTTAGGCGGCCATCCCCCCCC\n" +
     "  0 |         |         |         |         |         |         |\n" +
     "     CCCCCCCCCCCCCCCCCCCC\n" +
     " 60 |         |         |\n" +
-    ">test_20_3_F\n" +
-    ">test_51_3_R\n" +
+    ">Selection_20_3_F\n" +
+    ">Selection_51_3_R\n" +
     "Sequence Start: 1\n" +
     "     CCCCCCCCCCCCCCCCCCCCATGGCCGCCTAACCCCCCCCTTAGGCGGCCATCCCCCCCC\n" +
     "  1 |         |         |         |         |         |         |\n" +
     "     CCCCCCCCCCCCCCCCCCCC\n" +
     " 61 |         |         |\n" +
-    ">test_21_3_F\n" +
-    ">test_52_3_R\n" +
+    ">Selection_21_3_F\n" +
+    ">Selection_52_3_R\n" +
     "Index 0, Sequence Start: Seq\n" +
     "       CCCCCCCCCCCCCCCCCCCCATGGCCGCCTAACCCCCCCCTTAGGCGGCCATCCCCCCCC\n" +
     "  960 |         |         |         |         |         |         |\n" +
     "       CCCCCCCCCCCCCCCCCCCC\n" +
     " 1020 |         |         |\n" +
-    ">test_980_3_F\n" +
-    ">test_1011_3_R\n";
+    ">Selection_980_3_F\n" +
+    ">Selection_1011_3_R\n";
     return str;
 }
 
@@ -20024,6 +20365,132 @@ window.wdeTestDataString_078 = wdeTestDataString_078;
 function wdeTestDataString_078() {
     var str = "Read again: a=b==c, all settings the same: true\n" +
     "Back: User_Seq\n";
+    return str;
+}
+
+window.wdeTestDataString_079 = wdeTestDataString_079;
+function wdeTestDataString_079() {
+    var str = "GenBank: Mini, acgtacgtacgt, 1 features\n" +
+    "GenBank with empty lines: Mini, acgtacgtacgt, 1 features\n" +
+    "FASTA with an empty line: My plasmid, ACGTACGTACGT, 0 features\n" +
+    "FASTA with Windows line ends: My plasmid, ACGTACGTACGT, 0 features\n" +
+    "Library with an empty line: 1 features, abc gtacgt\n";
+    return str;
+}
+
+window.wdeTestDataString_080 = wdeTestDataString_080;
+function wdeTestDataString_080() {
+    var str = "WDE_restriction_sites and back: 10,20\n" +
+    "WDE_translate and back: 10,20\n" +
+    "WDE_features and back: 10,20\n" +
+    "Cursor: 25,25\n" +
+    "Translate Selection: GGGTTTTTACACACACAC\n" +
+    "3182 bases: 3000,3100, view at 0\n";
+    return str;
+}
+
+window.wdeTestDataString_081 = wdeTestDataString_081;
+function wdeTestDataString_081() {
+    var str = "Minimum 10: stored 10, ORFs \n" +
+    "Minimum 7: stored 7, ORFs >ORF_4_8_F\n" +
+    "Minimum 10: stored 10, ORFs \n";
+    return str;
+}
+
+window.wdeTestDataString_082 = wdeTestDataString_082;
+function wdeTestDataString_082() {
+    var str = "gene: first part of a long name\n" +
+    "CDS: a long product\n" +
+    "misc_feature: a note over two lines\n" +
+    "Library:\n" +
+    "a long product: gtacgt\n" +
+    "first part of a long name: gtacgt\n";
+    return str;
+}
+
+window.wdeTestDataString_083 = wdeTestDataString_083;
+function wdeTestDataString_083() {
+    var str = "f00: solid rgb(255, 0, 0), transparent rgb(255, 170, 170)\n" +
+    "ff0000: solid rgb(255, 0, 0), transparent rgb(255, 170, 170)\n" +
+    "0c0: solid rgb(0, 204, 0), transparent rgb(170, 238, 170)\n" +
+    "00cc00: solid rgb(0, 204, 0), transparent rgb(170, 238, 170)\n" +
+    "f00 and 00f: solid rgb(255, 0, 0), transparent rgb(212, 141, 184)\n" +
+    "ff0000 and 0000ff: solid rgb(255, 0, 0), transparent rgb(212, 141, 184)\n";
+    return str;
+}
+
+window.wdeTestDataString_084 = wdeTestDataString_084;
+function wdeTestDataString_084() {
+    var str = "'My plasmid': >My_plasmid_4_13_F\n" +
+    "'  two  spaces ': >two_spaces_4_13_F\n" +
+    "'': >ORF_4_13_F\n" +
+    "'A&B <C>': >A&B_<C>_4_13_F\n" +
+    "Saved: A&B <C>_translation.fa | >A&B_<C>_4_13_F\n";
+    return str;
+}
+
+window.wdeTestDataString_085 = wdeTestDataString_085;
+function wdeTestDataString_085() {
+    var str = "MINI       12 bp    mRNA    linear   01-JAN-2020\n" +
+    "  -> LOCUS       MINI       12 bp    mRNA    linear date\n" +
+    "MINI       12 bp    ss-RNA  circular 01-JAN-2020\n" +
+    "  -> LOCUS       MINI       12 bp    ss-RNA  circular date\n" +
+    "MINI       12 bp ds-DNA circular\n" +
+    "  -> LOCUS       MINI       12 bp    ds-DNA  circular       date\n" +
+    "MINI       12 bp    ss-snoRNA linear 01-JAN-2020\n" +
+    "  -> LOCUS       MINI       12 bp    ss-snoRNA linear date\n" +
+    "MINI       12 bp            circular 01-JAN-2020\n" +
+    "  -> LOCUS       MINI       12 bp    DNA     circular date\n" +
+    "FASTA after mRNA\n" +
+    "  -> LOCUS       8 bp    DNA     circular       date\n";
+    return str;
+}
+
+window.wdeTestDataString_086 = wdeTestDataString_086;
+function wdeTestDataString_086() {
+    var str = "Saved:  /note=\"revCol(00ff00) tag(abc)\" /note=\"forCol(f00) tag(def)\"\n" +
+    "Read again: abc, colors D 00ff00\n" +
+    "Read again: def, colors f00 D\n" +
+    "Library:  /note=\"revCol(0000ff) tag(lib)\" /note=\"forCol(00ff00) tag(lib2)\"\n";
+    return str;
+}
+
+window.wdeTestDataString_087 = wdeTestDataString_087;
+function wdeTestDataString_087() {
+    var str = "Saved:  tag(lacZ (alpha\\))\" tag(5\"\" end)\" tag(1\\) first)\" tag(a\\\\b)\" tag(c\\\\\\))\" tag(plain)\" tag(noted (x\\)) say \"\"hi\"\" (twice)\"\n" +
+    "Read again: lacZ (alpha) | /note=\"\"\n" +
+    "Read again: 5\" end | /note=\"\"\n" +
+    "Read again: 1) first | /note=\"\"\n" +
+    "Read again: a\\b | /note=\"\"\n" +
+    "Read again: c\\) | /note=\"\"\n" +
+    "Read again: plain | /note=\"\"\n" +
+    "Read again: noted (x) | /note=\"say \"hi\" (twice)\"\n" +
+    "Library:\n" +
+    "1) first: TACCTT\n" +
+    "5\" end: TAGCAG\n" +
+    "a\\b: AATTCG\n" +
+    "c\\): TAGCAT\n" +
+    "lacZ (alpha): ATGCCG\n" +
+    "noted (x): CATAGT\n" +
+    "plain: GACTGA\n" +
+    "Old file: a\\b abc\n";
+    return str;
+}
+
+window.wdeTestDataString_088 = wdeTestDataString_088;
+function wdeTestDataString_088() {
+    var str = "Saved:  tag(a$&b)\" tag(c$'d)\" tag(e$`f)\" tag(g$$h)\" tag(cost) pay $& or $$\"\n" +
+    "Read again: a$&b | /note=\"\"\n" +
+    "Read again: c$'d | /note=\"\"\n" +
+    "Read again: e$`f | /note=\"\"\n" +
+    "Read again: g$$h | /note=\"\"\n" +
+    "Read again: cost | /note=\"pay $& or $$\"\n" +
+    "Library:\n" +
+    "a$&b: ATGCCG\n" +
+    "c$'d: TAGCAG\n" +
+    "cost: TAGCAT\n" +
+    "e$`f: TACCTT\n" +
+    "g$$h: AATTCG\n";
     return str;
 }
 
