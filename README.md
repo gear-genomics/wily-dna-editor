@@ -10,6 +10,8 @@ Try it out:
 
 [The Wily-DNA-Editor at www.gear-genomics.com/wily-dna-editor](https://www.gear-genomics.com/wily-dna-editor)
 
+[The Wily-DNA-Editor at gear-genomics.github.io/wily-dna-editor](https://gear-genomics.github.io/wily-dna-editor/)
+
 Download Program and Source Code
 --------------------------------
 

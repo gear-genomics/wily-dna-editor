@@ -7,6 +7,7 @@ The Wily DNA Editor is a browser-only DNA sequence editor in plain JavaScript, w
 ## Working mode
 
 - Work step by step: make one small change, explain it, then wait for the go before the next one. The maintainer wants to follow every change.
+- The same change in several places (old versions, parallel code, the same text elsewhere) is one step: find all places first, then do them together or ask once.
 - Wily runs on the user's machine with the user's own data. It has to work and be robust, but it need not be hardened against every variation of input data; if it crashes, the user reloads.
 
 ## Commands
