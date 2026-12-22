@@ -160,7 +160,7 @@ function wdeHideTabs() {
 
 function wdeCountUp() {
     var client = new XMLHttpRequest();
-    client.open('GET', 'https://wily-dna-editor.com/cgi-bin/wdeStatisticsCountOne.cgi');
+    client.open('GET', 'https://wily-dna-editor.com/cgi-bin/wdeStatisticsCountOne.cgi?version=' + encodeURIComponent(wdeVVersion));
     client.send();
 }
 
@@ -583,7 +583,20 @@ function wdeKeyPressEvent(e) {
 
 function wdeSendP3P(){
     mainForm.elements["SEQUENCE_TEMPLATE"].value = wdeCleanSeq(window.frames['WDE_RTF'].document.body.innerHTML);
-    mainForm.submit();
+    // Send only the fields Primer3Plus knows, it warns about every other field of mainForm
+    var form = document.createElement("form");
+    form.setAttribute("method", "post");
+    form.setAttribute("action", mainForm.action);
+    var names = ["SEQUENCE_ID", "SEQUENCE_TEMPLATE"];
+    for (var i = 0; i < names.length; i++) {
+        var field = document.createElement("input");
+        field.setAttribute("type", "hidden");
+        field.setAttribute("name", names[i]);
+        field.setAttribute("value", mainForm.elements[names[i]].value);
+        form.appendChild(field);
+    }
+    document.body.appendChild(form);
+    form.submit();
 }
 
 function wdeNewWindow(){

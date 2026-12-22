@@ -2,7 +2,7 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-The Wily DNA Editor is a browser-only DNA sequence editor in plain JavaScript, without framework or backend. All calculation happens on the user's machine; a sequence leaves the browser only through the "Send to Primer3Plus" button.
+The Wily DNA Editor is a browser-only DNA sequence editor in plain JavaScript, without framework or backend. All calculation happens on the user's machine; a sequence leaves the browser only through the "Send to Primer3Plus" button, and the usage counter (`wdeCountUp()`, `cgi_bin/wdeStatisticsCountOne.cgi`) gets only the version number.
 
 ## Working mode
 
@@ -28,6 +28,7 @@ The suite runs only inside a browser: Settings tab, "Run Tests For All Functions
 
 - Headless: serve `site` as above, drive Firefox through `geckodriver`, execute `wdeLoadTestSeq('TA')` and poll `window.frames['WDE_TEST_OUT'].document.body.innerText` for `Finished Tests`.
 - Use a separate browser profile. A run resets the saved settings and replaces the feature library in `localStorage` until it has finished.
+- In that profile map `wily-dna-editor.com` and `primer3plus.com`, each with and without `www.`, to localhost (Firefox pref `network.dns.localDomains`): every page load calls the usage counter, and every upload leaves a file on the Primer3Plus server.
 - Single tests cannot be selected: `wdeTestAll()` is one sequence, and tests reuse the state left by earlier ones.
 - Prefer Firefox: only Firefox forgets the selection of the hidden main field, so only there the test for it can fail.
 - Expected results are literal HTML, SVG, JSON and GenBank strings in `wdeTestDataString_NNN()`, so any change to generated markup fails a test. The checkbox next to the button downloads expected (`_A_LIB`) and current (`_B_CUR`) output; the `if (0)` blocks in `wdeTestOutComp()` write a new expected string.
@@ -45,8 +46,9 @@ The suite runs only inside a browser: Settings tab, "Run Tests For All Functions
 - **State is global arrays with positional columns**, documented at the top of the file. Feature locations stay GenBank strings like `complement(join(1..20,40..60))` and are always 1-based, whatever index the user displays (`wdeZeroOne`).
 - **Parallel code:** Features and Feature Library tab (`...FFeat...` / `...FLib...`, `wdeReadFile` / `wdeReadLibFile`, `wdeSaveGenBank` / `wdeSaveLibFile`), and the site search in `wdeFindUserSeq` / `wdeFindREOnSeq`. A fix in one usually belongs in the other.
 - **A new setting** touches `wdeLoadLocalStorage`, `wdeSettingsToString`, `wdeStringToSettings` and `wdeResetInterface`.
-- **`wdeSendP3P()`** posts `SEQUENCE_ID` and `SEQUENCE_TEMPLATE` to `/api/v1/upload` of the Primer3Plus server (github.com/primer3-org/primer3plus, `server/server.py`).
+- **`wdeSendP3P()`** posts `SEQUENCE_ID` and `SEQUENCE_TEMPLATE` to `/api/v1/upload` of the Primer3Plus server (github.com/primer3-org/primer3plus, `server/server.py`). Send only tags Primer3Plus knows, it warns about every other field.
 - **Version:** `wdeVVersion` in `wilyDNAEditor.js` is the one shown to users.
+- **Old versions** in `site/v1_3_2/` and `site/v0_9_13/` stay online as they are: change them only when the maintainer asks. 1.3.2 shares the `wde_` keys in `localStorage` with the current version, so a new storage format needs new key names.
 - **Text from users** goes into `replace()` only through a function (`function() { return text; }`): in a replacement string `$&`, `$'`, `` $` `` and `$$` have a meaning.
 - **Indentation:** spaces, never tabs (4 in JavaScript and Perl). Only `array_features_curated.txt` and the table inside `Create_Array_from_Features.pl` need tabs, as column separators.
 

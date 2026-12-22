@@ -79,13 +79,39 @@
     .WDE_top_bar_cell { border:0; padding:0.4em;background-color:#ccccff; }
     .WDE_top_bar_title { font-size: 2.2em; font-weight:700; }
     .WDE_top_bar_explain { font-size: 1.0em; font-weight:500 }
-    .WDE_top_bar_link { font-weight:bold }
+    .WDE_top_bar_link { font-weight:bold; text-decoration: none; }
+    .WDE_top_bar_link:visited, .wde_footer_link:visited { color: blue; }
     .WDE_table_no_border { border:0; width:100%; empty-cells:show; }
     .WDE_note { background-color:rgb(255,120,60); padding:0px; }
 
     textarea#sequenceTextarea { font-family:Courier,monospace; width:95%; }
+
+    .wde_footer_bar {
+        float:left;
+        width: 900px;
+        padding: 0px;
+        margin: 8px 0 8px 0;
+        border: 2px solid #ccccff;
+        background-color: white;
+        text-align: left;
+    }
+    .wde_footer_l {
+        float: left;
+        margin: 8px;
+        font-size: 80%;
+        font-family: Arial;
+        font-weight: bold;
+        text-align: left;
+    }
+    .wde_footer_r {
+        float: right;
+        margin: 8px;
+        font-size: 80%;
+        font-family: Arial;
+        font-weight: bold;
+        text-align: left;
+    }
   </style>
-  <link rel="canonical" href="https://wily-dna-editor.com/more.html" />
 </head>
 
 
@@ -106,15 +132,15 @@
        <td class="WDE_top_bar_cell" rowspan="2"><a class="WDE_top_bar_title">The Wily DNA Editor</a><br>
        <a class="WDE_top_bar_explain" id="top">master DNA sequences, plasmids and restriction enzyme digests</a>
        </td>
-       <td class="WDE_top_bar_cell"><a class="WDE_top_bar_link" href="index.html">Back</a>
+       <td class="WDE_top_bar_cell"><a class="WDE_top_bar_link" href="https://www.gear-genomics.com/">GEAR</a>
        </td>
-       <td class="WDE_top_bar_cell"><a class="WDE_top_bar_link" href="https://github.com/gear-genomics/wily-dna-editor">Source Code</a>
+       <td class="WDE_top_bar_cell"><a class="WDE_top_bar_link" href="https://github.com/gear-genomics/wily-dna-editor" target="_blank">Source Code</a>
        </td>
      </tr>
      <tr>
        <td class="WDE_top_bar_cell"><a class="WDE_top_bar_link" href="help.html">Help</a>
        </td>
-       <td class="WDE_top_bar_cell"><a class="WDE_top_bar_link" href="about.html">About</a>
+       <td class="WDE_top_bar_cell"><a class="WDE_top_bar_link" href="index.html">Back</a>
        </td>
      </tr>
    </table>
@@ -126,18 +152,26 @@
   <p>The tool to master DNA sequences, plasmids and restriction enzyme digests.
   </p>
 
-<h2><a href="https://wily-dna-editor.com/cgi-bin/wdeStatistics.cgi">Statistics of Wiley DNA Editor Usage</a></h2>
-  <p>Prints statistics about Wiley DNA Editor usage.
-  </p>
-
-<h2><a href="https://primer3plus.com/cgi-bin/dev/primer3plus.cgi">Primer3Plus</a></h2>
+<h2><a href="https://www.gear-genomics.com/primer3plus/">Primer3Plus</a></h2>
   <p>Pick PCR primers using primer3.
   </p>
 
 <br />
 
-<div id="WDE_footer"><a>&copy; by A. Untergasser</a></div>
+</div>
 
+<div class="wde_footer_bar">
+  <div class="wde_footer_l">
+    GEAR &#126;
+    <a target="_blank" class="wde_footer_link" href="https://www.gear-genomics.com"> Home </a> &#183;
+    <a target="_blank" class="wde_footer_link" href="https://github.com/gear-genomics"> GEAR-GitHub </a> &#183;
+    <a target="_blank" class="wde_footer_link" href="https://www.gear-genomics.com/terms"> Terms of Use </a> &#183;
+    <a target="_blank" class="wde_footer_link" href="https://www.gear-genomics.com/contact"> Contact Us </a>
+  </div>
+  <div class="wde_footer_r">
+    Supported by
+    <a target="_blank" class="wde_footer_link" href="https://www.embl.de">EMBL</a>
+  </div>
 </div>
 
 </div>  

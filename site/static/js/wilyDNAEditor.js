@@ -37,7 +37,7 @@
 var wdeVVersion = "1.4.1";
 
 // Link to Primer3Plus
-const uploadTargetP3P = "https://gear.embl.de/primer3plus/api/v1/upload";
+const uploadTargetP3P = "https://www.primer3plus.com/primer3plus/api/v1/upload";
 
 // Display Variables
 var testInstr = 0;
@@ -140,7 +140,12 @@ var wdeMainSel = null; // Selected on the main tab as in wdeGetSelBases(), see w
 var wdeInTestRun = 0;
 
 document.addEventListener("DOMContentLoaded", function() {
+  // Start only on the editor page, about.html loads this file just for wdeVersion()
+  if (document.getElementById("WDE_RTF") == null) {
+    return;
+  }
   wdeActivateStartup();
+  wdeCountUp();
   browseTabFunctionality('WDE_main_tab');
 });
 
@@ -283,6 +288,16 @@ window.wdeVersion = wdeVersion;
 function wdeVersion(){
     var version = "Wily DNA Editor - Version: " + wdeVVersion;
     document.getElementById("WDE_VERSION").innerHTML = version;
+}
+
+// Usage counter, one call per page load, sends only the version
+// (see cgi_bin/wdeStatisticsCountOne.cgi)
+window.wdeCountUp = wdeCountUp;
+function wdeCountUp(){
+    var url = "https://wily-dna-editor.com/cgi-bin/wdeStatisticsCountOne.cgi?version=" + encodeURIComponent(wdeVVersion);
+    var client = new XMLHttpRequest();
+    client.open("GET", url);
+    client.send();
 }
 
 window.wdeTestAlert = wdeTestAlert;
