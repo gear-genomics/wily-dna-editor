@@ -436,6 +436,18 @@ function wdeTestAll() {
     wdeTestAddToOutput(testName + " - ");
     wdeTestOutComp(wdeTestDataString_094(), wdeTestFeatureTabs(), "No", testName, downloadDiff);
 
+    testName = "Files without title, table or ring";
+    wdeTestAddToOutput(testName + " - ");
+    wdeTestOutComp(wdeTestDataString_095(), wdeTestUnusualFiles(), "No", testName, downloadDiff);
+
+    testName = "Locations on both strands and in other entries";
+    wdeTestAddToOutput(testName + " - ");
+    wdeTestOutComp(wdeTestDataString_096(), wdeTestLocations(), "No", testName, downloadDiff);
+
+    testName = "Saving features, switches and the library on a ring";
+    wdeTestAddToOutput(testName + " - ");
+    wdeTestOutComp(wdeTestDataString_097(), wdeTestLibraryRing(), "No", testName, downloadDiff);
+
     wdeSelREdeselect();
     wdeTGUserSel(0);
 
@@ -745,11 +757,6 @@ function wdeTestLeadingZero(num) {
     } else {
         return num.toString();
     }
-}
-
-window.wdeTestAlert = wdeTestAlert;
-function wdeTestAlert() {
-    alert("Test was run");
 }
 
 window.wdeTestOutComp = wdeTestOutComp;
@@ -1699,6 +1706,7 @@ function wdeTestSpecialNames() {
                     ["a<b","complement(41..50)","5'->3' <E>","U","D",wrongColor,"D","","",1],
                     ["c<d","52..58<b>","three","U","6464ff","D","D","","",1]];
     wdeTestLoadSeq("Seq " + name, "ACGTACGTAC".repeat(6), features);
+    wdeTGCircularLinear(1);
     wdeDigMapDis('S');
     var out = "Circular map:\n" + wdeTestShowMapTexts();
     wdeTGCircularLinear(0);
@@ -2810,9 +2818,16 @@ function wdeTestUseTab(tab, button, getSaved) {
         }
         return lines;
     };
-    click("New");
-    wdeTestChange(tab + "TAG", "one");
-    wdeTestChange(tab + "LOC", "2..9");
+    const addNew = function(name, location) {
+        click("New");
+        wdeTestChange(tab + "TAG", name);
+        wdeTestChange(tab + "LOC", location);
+        // A feature of the library needs a sequence
+        if (document.getElementById(tab + "SEQ")) {
+            wdeTestChange(tab + "SEQ", "ACGTACGT");
+        }
+    };
+    addNew("one", "2..9");
     wdeTestChange(tab + "NOTE", "a note");
     wdeTestChange(tab + "QUALIF", "/gene=\"x\"");
     wdeTestChange(tab + "SHAPE", "Box");
@@ -2832,9 +2847,7 @@ function wdeTestUseTab(tab, button, getSaved) {
     out += "Set Default:\n" + wdeTestShowTab(tab) + showSaved();
     click("Save");
     out += "Save Changes:\n" + showSaved();
-    click("New");
-    wdeTestChange(tab + "TAG", "two");
-    wdeTestChange(tab + "LOC", "12..20");
+    addNew("two", "12..20");
     click("Save");
     out += "New Feature:\n" + wdeTestShowTab(tab);
     window.frames[tab + "L"].document.getElementsByTagName("tr")[1].cells[2].click();
@@ -2916,6 +2929,202 @@ function wdeTestFeatureTabs() {
     out += "Annotate Sequence:\n" + wdeTestShowTab("WDE_FEAT_");
     click("wdeDeleteLibButton");
     out += "Delete Library:\n" + wdeTestShowTab("WDE_LIB_");
+    wdeFeatureLib = library;
+    wdeLibFocUpdate(-1);
+    return out;
+}
+
+window.wdeTestUnusualFiles = wdeTestUnusualFiles;
+function wdeTestUnusualFiles() {
+    // What Wily makes of a file is shown as the GenBank file it saves, on one line and without the sequence
+    const locus = "LOCUS       MINI       12 bp    DNA     circular SYN 02-JAN-2020\n";
+    const title = "DEFINITION  a title\n";
+    const header = "ACCESSION   X1\nSOURCE      me\n";
+    const table = "FEATURES             Location/Qualifiers\n";
+    const gene = "     gene            2..9\n                     /gene=\"tet\"\n";
+    const origin = "ORIGIN      \n        1 acgtacgtac gt\n//\n";
+    const rest = title + header + table + gene + origin;
+    const files = [
+        ["Without FEATURES", "pUC19.gb", locus + title + header + origin],
+        ["Without DEFINITION", "pUC19.gbk", locus + header + table + gene + origin],
+        ["linear in the name", "pUC19.gb", "LOCUS       pUC_linear 12 bp    DNA     linear   SYN 02-JAN-2020\n" + rest],
+        ["circular in the name", "pUC19.gb", "LOCUS       pUC_circular 12 bp    DNA     linear   02-JAN-2020\n" + rest],
+        ["No shape, circular in the name", "pUC19.gb", "LOCUS       old circular 12 bp    DNA     02-JAN-2020\n" + rest],
+        ["Shape and date twice", "pUC19.gb", "LOCUS       pUC_linear 12 bp    DNA     linear 12 bp    DNA     linear SYN 02-JAN-2020\n" + rest],
+        ["Empty line behind FEATURES", "pUC19.gb", locus + title + header + table + "\n" + gene + origin],
+        ["CONTIG", "pUC19.gb", locus + title + header + table + gene + "CONTIG      join(X1.1:1..5,\n            X2.1:1..7)\n" + origin],
+        ["BASE COUNT", "pUC19.gb", locus + title + header + table + gene + "BASE COUNT        3 a      3 c      3 g      3 t\n" + origin],
+        ["Note without end", "pUC19.gb", locus + title + header + table + "     gene            2..9\n                     /note=\"\n" + origin],
+        ["FASTA without title", "pUC19.fa", ">\nACGT\n"],
+        ["Only bases", "my.plasmid.txt", "ACGT\n"]
+    ];
+    let out = "";
+    for (const [what, fileName, text] of files) {
+        // Only a GenBank file can tell that it is a ring
+        wdeTGCircularLinear(1);
+        const messages = wdeTestCatchAlerts(function() {
+            wdeSetSeq(wdeCleanSeq(wdeReadFile(text, fileName)));
+        });
+        const [savedName, content] = wdeSaveGenBank();
+        const lines = content.split("\nORIGIN")[0].replace(wdeGenBankDate(new Date()), "today");
+        out += what + ": " + savedName + ", " + document.getElementById("wdeCircularButton").value + "\n" + messages;
+        out += "  " + lines.replace(/\n/g, " | ").replace(/ +/g, " ") + "\n";
+    }
+    out += "Dates: " + wdeGenBankDate(new Date(2026, 0, 1)) + " " + wdeGenBankDate(new Date(2026, 11, 24)) + "\n";
+    wdeTGCircularLinear(1);
+    return out;
+}
+
+window.wdeTestLocations = wdeTestLocations;
+function wdeTestLocations() {
+    // A reference to another entry stays as it is, and the parts of join() and order() can lie on both strands.
+    // Every change starts with the file again
+    const seq = "AAAAACCCCCGGGGGTTTTTACACACACACGTGTGTGTGTAGAGAGAGAGCTCTCTCTCT";
+    const library = wdeFeatureLib;
+    const button = document.getElementById("WDE_FEAT_REVCOMP");
+    const load = function(location) {
+        const text = "LOCUS       REF        60 bp    DNA     linear   02-JAN-2020\nFEATURES             Location/Qualifiers\n" +
+                     "     CDS             " + location + "\n                     /gene=\"one\"\n" +
+                     "ORIGIN      \n        1 " + seq + "\n//\n";
+        wdeSetSeq(wdeCleanSeq(wdeReadFile(text, "ref.gb")));
+        browseTabFunctionality('WDE_main_tab');
+    };
+    const show = function() {
+        const locations = [];
+        for (const feature of wdeFeatures) {
+            locations.push(feature[1]);
+        }
+        return locations.join(" and ") + "\n";
+    };
+    let out = "";
+    for (const location of ["join(11..20,J00194.1:100..202)", "complement(join(J00194.1:5,11..20))",
+                            "order(11..20,31..40)", "join(complement(31..40),11..20)"]) {
+        load(location);
+        out += "Location: " + show();
+        wdeReplaceBases(0, 0, "AC");
+        out += "  Two bases in front: " + show();
+        load(location);
+        wdeReplaceBases(15, 15, "G");
+        out += "  One base inside: " + show();
+        load(location);
+        wdeRComp();
+        out += "  All turned: " + show();
+        load(location);
+        wdeTestSelectBases(5, 30);
+        wdeRCompSel();
+        out += "  Bases 6 to 30 turned: " + show();
+        load(location);
+        wdeFeatFocUpdate(0);
+        for (let i = 0; i < 2; i++) {
+            out += "  " + button.value + ": ";
+            button.click();
+            out += document.getElementById("WDE_FEAT_LOC").value + "\n";
+        }
+        out += "  Index 0: " + wdeParseFeatPos(wdeFeatures[0][1], 0) + "\n";
+        wdeFeatureLib = [];
+        wdeLibExtractFeature(wdeFeatures[0], seq);
+        out += "  Library: " + wdeFeatureLib[0][1] + ", " + wdeFeatureLib[0][10].length + " bases\n";
+    }
+    load("join(complement(31..40),complement(11..20))");
+    out += "join(complement(31..40),complement(11..20)): " + show();
+    load("complement(join(11..20,J00194.1:5))");
+    wdeReplaceBases(15, 15, "G");
+    out += "complement(join(11..20,J00194.1:5)), one base inside: " + show();
+    wdeFeatureLib = library;
+    wdeLibFocUpdate(-1);
+    wdeTGCircularLinear(1);
+    return out;
+}
+
+window.wdeTestLibraryRing = wdeTestLibraryRing;
+function wdeTestLibraryRing() {
+    const library = wdeFeatureLib;
+    const click = function(id) {
+        document.getElementById(id).click();
+    };
+    const show = function() {
+        let lines = "";
+        for (const feature of wdeFeatures) {
+            lines += "  " + feature[2] + ": " + feature[1] + "\n";
+        }
+        return lines;
+    };
+    // The bases 16 to 20 and 1 to 5 stand side by side in the ring
+    const ring = "ATGCCCAAATTTGGGTTAAC";
+    const features = [["gene","complement(2..9)","reverse","U","D","D","D","","",1],
+                      ["promoter","3..9","old key","U","0c0","wrong","D","","",1]];
+
+    // The button tells what it would do, and the color fields show the same colors as the list
+    wdeTestLoadSeq("Ring", ring, features);
+    const turn = document.getElementById("WDE_FEAT_REVCOMP");
+    wdeFeatFocUpdate(0);
+    let out = "Reverse feature: " + turn.value + "\n";
+    click("wdeSetFFeatNewButton");
+    out += "New feature: " + turn.value + "\n";
+    wdeTestChange("WDE_FEAT_LOC", "complement(5..9)");
+    out += "Reverse location typed: " + turn.value + "\n";
+    wdeFeatFocUpdate(1);
+    out += "Unknown type, wrong reverse color: " + document.getElementById("WDE_FEAT_FCOL").value + " " +
+           document.getElementById("WDE_FEAT_RCOL").value + "\n";
+
+    // Nothing is saved without a location or without a sequence
+    wdeFeatureLib = [];
+    wdeForgetStates();
+    click("wdeSetFFeatNewButton");
+    out += "Feature without location: " + wdeTestCatchAlerts(function() {
+        click("wdeSetFFeatSaveButton");
+    });
+    out += "  " + wdeFeatures.length + " features, " + wdeUndoList.length + " steps to take back\n";
+    click("wdeSetFLibNewButton");
+    out += "Library feature without sequence: " + wdeTestCatchAlerts(function() {
+        click("wdeSetFLibSaveButton");
+    });
+    out += "  " + wdeFeatureLib.length + " features\n";
+
+    // The switches are kept for the next start, every one is clicked twice
+    wdeTGViewZeroOne(1, 0);
+    wdeTGDamDcm(1);
+    wdeTGDigGelBandBlack(0, 0);
+    wdeTGDigShowFeatures(1, 0);
+    for (const [id, key] of [["cmdZeroOneButton", "wde_cmdZeroOneButton"], ["WDE_DAM_DCM", "wde_wdeDamDcmSel"],
+                             ["wdeTGDamDcmButton", "wde_wdeDamDcmSel"], ["WDE_DIG_BAND_BLACK", "wde_BandBlack"],
+                             ["WDE_DIG_SHOW_FEATURES", "wde_FeaturesDigest"]]) {
+        const values = [];
+        for (let i = 0; i < 2; i++) {
+            // The bands draw the gel again, its message about missing cuts does not matter here
+            wdeTestCatchAlerts(function() {
+                click(id);
+            });
+            values.push(localStorage.getItem(key));
+        }
+        out += id + ": " + values.join(" ") + "\n";
+    }
+
+    // Without a location a library feature is its whole sequence
+    wdeTestLoadSeq("Both strands", "AAAAGGATTCTTTTGAATCCAA", []);
+    wdeFeatureLib = [["gene","","no place","U","D","D","D","","",1,"GGATTC"]];
+    click("wdeAnnotateSequenceButton");
+    out += "Library feature without location:\n" + show();
+
+    // Features over the start of a ring go into the library and are found again, twice gives no second one
+    wdeTestLoadSeq("Ring", ring, [["gene","join(16..20,1..5)","over","U","D","D","D","","",1],
+                                  ["gene","complement(join(12..14,18..20,1..5))","gap","U","D","D","D","","",1]]);
+    wdeTGCircularLinear(1);
+    wdeFeatureLib = [];
+    click("wdeAllAddLibButton");
+    out += "Library from the ring:\n";
+    for (const feature of wdeFeatureLib) {
+        out += "  " + feature[2] + ": " + feature[1] + " " + feature[10] + "\n";
+    }
+    wdeFeatures = [];
+    click("wdeAnnotateSequenceButton");
+    click("wdeAnnotateSequenceButton");
+    out += "Annotated ring:\n" + show();
+    wdeFeatures = [];
+    wdeTGCircularLinear(0);
+    click("wdeAnnotateSequenceButton");
+    out += "Annotated as linear: " + wdeFeatures.length + " features\n";
+    wdeTGCircularLinear(1);
     wdeFeatureLib = library;
     wdeLibFocUpdate(-1);
     return out;
@@ -20237,7 +20446,7 @@ function wdeTestDataString_050() {
 
 window.wdeTestDataString_051 = wdeTestDataString_051;
 function wdeTestDataString_051() {
-    var str = "LOCUS       8 bp    DNA     circular       1-JAN-2026\n" +
+    var str = "LOCUS       8 bp    DNA     linear       1-JAN-2026\n" +
     "DEFINITION  fasta\n" +
     "ACCESSION   \n" +
     "VERSION     \n" +
@@ -20858,7 +21067,7 @@ function wdeTestDataString_085() {
     "MINI       12 bp            circular 01-JAN-2020\n" +
     "  -> LOCUS       MINI       12 bp    DNA     circular date\n" +
     "FASTA after mRNA\n" +
-    "  -> LOCUS       8 bp    DNA     circular       date\n";
+    "  -> LOCUS       8 bp    DNA     linear       date\n";
     return str;
 }
 
@@ -21047,27 +21256,27 @@ function wdeTestDataString_094() {
     "Saved: gene,12..20,two,U,D,D,arrow,,,1,\n" +
     "FEATURE LIBRARY\n" +
     "All fields:\n" +
-    "* one 0 bp regulatory\n" +
-    "Fields: one | regulatory | silencer | 2..9 | #112233 | #445566 | Box | a note | /regulatory_class=\"silencer\" /gene=\"x\" | \n" +
-    "Saved: regulatory,2..9,one,U,112233,445566,box,/note=\"a note\",/regulatory_class=\"silencer\" /gene=\"x\",1,\n" +
+    "* one 8 bp regulatory\n" +
+    "Fields: one | regulatory | silencer | 2..9 | #112233 | #445566 | Box | a note | /regulatory_class=\"silencer\" /gene=\"x\" | ACGTACGT\n" +
+    "Saved: regulatory,2..9,one,U,112233,445566,box,/note=\"a note\",/regulatory_class=\"silencer\" /gene=\"x\",1,ACGTACGT\n" +
     "Set Default:\n" +
-    "* one 0 bp regulatory\n" +
-    "Fields: one | primer_bind | Only available with regulatory features | 2..9 | #ccccff | #faf04b | Arrow | a note | /regulatory_class=\"silencer\" /gene=\"x\" | \n" +
-    "Saved: regulatory,2..9,one,U,112233,445566,box,/note=\"a note\",/regulatory_class=\"silencer\" /gene=\"x\",1,\n" +
+    "* one 8 bp regulatory\n" +
+    "Fields: one | primer_bind | Only available with regulatory features | 2..9 | #ccccff | #faf04b | Arrow | a note | /regulatory_class=\"silencer\" /gene=\"x\" | ACGTACGT\n" +
+    "Saved: regulatory,2..9,one,U,112233,445566,box,/note=\"a note\",/regulatory_class=\"silencer\" /gene=\"x\",1,ACGTACGT\n" +
     "Save Changes:\n" +
-    "Saved: primer_bind,2..9,one,D,D,D,arrow,/note=\"a note\",/regulatory_class=\"silencer\" /gene=\"x\",1,\n" +
+    "Saved: primer_bind,2..9,one,D,D,D,arrow,/note=\"a note\",/regulatory_class=\"silencer\" /gene=\"x\",1,ACGTACGT\n" +
     "New Feature:\n" +
-    "  one 0 bp primer_bind\n" +
-    "* two 0 bp gene\n" +
-    "Fields: two | gene | Only available with regulatory features | 12..20 | #ff3333 | #ff3333 | Arrow |  |  | \n" +
+    "  one 8 bp primer_bind\n" +
+    "* two 8 bp gene\n" +
+    "Fields: two | gene | Only available with regulatory features | 12..20 | #ff3333 | #ff3333 | Arrow |  |  | ACGTACGT\n" +
     "Click on the first line:\n" +
-    "* one 0 bp primer_bind\n" +
-    "  two 0 bp gene\n" +
-    "Fields: one | primer_bind | Only available with regulatory features | 2..9 | #ccccff | #faf04b | Arrow | a note | /regulatory_class=\"silencer\" /gene=\"x\" | \n" +
+    "* one 8 bp primer_bind\n" +
+    "  two 8 bp gene\n" +
+    "Fields: one | primer_bind | Only available with regulatory features | 2..9 | #ccccff | #faf04b | Arrow | a note | /regulatory_class=\"silencer\" /gene=\"x\" | ACGTACGT\n" +
     "Delete Feature:\n" +
-    "  two 0 bp gene\n" +
+    "  two 8 bp gene\n" +
     "Fields: Enter Feature Name | gene | Only available with regulatory features |  | #ff3333 | #ff3333 | Arrow |  |  | \n" +
-    "Saved: gene,12..20,two,U,D,D,arrow,,,1,\n" +
+    "Saved: gene,12..20,two,U,D,D,arrow,,,1,ACGTACGT\n" +
     "FEATURES ONLY\n" +
     "Set Reverse: complement(1..12)\n" +
     "Set Forward: 1..12\n" +
@@ -21114,6 +21323,107 @@ function wdeTestDataString_094() {
     "Fields: Enter Feature Name | gene | Only available with regulatory features |  | #ff3333 | #ff3333 | Arrow |  | \n" +
     "Delete Library:\n" +
     "Fields: Enter Feature Name | gene | Only available with regulatory features |  | #ff3333 | #ff3333 | Arrow |  |  | \n";
+    return str;
+}
+
+window.wdeTestDataString_095 = wdeTestDataString_095;
+function wdeTestDataString_095() {
+    var str = "Without FEATURES: a title.gb, Circular\n" +
+    "  LOCUS MINI 12 bp DNA circular SYN 02-JAN-2020 | DEFINITION a title | ACCESSION X1 | SOURCE me | FEATURES Location/Qualifiers\n" +
+    "Without DEFINITION: pUC19.gb, Circular\n" +
+    "  LOCUS MINI 12 bp DNA circular SYN 02-JAN-2020 | DEFINITION pUC19 | ACCESSION X1 | SOURCE me | FEATURES Location/Qualifiers | gene 2..9 | /gene=\"tet\"\n" +
+    "linear in the name: a title.gb, Linear\n" +
+    "  LOCUS pUC_linear 12 bp DNA linear SYN 02-JAN-2020 | DEFINITION a title | ACCESSION X1 | SOURCE me | FEATURES Location/Qualifiers | gene 2..9 | /gene=\"tet\"\n" +
+    "circular in the name: a title.gb, Linear\n" +
+    "  LOCUS pUC_circular 12 bp DNA linear 02-JAN-2020 | DEFINITION a title | ACCESSION X1 | SOURCE me | FEATURES Location/Qualifiers | gene 2..9 | /gene=\"tet\"\n" +
+    "No shape, circular in the name: a title.gb, Linear\n" +
+    "  LOCUS old circular 12 bp DNA linear 02-JAN-2020 | DEFINITION a title | ACCESSION X1 | SOURCE me | FEATURES Location/Qualifiers | gene 2..9 | /gene=\"tet\"\n" +
+    "Shape and date twice: a title.gb, Linear\n" +
+    "  LOCUS pUC_linear 12 bp DNA linear SYN 02-JAN-2020 | DEFINITION a title | ACCESSION X1 | SOURCE me | FEATURES Location/Qualifiers | gene 2..9 | /gene=\"tet\"\n" +
+    "Empty line behind FEATURES: a title.gb, Circular\n" +
+    "  LOCUS MINI 12 bp DNA circular SYN 02-JAN-2020 | DEFINITION a title | ACCESSION X1 | SOURCE me | FEATURES Location/Qualifiers | gene 2..9 | /gene=\"tet\"\n" +
+    "CONTIG: a title.gb, Circular\n" +
+    "  LOCUS MINI 12 bp DNA circular SYN 02-JAN-2020 | DEFINITION a title | ACCESSION X1 | SOURCE me | FEATURES Location/Qualifiers | gene 2..9 | /gene=\"tet\"\n" +
+    "BASE COUNT: a title.gb, Circular\n" +
+    "  LOCUS MINI 12 bp DNA circular SYN 02-JAN-2020 | DEFINITION a title | ACCESSION X1 | SOURCE me | FEATURES Location/Qualifiers | gene 2..9 | /gene=\"tet\"\n" +
+    "Note without end: a title.gb, Circular\n" +
+    "  LOCUS MINI 12 bp DNA circular SYN 02-JAN-2020 | DEFINITION a title | ACCESSION X1 | SOURCE me | FEATURES Location/Qualifiers | gene 2..9 | /note=\"\n" +
+    "FASTA without title: pUC19.gb, Linear\n" +
+    "  LOCUS 4 bp DNA linear today | DEFINITION pUC19 | ACCESSION | VERSION | SOURCE . | ORGANISM . | FEATURES Location/Qualifiers\n" +
+    "Only bases: my.plasmid.gb, Linear\n" +
+    "  LOCUS 4 bp DNA linear today | DEFINITION my.plasmid | ACCESSION | VERSION | SOURCE . | ORGANISM . | FEATURES Location/Qualifiers\n" +
+    "Dates: 01-JAN-2026 24-DEC-2026\n";
+    return str;
+}
+
+window.wdeTestDataString_096 = wdeTestDataString_096;
+function wdeTestDataString_096() {
+    var str = "Location: join(11..20,J00194.1:100..202)\n" +
+    "  Two bases in front: join(13..22,J00194.1:100..202)\n" +
+    "  One base inside: 11..15 and join(17..21,J00194.1:100..202)\n" +
+    "  All turned: join(complement(41..50),J00194.1:100..202)\n" +
+    "  Bases 6 to 30 turned: join(complement(16..25),J00194.1:100..202)\n" +
+    "  Set Reverse: complement(join(11..20,J00194.1:100..202))\n" +
+    "  Set Forward: join(11..20,J00194.1:100..202)\n" +
+    "  Index 0: join(10..19,J00194.1:100..202)\n" +
+    "  Library: join(1..10,J00194.1:100..202), 10 bases\n" +
+    "Location: complement(join(J00194.1:5,11..20))\n" +
+    "  Two bases in front: complement(join(J00194.1:5,13..22))\n" +
+    "  One base inside: complement(join(J00194.1:5,11..15)) and complement(17..21)\n" +
+    "  All turned: join(41..50,complement(J00194.1:5))\n" +
+    "  Bases 6 to 30 turned: join(16..25,complement(J00194.1:5))\n" +
+    "  Set Forward: join(J00194.1:5,11..20)\n" +
+    "  Set Reverse: complement(join(J00194.1:5,11..20))\n" +
+    "  Index 0: complement(join(J00194.1:5,10..19))\n" +
+    "  Library: join(1..10,complement(J00194.1:5)), 10 bases\n" +
+    "Location: order(11..20,31..40)\n" +
+    "  Two bases in front: order(13..22,33..42)\n" +
+    "  One base inside: 11..15 and order(17..21,32..41)\n" +
+    "  All turned: complement(order(21..30,41..50))\n" +
+    "  Bases 6 to 30 turned: complement(16..25) and 31..40\n" +
+    "  Set Reverse: complement(order(11..20,31..40))\n" +
+    "  Set Forward: order(11..20,31..40)\n" +
+    "  Index 0: order(10..19,30..39)\n" +
+    "  Library: order(1..10,21..30), 30 bases\n" +
+    "Location: join(complement(31..40),11..20)\n" +
+    "  Two bases in front: join(complement(33..42),13..22)\n" +
+    "  One base inside: 11..15 and join(complement(32..41),17..21)\n" +
+    "  All turned: join(21..30,complement(41..50))\n" +
+    "  Bases 6 to 30 turned: complement(16..25) and complement(31..40)\n" +
+    "  Set Reverse: join(complement(11..20),31..40)\n" +
+    "  Set Reverse: join(complement(31..40),11..20)\n" +
+    "  Index 0: join(complement(30..39),10..19)\n" +
+    "  Library: join(complement(21..30),1..10), 30 bases\n" +
+    "join(complement(31..40),complement(11..20)): complement(join(11..20,31..40))\n" +
+    "complement(join(11..20,J00194.1:5)), one base inside: complement(11..15) and complement(join(17..21,J00194.1:5))\n";
+    return str;
+}
+
+window.wdeTestDataString_097 = wdeTestDataString_097;
+function wdeTestDataString_097() {
+    var str = "Reverse feature: Set Forward\n" +
+    "New feature: Set Reverse\n" +
+    "Reverse location typed: Set Forward\n" +
+    "Unknown type, wrong reverse color: #00cc00 #ff0000\n" +
+    "Feature without location: Message: The feature has no location! Nothing was saved.\n" +
+    "  2 features, 0 steps to take back\n" +
+    "Library feature without sequence: Message: The feature has no sequence! Nothing was saved.\n" +
+    "  0 features\n" +
+    "cmdZeroOneButton: 0 1\n" +
+    "WDE_DAM_DCM: 0 1\n" +
+    "wdeTGDamDcmButton: 0 1\n" +
+    "WDE_DIG_BAND_BLACK: 1 0\n" +
+    "WDE_DIG_SHOW_FEATURES: 0 1\n" +
+    "Library feature without location:\n" +
+    "  no place: 5..10\n" +
+    "  no place: complement(15..20)\n" +
+    "Library from the ring:\n" +
+    "  gap: join(1..8,12..14) GGCATGTTAACCCA\n" +
+    "  over: 1..10 TTAACATGCC\n" +
+    "Annotated ring:\n" +
+    "  gap: complement(join(12..14,18..20,1..5))\n" +
+    "  over: join(16..20,1..5)\n" +
+    "Annotated as linear: 0 features\n";
     return str;
 }
 

@@ -441,7 +441,7 @@ function wdeConnectPage() {
     wdeConnect('WDE_FEAT_TYPE', 'change', wdeSelFFeatType, wdeFeatTab);
     wdeConnect('WDE_FEAT_REG_TYPE', 'change', wdeSelFFeatRegType, wdeFeatTab);
     wdeConnect('WDE_FEAT_LOC', 'change', wdeSelFFeatLoc, wdeFeatTab);
-    wdeConnect('WDE_FEAT_REVCOMP', 'click', wdeSetFFeatSetRev, -1);
+    wdeConnect('WDE_FEAT_REVCOMP', 'click', wdeSetFFeatSetRev);
     wdeConnect('WDE_FEAT_FCOL', 'change', wdeSetFFeatForVar, wdeFeatTab);
     wdeConnect('wdeSetFFeatForDefButton', 'click', wdeSetFFeatForDef, wdeFeatTab);
     wdeConnect('WDE_FEAT_RCOL', 'change', wdeSetFFeatRevVar, wdeFeatTab);
@@ -482,6 +482,15 @@ function wdeConnectPage() {
     wdeConnect('wdeLoadTestSeqLGButton', 'click', wdeLoadTestSeq, 'LG');
     wdeConnect('wdeLoadTestSeqTGButton', 'click', wdeLoadTestSeq, 'TG');
     wdeConnect('wdeLoadTestSeqTAButton', 'click', wdeLoadTestSeq, 'TA');
+
+    // The switches of the settings are stored after a click. This has to stand behind their functions above
+    for (const setting of wdeSettings) {
+        if (setting.buttons) {
+            for (const id of setting.buttons) {
+                wdeConnect(id, 'click', wdeStoreSetting, setting);
+            }
+        }
+    }
 }
 
 // Clicks in the generated lists. Their lines are written new all the time, so the click function belongs to
@@ -538,13 +547,14 @@ function wdeSaveSetFile() {
 // A text field has:
 //   field: its id
 // A button that switches between 0 and 1 has:
-//   get:   returns its variable
-//   set:   the function behind the button
+//   get:     returns its variable
+//   set:     the function behind the button
+//   buttons: the ids, a click on them stores the value
 const wdeSettings = [
     { name: "Index", key: "wde_cmdZeroOneButton", start: "1",
-      get: function() { return wdeZeroOne; }, set: wdeTGViewZeroOne },
+      get: function() { return wdeZeroOne; }, set: wdeTGViewZeroOne, buttons: ["cmdZeroOneButton"] },
     { name: "DamDcm", key: "wde_wdeDamDcmSel", start: "1",
-      get: function() { return wdeDamDcmSel; }, set: wdeTGDamDcm },
+      get: function() { return wdeDamDcmSel; }, set: wdeTGDamDcm, buttons: ["WDE_DAM_DCM", "wdeTGDamDcmButton"] },
     { name: "RESel", key: "wde_RESTRICTION_NR", start: "2", field: "RESTRICTION_NR" },
     { name: "REList", key: "wde_RESTRICTION_LIST", start: "KpnI, BstBI, HindIII, BamHI", field: "RESTRICTION_LIST" },
     { name: "USName", key: "wde_USER_NAME", start: "User_Seq", field: "WDE_USER_NAME" },
@@ -553,9 +563,9 @@ const wdeSettings = [
       start: "10000,50;8000,50;6000,50;5000,50;4000,50;3000,150;2000,50;1500,50;1200,50;1000,150;900,50;800,50;700,50;600,50;500,150;400,50;300,50;200,50;100,50" },
     { name: "Load", key: "wde_DIGEST_AMOUNT", start: "500", field: "WDE_DIGEST_AMOUNT" },
     { name: "BandBlack", key: "wde_BandBlack", start: "0",
-      get: function() { return wdeDigVBandBlack; }, set: wdeTGDigGelBandBlack },
+      get: function() { return wdeDigVBandBlack; }, set: wdeTGDigGelBandBlack, buttons: ["WDE_DIG_BAND_BLACK"] },
     { name: "FeaturesDigest", key: "wde_FeaturesDigest", start: "1",
-      get: function() { return wdeDigVShowFeatures; }, set: wdeTGDigShowFeatures },
+      get: function() { return wdeDigVShowFeatures; }, set: wdeTGDigShowFeatures, buttons: ["WDE_DIG_SHOW_FEATURES"] },
     { name: "minORF", key: "wde_ORF_AS_NR", start: "10", field: "ORF_AS_NR" }
 ];
 
@@ -1074,6 +1084,7 @@ function wdeSendP3P(){
   }
   document.body.appendChild(form);
   form.submit();
+  form.remove();
 }
 
 window.wdeNewWindow = wdeNewWindow;
@@ -1119,11 +1130,18 @@ function wdeReadFile(text, fileName) {
     wdeVGBMolType = "DNA";
     wdeVGBHeader = wdeVGBHeaderDef;
     wdeSequenceModified();
+    // Only a GenBank file can tell that the sequence is a ring
+    wdeTGCircularLinear(0);
+    // The name of the file counts as long as there is no title. Without its ending, saving adds a new one
+    document.getElementById('SEQUENCE_ID').value = fileName.replace(/\.[A-Za-z]+$/, "");
     // FASTA file format
     if (/^>/.test(text)) {
         text = wdeFirstEntry(text, ">", "FASTA");
         const titleEnd = text.indexOf("\n");
-        document.getElementById('SEQUENCE_ID').value = text.substring(1, titleEnd);
+        const title = text.substring(1, titleEnd);
+        if (title.trim() != "") {
+            document.getElementById('SEQUENCE_ID').value = title;
+        }
         return text.substring(titleEnd + 1);
     }
     // Genebank file format
@@ -1134,19 +1152,15 @@ function wdeReadFile(text, fileName) {
         wdeVGBDBDate = entry.date;
         wdeVGBMolType = entry.molType;
         wdeVGBHeader = entry.header;
-        if (entry.title !== null) {
-            if (entry.title.length > 1) {
-                document.getElementById('SEQUENCE_ID').value = entry.title;
-            } else {
-                document.getElementById('SEQUENCE_ID').value = fileName;
-            }
+        // The title can also be only a dot
+        if (entry.title.length > 1) {
+            document.getElementById('SEQUENCE_ID').value = entry.title;
         }
         wdeFeatures = entry.features;
         wdeFeatFocUpdate(-1);
         return entry.origin;
     }
     // If nothing works
-    document.getElementById('SEQUENCE_ID').value = fileName;
     return text;
 }
 
@@ -1166,14 +1180,13 @@ function wdeParseGenBank(text) {
     // origin is the text with the sequence, still with numbers and spaces
     const lines = text.split("\n");
     const locus = wdeParseLocus(lines[0]);
-    let title = null; // Stays null without the line DEFINITION
-    let header = "";
+    let title = "";
+    let header = ""; // All lines up to FEATURES, without LOCUS and the title
     const features = [];
     let origin = "";
     let hasEnd = false;
-    // Where the loop is in the file: header, features or origin
+    // Where the loop is in the file: header, features, contig or origin
     let part = "header";
-    let headLines = "";
     let inLocation = true;
     for (let k = 1; k < lines.length; k++) {
         const line = lines[k];
@@ -1181,16 +1194,17 @@ function wdeParseGenBank(text) {
             hasEnd = true;
             break;
         } else if (/^FEATURES/.test(line)) {
-            // All lines in front of FEATURES are the header
-            header = headLines;
             part = "features";
         } else if (/^ORIGIN/.test(line)) {
             part = "origin";
+        } else if (/^(CONTIG|BASE COUNT)/.test(line)) {
+            // Both stand in front of ORIGIN and are wrong after the first edit, so they are left out
+            part = "contig";
         } else if (part == "header") {
-            if (/^DEFINITION  /.test(line)) {
-                title = line.replace(/^DEFINITION  /, "");
+            if (/^DEFINITION/.test(line)) {
+                title = line.replace(/^DEFINITION\s*/, "");
             } else {
-                headLines += line + "\n";
+                header += line + "\n";
             }
         } else if (part == "features") {
             const key = line.substring(5, 21);
@@ -1199,7 +1213,7 @@ function wdeParseGenBank(text) {
                 // The columns are described at wdeFeatures
                 features.push([key.replace(/\s+/g, ""), value, "", "E", "D", "D", "D", "", "", 1]);
                 inLocation = true;
-            } else {
+            } else if (features.length > 0) {
                 // A long location goes over several lines, the first / ends it
                 if (/^\//.test(value)) {
                     inLocation = false;
@@ -1211,7 +1225,7 @@ function wdeParseGenBank(text) {
                     feature[8] += value + "\n";
                 }
             }
-        } else {
+        } else if (part == "origin") {
             origin += line;
         }
     }
@@ -1231,37 +1245,36 @@ function wdeParseGenBank(text) {
 
 window.wdeParseLocus = wdeParseLocus;
 function wdeParseLocus(line) {
-    // The values in the LOCUS line of a GenBank file
+    // The values in the LOCUS line of a GenBank file. The name can contain any word, also linear or circular,
+    // so everything else is searched only from the length on
     let name = "";
-    // Without a name the length follows directly after LOCUS
-    const hasName = !(/^LOCUS\s+\d+ bp/.test(line));
-    const nameFound = /^LOCUS\s+(.+?)\d+ bp/.exec(line);
-    if (hasName && nameFound) {
-        name = nameFound[1];
+    let rest = line;
+    const lengthFound = /^LOCUS\s+(.*?)(\d+ bp.*)/.exec(line);
+    if (lengthFound) {
+        name = lengthFound[1];
+        rest = lengthFound[2];
     }
     // The molecule type follows the length
     let molType = "DNA";
-    const typeFound = /\d+ bp\s+(\S*NA)(\s|$)/.exec(line);
+    const typeFound = /\d+ bp\s+(\S*NA)(\s|$)/.exec(rest);
     if (typeFound) {
         molType = typeFound[1];
     }
     let circular = 0;
-    if (/circular/.test(line)) {
-        circular = 1;
-    }
     let date = "";
-    let dateFound = null;
-    if (/circular|linear/.test(line)) {
-        dateFound = /circular\s+(.+$)/.exec(line);
-        if (!dateFound) {
-            dateFound = /linear\s+(.+$)/.exec(line);
+    // The last one counts, versions up to 1.4.1 could write this part of the line twice
+    const shapeFound = /.*\s(circular|linear)(\s.*|$)/.exec(rest);
+    if (shapeFound) {
+        if (shapeFound[1] == "circular") {
+            circular = 1;
         }
+        date = shapeFound[2].trimStart();
     } else {
         // Old files: the date follows after the molecule type
-        dateFound = /\d+ bp\s+\S+\s+(.+$)/.exec(line);
-    }
-    if (dateFound) {
-        date = dateFound[1];
+        const dateFound = /\d+ bp\s+\S+\s+(.+$)/.exec(rest);
+        if (dateFound) {
+            date = dateFound[1];
+        }
     }
     return { name: name, molType: molType, circular: circular, date: date };
 }
@@ -1269,20 +1282,11 @@ function wdeParseLocus(line) {
 window.wdeProcessGenebank = wdeProcessGenebank;
 function wdeProcessGenebank(feat) {
     for (var k = 0; k < feat.length; k++) {
-        // Flip join(complement(),complement())
-        const flipFound = /^join\((complement\(.+)\)\s*$/.exec(feat[k][1]);
-        if (flipFound) {
-            var locFlip = flipFound[1];
-            locFlip = locFlip.replace(/complement\(/g, "");
-            locFlip = locFlip.replace(/\)/g, "");
-            var locOrder = locFlip.split(",");
-            feat[k][1] = "complement(join(";
-            for (var i = locOrder.length - 1 ; i >= 0 ; i--) {
-                feat[k][1] += locOrder[i] + ",";
-            }
-            feat[k][1] = feat[k][1].replace(/,$/, "))");
+        // Some files write join(complement(),complement())
+        if (/^(join|order)\(complement\(/.test(feat[k][1])) {
+            feat[k][1] = wdeLocTidy(feat[k][1]);
         }
-    
+
         // Extract the note qualifier
         // Regular Expression . does not match newline use [\s\S] instead
         if (/\/note="[\s\S]+/g.test(feat[k][8])) {
@@ -1357,8 +1361,8 @@ function wdeGenebankExtractNote(featStr) {
     var noteVal = "";
     var inNote = 0;
     var firstNote = 1;
+    // Only /note=" without text and end
     if (featStr.length < 9) {
-        alert ("TooShort:\n" + featStr);
         return [noteVal,featStr];
     }
     for (var i = 0; i < featStr.length ; i++) {
@@ -1430,7 +1434,7 @@ function wdeReadLibFile(text) {
     const entry = wdeReadGenBank(text);
     const seq = wdeCleanSeq(entry.origin);
     for (let k = 0; k < entry.features.length; k++) {
-        wdeLibExtractFeature(entry.features[k], seq);
+        wdeLibExtractFeature(entry.features[k], seq, entry.circular);
     }
     wdeTabSort(wdeLibTab, wdeFeatureLib, wdeLibListSort);
     wdeStoreFeatureLibData();
@@ -1527,10 +1531,11 @@ function wdeGenBankFeature(feature, location) {
 
 window.wdeGenBankDate = wdeGenBankDate;
 function wdeGenBankDate(day) {
-    // A date like in the LOCUS line of a GenBank file: 22-JUL-2017
+    // A date like in the LOCUS line of a GenBank file: 02-JUL-2017
     const months = [ "JAN", "FEB", "MAR", "APR", "MAY", "JUN",
                      "JUL", "AUG", "SEP", "OCT", "NOV", "DEC" ];
-    return day.getDate() + "-" + months[day.getMonth()] + "-" + day.getFullYear();
+    const dayOfMonth = String(day.getDate()).padStart(2, "0");
+    return dayOfMonth + "-" + months[day.getMonth()] + "-" + day.getFullYear();
 }
 
 window.wdeGenBankOrigin = wdeGenBankOrigin;
@@ -1610,7 +1615,7 @@ function wdeLibText(library, date) {
     let seq = "NN";
     let features = "";
     for (let k = 0; k < library.length; k++) {
-        const location = wdeLibShiftByFirst(library[k][1], seq.length)[0];
+        const location = wdeLibShiftByFirst(wdeLibLocation(library[k]), seq.length)[0];
         features += wdeGenBankFeature(library[k], location);
         seq += wdeCleanSeq(library[k][10]) + "NN";
     }
@@ -1674,6 +1679,7 @@ function wdeSaveFile(fileName,content,type) {
     } else {
         window.navigator.msSaveBlob(blob, fileName);
     }
+    a.remove();
     return "";
 };
 
@@ -1856,72 +1862,178 @@ function wdeNotePartial(note){
     return "/note=\"" + text + "partial\"";
 }
 
-window.wdeLocSplit = wdeLocSplit;
-function wdeLocSplit(loc, split){
-    // Cuts a location behind the base split and returns [left part, right part], or null if there is nothing to cut
-    let isRev = false;
-    const compFound = /complement\((.+)\)\s*$/.exec(loc);
+// A location taken apart by wdeLocParse(), wdeLocWrite() makes the text again:
+//   operator = join or order, for a location with several parts
+//   parts = in the order in which the feature is read. Every part has
+//     isRev = true on the other strand
+//     other = the text of a part in another entry like J00194.1:100..202, else ""
+//     first, last = its bases, the same for a single base
+//     before, after = the < or > in front of first and last, mostly ""
+//     dots = what stands between first and last, "" for a single base
+
+window.wdeLocParse = wdeLocParse;
+function wdeLocParse(loc) {
+    // Returns null for a location that can not be understood
+    loc = loc.replace(/\s+/g, "");
+    const compFound = /^complement\((.+)\)$/.exec(loc);
     if (compFound) {
-        isRev = true;
-        loc = compFound[1];
-    }
-    const joinFound = /join\((.+)\)\s*$/.exec(loc);
-    if (joinFound) {
-        loc = joinFound[1];
-    }
-    const left = [];
-    const right = [];
-    for (const part of loc.split(",")) {
-        if (/:/.test(part)) {
-            // Belongs to another entry
-            continue;
-        }
-        const rangeFound = /^(\D*)(\d+)([\^\.]+)(\D*)(\d+)$/.exec(part);
-        const baseFound = /^(\D*)(\d+).*/.exec(part);
-        if (rangeFound) {
-            const aSig = rangeFound[1];
-            const aVal = parseInt(rangeFound[2]);
-            const sep = rangeFound[3];
-            const bSig = rangeFound[4];
-            let bVal = parseInt(rangeFound[5]);
-            if (bVal == 1) {
-                bVal = aVal + 1;
+        const inside = wdeLocParse(compFound[1]);
+        if (inside) {
+            // The other strand is read from the other end
+            inside.parts.reverse();
+            for (const part of inside.parts) {
+                part.isRev = !part.isRev;
             }
-            if ((aVal > split) && (bVal > split)) {
-                right.push(part);
-            } else if ((aVal <= split) && (bVal <= split)) {
-                left.push(part);
-            } else if (aVal < bVal) {
-                left.push(aSig + aVal + sep + split);
-                right.push((split + 1) + sep + bSig + bVal);
-            } else {
-                alert("Should not happen - unexpected location found!\n" + bVal + "<=" + aVal);
-                left.push(bSig + bVal + sep + split);
-                right.push((split + 1) + sep + aSig + aVal);
-            }
-        } else if (baseFound && (parseInt(baseFound[2]) > split)) {
-            right.push(part);
-        } else {
-            left.push(part);
         }
+        return inside;
     }
-    if ((left.length == 0) || (right.length == 0)) {
+    const listFound = /^(join|order)\((.+)\)$/.exec(loc);
+    if (listFound) {
+        const parts = [];
+        for (const text of wdeLocList(listFound[2])) {
+            const inside = wdeLocParse(text);
+            if (!inside) {
+                return null;
+            }
+            parts.push(...inside.parts);
+        }
+        return { operator: listFound[1], parts: parts };
+    }
+    if (/^[^(),]+:[^(),]+$/.test(loc)) {
+        return { operator: "join", parts: [{ isRev: false, other: loc }] };
+    }
+    const found = /^([<>]?)(\d+)(?:([.^]+)([<>]?)(\d+))?$/.exec(loc);
+    if (!found) {
         return null;
     }
-    return [wdeLocJoin(left, isRev), wdeLocJoin(right, isRev)];
+    const first = Number(found[2]);
+    const part = { isRev: false, other: "", before: found[1], first: first, dots: "", after: found[1], last: first };
+    if (found[3]) {
+        part.dots = found[3];
+        part.after = found[4];
+        part.last = Number(found[5]);
+    }
+    return { operator: "join", parts: [part] };
 }
 
-window.wdeLocJoin = wdeLocJoin;
-function wdeLocJoin(parts, isRev){
-    // The parts of a location as one text
-    let loc = parts.join(",");
-    if (parts.length > 1) {
-        loc = "join(" + loc + ")";
+window.wdeLocList = wdeLocList;
+function wdeLocList(text) {
+    // Cuts at every comma outside of brackets
+    const list = [""];
+    let depth = 0;
+    for (const letter of text) {
+        if ((letter == ",") && (depth == 0)) {
+            list.push("");
+        } else {
+            if (letter == "(") {
+                depth++;
+            }
+            if (letter == ")") {
+                depth--;
+            }
+            list[list.length - 1] += letter;
+        }
+    }
+    return list;
+}
+
+window.wdeLocWrite = wdeLocWrite;
+function wdeLocWrite(location) {
+    // One complement() around everything if all parts are on the other strand, else one around each of them
+    const isRev = location.parts.every(function(part) {
+        return part.isRev;
+    });
+    const texts = [];
+    for (const part of location.parts) {
+        let text = part.other;
+        if (text == "") {
+            text = part.before + part.first;
+            if (part.dots != "") {
+                text += part.dots + part.after + part.last;
+            }
+        }
+        if (part.isRev && !isRev) {
+            text = "complement(" + text + ")";
+        }
+        texts.push(text);
+    }
+    if (isRev) {
+        texts.reverse();
+    }
+    let loc = texts.join(",");
+    if (texts.length > 1) {
+        loc = location.operator + "(" + loc + ")";
     }
     if (isRev) {
         loc = "complement(" + loc + ")";
     }
     return loc;
+}
+
+window.wdeLocTidy = wdeLocTidy;
+function wdeLocTidy(loc) {
+    // The usual way to write a location: complement(join(1..5,8..9)) for join(complement(8..9),complement(1..5))
+    const location = wdeLocParse(loc);
+    if (location) {
+        return wdeLocWrite(location);
+    }
+    return loc;
+}
+
+window.wdeLocSplit = wdeLocSplit;
+function wdeLocSplit(loc, split){
+    // Cuts a location behind the base split and returns [left part, right part], or null if there is nothing to cut
+    const location = wdeLocParse(loc);
+    if (!location) {
+        return null;
+    }
+    const left = [];
+    const right = [];
+    const sideOf = function(base) {
+        if (base > split) {
+            return right;
+        }
+        return left;
+    };
+    const isOwn = function(part) {
+        return part.other == "";
+    };
+    // A part in another entry stays with the part read before it, in front of all others with the first one
+    let side = left;
+    const firstOwn = location.parts.find(isOwn);
+    if (firstOwn) {
+        side = sideOf(firstOwn.first);
+        if (firstOwn.isRev) {
+            side = sideOf(firstOwn.last);
+        }
+    }
+    for (const part of location.parts) {
+        if (!isOwn(part)) {
+            side.push(part);
+            continue;
+        }
+        let end = part.last;
+        if ((end == 1) && (part.dots != "")) {
+            // Between the last and the first base of a ring
+            end = part.first + 1;
+        }
+        const low = Math.min(part.first, end);
+        const high = Math.max(part.first, end);
+        if (sideOf(low) == sideOf(high)) {
+            sideOf(low).push(part);
+        } else {
+            left.push({ ...part, first: low, after: "", last: split });
+            right.push({ ...part, before: "", first: split + 1, last: high });
+        }
+        side = sideOf(high);
+        if (part.isRev) {
+            side = sideOf(low);
+        }
+    }
+    if (!left.some(isOwn) || !right.some(isOwn)) {
+        return null;
+    }
+    return [wdeLocWrite({ operator: location.operator, parts: left }), wdeLocWrite({ operator: location.operator, parts: right })];
 }
 
 window.wdeLocIsBetween = wdeLocIsBetween;
@@ -1941,10 +2053,22 @@ function wdeLocRange(loc){
     return [0, 0];
 }
 
+window.wdeLocNumbers = wdeLocNumbers;
+function wdeLocNumbers(loc, change){
+    // Puts the result of change in the place of every number in the location. A part like J00194.1:100..202
+    // lies in another entry and stays as it is
+    return loc.replace(/[^,()]+:[^,()]+|\d+/g, function(found) {
+        if (/:/.test(found)) {
+            return found;
+        }
+        return change(found);
+    });
+}
+
 window.wdeLocShift = wdeLocShift;
 function wdeLocShift(loc, split, shiftDiff){
     // Moves every number behind the base split by shiftDiff
-    return loc.replace(/\d+/g, function(digits) {
+    return wdeLocNumbers(loc, function(digits) {
         const position = parseInt(digits);
         if (position > split) {
             return String(position + shiftDiff);
@@ -1955,105 +2079,21 @@ function wdeLocShift(loc, split, shiftDiff){
 
 window.wdeFeatRevCompLoc = wdeFeatRevCompLoc;
 function wdeFeatRevCompLoc(loc,lastPos,offset){
-    var retVal = "";
-    var numA = "";
-    var numB = "";
-    var numAS = "";
-    var numBS = "";
-    var allEx = " ";
-    var exFound = 0;
-    var sep = "";
-    var sepFound = 0;
-    var isRev = 0;
-    var isJoin = 0;
-    const compFound = /complement\((.+)\)\s*$/.exec(loc);
-    if (compFound) {
-        isRev = 1;
-        loc = compFound[1];
+    // The location after its piece of the sequence was turned, base p is lastPos - p + offset then
+    const location = wdeLocParse(loc);
+    if (!location) {
+        return loc;
     }
-    const joinFound = /join\((.+)\)\s*$/.exec(loc);
-    if (joinFound) {
-        isJoin = 1;
-        loc = joinFound[1];
-    }
-    for (var i = 0; i < loc.length ; i++) {
-        if (loc.charAt(i) == "<") {
-            if (sepFound) {
-                numBS += ">";
-            } else {
-                numAS += ">";
-            }
-        } else if (loc.charAt(i) == ">") {
-            if (sepFound) {
-                numBS += "<";
-            } else {
-                numAS += "<";
-            }
-        } else if (loc.charAt(i) == ":") {
-            exFound = 1;
-        } else if ((/\d/.test(loc.charAt(i))) && (i == loc.length - 1)) {
-            if (sepFound) {
-                numB += loc.charAt(i);
-            } else {
-                numA += loc.charAt(i);
-            }
-            if (exFound == 1) {
-                retVal += "" + allEx.substring(1) + loc.charAt(i);;
-            } else {
-                if (parseInt(numA) > 0) {
-                    numA = lastPos - parseInt(numA) + offset;
-                }
-                if (parseInt(numB) > 0) {
-                    numB = lastPos - parseInt(numB) + offset;
-                }
-                retVal += "" + numBS + numB + sep + numAS + numA;
-            }
-        } else if (/\d/.test(loc.charAt(i))) {
-            if (sepFound) {
-                numB += loc.charAt(i);
-            } else {
-                numA += loc.charAt(i);
-            }
-        } else if ((loc.charAt(i) == ".") || (loc.charAt(i) == "^")) {
-            sep += loc.charAt(i);
-            sepFound = 1;
-        } else if ((loc.charAt(i) == ",") || (loc.charAt(i) == ")")) {
-            if (exFound == 1) {
-                retVal += "" + allEx.substring(1) + loc.charAt(i);
-                exFound = 0;
-            } else {
-                if (parseInt(numA) > 0) {
-                    numA = lastPos - parseInt(numA) + offset;
-                }
-                if (parseInt(numB) > 0) {
-                    numB = lastPos - parseInt(numB) + offset;
-                }
-                retVal += "" + numBS + numB + sep + numAS + numA + loc.charAt(i);
-            }
-            numA = "";
-            numB = "";
-            numAS = "";
-            numBS = "";
-            allEx = "";
-            sep = "";
-            sepFound = 0;
-        } else {
-    //      retVal += loc.charAt(i);
+    const turnedSign = { "": "", "<": ">", ">": "<" };
+    for (const part of location.parts) {
+        // The other entry was not turned
+        if (part.other == "") {
+            [part.first, part.last] = [lastPos - part.last + offset, lastPos - part.first + offset];
+            [part.before, part.after] = [turnedSign[part.after], turnedSign[part.before]];
+            part.isRev = !part.isRev;
         }
-        allEx += loc.charAt(i);
     }
-    if (isJoin) {
-        var locOrder = retVal.split(",");
-        retVal = "join(";
-        for (var i = locOrder.length - 1 ; i >= 0 ; i--) {
-            retVal += locOrder[i] + ",";
-        }
-        retVal = retVal.replace(/,$/, ")");
-    }
-    if (isRev != 1) {
-        retVal = "complement(" + retVal + ")";
-    }    
-    return retVal;
+    return wdeLocWrite(location);
 }
 
 window.wdeSequenceModified = wdeSequenceModified;
@@ -2629,11 +2669,7 @@ window.wdeFeatFocRepaint = wdeFeatFocRepaint;
 function wdeFeatFocRepaint() {
     window.frames['WDE_FEAT_L'].document.body.innerHTML = wdeFeatListHTML(wdeFeatures, wdeFeatTab.number, wdeZeroOne);
     wdeTabFillFields(wdeFeatTab);
-    if (/complement\(.*\)\s*$/.test(wdeFeatTab.feature[1])) {
-        wdeSetFFeatSetRev(0);
-    } else {
-        wdeSetFFeatSetRev(1);
-    }
+    wdeUpdateSetRev();
 }
 
 window.wdeLibFocRepaint = wdeLibFocRepaint;
@@ -2715,7 +2751,7 @@ function wdeParseFeatPos(loc, zeroOne) {
     if (zeroOne == 1) {
         return loc;
     }
-    return loc.replace(/\d+/g, function(number) {
+    return wdeLocNumbers(loc, function(number) {
         return Number(number) - 1;
     });
 }
@@ -2740,15 +2776,9 @@ function wdeTabFillFields(tab) {
     }
     wdeTabField(tab, "TAG").value = feature[2];
     wdeTabField(tab, "LOC").value = feature[1];
-    let [forward, reverse] = wdeFeatTypeColors(feature);
-    if (feature[4] != "D") {
-        forward = "#" + feature[4];
-    }
-    if (feature[5] != "D") {
-        reverse = "#" + feature[5];
-    }
-    wdeTabField(tab, "FCOL").value = forward;
-    wdeTabField(tab, "RCOL").value = reverse;
+    const typeColors = wdeFinFeatColSeg(feature);
+    wdeTabField(tab, "FCOL").value = wdeFieldColor(feature[4], typeColors[1]);
+    wdeTabField(tab, "RCOL").value = wdeFieldColor(feature[5], typeColors[2]);
     wdeFillSelect(wdeTabField(tab, "SHAPE"), ["Default", "Box", "Arrow"], wdeFeatShapes.indexOf(feature[6]));
     wdeTabField(tab, "NOTE").value = wdeNoteText(feature[7]);
     wdeTabField(tab, "QUALIF").value = feature[8];
@@ -2778,22 +2808,17 @@ function wdeFillSelect(select, texts, chosen) {
     }
 }
 
-window.wdeFeatTypeColors = wdeFeatTypeColors;
-function wdeFeatTypeColors(feature) {
-    // The default colors [forward, reverse] in the fields. An unknown type is black here, in the list it is red
-    let table = wdeFeatColor;
-    let type = feature[0];
-    const classFound = /\/regulatory_class="([^"]+)"/.exec(feature[8]);
-    if ((type == "regulatory") && classFound) {
-        table = wdeFeatRegColor;
-        type = classFound[1];
+window.wdeFieldColor = wdeFieldColor;
+function wdeFieldColor(color, typeColor) {
+    // Like in the list: the color of the type if the feature has no own one or a wrong one
+    if (!wdeIsHexColor(color)) {
+        return typeColor;
     }
-    for (const [name, forward, reverse] of table) {
-        if (name == type) {
-            return [forward, reverse];
-        }
+    if (color.length == 3) {
+        // The field only takes six digits, 0c0 is 00cc00
+        color = color.replace(/./g, "$&$&");
     }
-    return ["#000000", "#000000"];
+    return "#" + color;
 }
 
 window.wdeNoteText = wdeNoteText;
@@ -2809,25 +2834,23 @@ function wdeNoteText(note) {
 window.wdeAnnotateSequence = wdeAnnotateSequence;
 function wdeAnnotateSequence() {
     wdeKeepState();
-    var seq = wdeGetSeq();
-    for (var k = 0; k < wdeFeatureLib.length; k++) {
-        var testSeq = wdeCleanSeq(wdeFeatureLib[k][10]);
+    const seq = wdeGetSeq();
+    const add = function(feature, location) {
+        if (wdeCircular) {
+            location = wdeLocIntoRing(location, seq.length);
+        }
+        wdeAnnoAddFeature(feature, location);
+    };
+    for (const feature of wdeFeatureLib) {
+        const bases = wdeCleanSeq(feature[10]);
+        const location = wdeLibLocation(feature);
         // Forward
-        var posArr = wdeFindTestInSeq(seq, testSeq);
-        if (posArr[0] != -1) {
-            for (var i = 0; i < posArr.length; i++) {
-                var tempArr = wdeLibShiftByFirst(wdeFeatureLib[k][1],posArr[i]);
-                wdeAnnoAddFeature(wdeFeatureLib[k], tempArr[0]);
-            }
+        for (const start of wdeFindTestInSeq(seq, bases, wdeCircular)) {
+            add(feature, wdeLibShiftByFirst(location, start)[0]);
         }
         // Reverse
-        testSeq = wdeReverseComplement(testSeq);
-        var posArr = wdeFindTestInSeq(seq, testSeq);
-        if (posArr[0] != -1) {
-            for (var i = 0; i < posArr.length; i++) {
-                var locInverse = wdeFeatRevCompLoc(wdeFeatureLib[k][1], (testSeq.length + 1), posArr[i])
-                wdeAnnoAddFeature(wdeFeatureLib[k], locInverse);
-            }
+        for (const start of wdeFindTestInSeq(seq, wdeReverseComplement(bases), wdeCircular)) {
+            add(feature, wdeFeatRevCompLoc(location, bases.length + 1, start));
         }
     }
     wdeFeatures.sort(wdeFeatListSort);
@@ -2856,27 +2879,24 @@ function wdeAnnoAddFeature(feat, locString) {
 }
 
 window.wdeFindTestInSeq = wdeFindTestInSeq;
-function wdeFindTestInSeq(seq, test){
-    if ((seq.length == 0) || (test.length == 0)) {
-        return [-1];
+function wdeFindTestInSeq(seq, test, circular){
+    // Returns for every place of test in seq the number of bases in front of it
+    const found = [];
+    if ((test.length == 0) || (test.length > seq.length)) {
+        return found;
     }
-    var bigSeq = seq.toLowerCase();
-    var smallSeq = test.toLowerCase();
-    var startIndex = 0;
-    var index;
-    var retArr = [];
-    var found = 0;
-
-    while ((index = bigSeq.indexOf(smallSeq, startIndex)) > -1) {
-        retArr.push(index);
-        startIndex = index + 1;
-        found = 1;
+    let bigSeq = seq.toLowerCase();
+    const smallSeq = test.toLowerCase();
+    if (circular) {
+        // Behind the last base of a ring comes the first one again
+        bigSeq += bigSeq.substring(0, smallSeq.length - 1);
     }
-    if (found == 1) {
-        return retArr;
-    } else {
-        return [-1];
+    let index = bigSeq.indexOf(smallSeq);
+    while (index > -1) {
+        found.push(index);
+        index = bigSeq.indexOf(smallSeq, index + 1);
     }
+    return found;
 }
 
 window.wdeDeleteLib = wdeDeleteLib;
@@ -2888,7 +2908,7 @@ function wdeDeleteLib() {
 
 window.wdeSelAddLib = wdeSelAddLib;
 function wdeSelAddLib() {
-    const pos = wdeLibExtractFeature(wdeFeatTab.feature, wdeGetSeq());
+    const pos = wdeLibExtractFeature(wdeFeatTab.feature, wdeGetSeq(), wdeCircular);
     if (pos == -1) {
         return;
     }
@@ -2903,7 +2923,7 @@ window.wdeAllAddLib = wdeAllAddLib;
 function wdeAllAddLib() {
     var seq = wdeGetSeq();
     for (var k = 0; k < wdeFeatures.length; k++) {
-        wdeLibExtractFeature(wdeFeatures[k], seq);
+        wdeLibExtractFeature(wdeFeatures[k], seq, wdeCircular);
     }
     wdeTabSort(wdeLibTab, wdeFeatureLib, wdeLibListSort);
     wdeStoreFeatureLibData();
@@ -2911,12 +2931,114 @@ function wdeAllAddLib() {
     browseTabFunctionality('WDE_feature_lib');
 }
 
+window.wdeLibLocation = wdeLibLocation;
+function wdeLibLocation(feature) {
+    // Without a location a feature of the library is its whole sequence
+    const length = wdeCleanSeq(feature[10]).length;
+    if ((feature[1].trim() == "") && (length > 0)) {
+        return "1.." + length;
+    }
+    return feature[1];
+}
+
+window.wdeLocOverStart = wdeLocOverStart;
+function wdeLocOverStart(loc, seqLength) {
+    // For a feature over the start of a ring the bases are counted on behind the end: 51..70 for join(51..60,1..10)
+    // in a ring of 60 bases. All other locations stay as they are
+    const location = wdeLocParse(loc);
+    if (!location) {
+        return loc;
+    }
+    const isRev = location.parts[0].isRev;
+    if (isRev) {
+        // The bases of the other strand are in their order from behind
+        location.parts.reverse();
+    }
+    const bases = [];
+    const parts = [];
+    let isOver = false;
+    for (const part of location.parts) {
+        if ((part.other != "") || (part.isRev != isRev)) {
+            return loc;
+        }
+        bases.push(part.first, part.last);
+        const previous = parts[parts.length - 1];
+        const isFirstBehind = !isOver && previous && (part.first < previous.last);
+        if (isFirstBehind) {
+            isOver = true;
+        }
+        if (isOver) {
+            part.first += seqLength;
+            part.last += seqLength;
+        }
+        if (isFirstBehind && (part.first == previous.last + 1)) {
+            // Only the start of the ring had cut this part in two
+            previous.dots = "..";
+            previous.after = part.after;
+            previous.last = part.last;
+        } else {
+            parts.push(part);
+        }
+    }
+    // The way over the start has to be the shorter one
+    const length = parts[parts.length - 1].last - parts[0].first;
+    if (!isOver || (length >= Math.max(...bases) - Math.min(...bases))) {
+        return loc;
+    }
+    if (isRev) {
+        parts.reverse();
+    }
+    return wdeLocWrite({ operator: location.operator, parts: parts });
+}
+
+window.wdeLocIntoRing = wdeLocIntoRing;
+function wdeLocIntoRing(loc, seqLength) {
+    // The opposite of wdeLocOverStart(): 51..70 is join(51..60,1..10) in a ring of 60 bases
+    const location = wdeLocParse(loc);
+    if (!location) {
+        return loc;
+    }
+    const parts = [];
+    for (const part of location.parts) {
+        if ((part.other != "") || (part.last <= seqLength)) {
+            parts.push(part);
+        } else if (part.first > seqLength) {
+            parts.push({ ...part, first: part.first - seqLength, last: part.last - seqLength });
+        } else {
+            // The start of the ring cuts this part in two
+            const front = { ...part, after: "", last: seqLength };
+            if (front.first == seqLength) {
+                front.dots = "";
+            }
+            const behind = { ...part, before: "", first: 1, last: part.last - seqLength };
+            if (behind.last == 1) {
+                behind.before = part.after;
+                behind.dots = "";
+            }
+            if (part.isRev) {
+                parts.push(behind, front);
+            } else {
+                parts.push(front, behind);
+            }
+        }
+    }
+    return wdeLocWrite({ operator: location.operator, parts: parts });
+}
+
 window.wdeLibExtractFeature = wdeLibExtractFeature;
-function wdeLibExtractFeature(feat,seq) {
-    var loc = wdeLibShiftByFirst(feat[1],"First");
-    var seqExtr = seq.substring(loc[1],loc[2]);
+function wdeLibExtractFeature(feat, seq, circular) {
+    let place = feat[1];
+    let source = seq;
+    if (circular) {
+        place = wdeLocOverStart(feat[1], seq.length);
+        if (place != feat[1]) {
+            source = seq + seq;
+        }
+    }
+    const loc = wdeLibShiftByFirst(place, "First");
+    let seqExtr = source.substring(loc[1], loc[2]);
     var pos = wdeFeatureLib.length;
-    if(/complement\((.*)\)\s*$/.test(loc[0])) {
+    if(/^complement\(/.test(loc[0])) {
         loc[0] = wdeFeatRevCompLoc(loc[0], (seqExtr.length + 1), 0);
         seqExtr = wdeReverseComplement(seqExtr);
     } 
@@ -2942,43 +3064,24 @@ function wdeLibExtractFeature(feat,seq) {
 }
 
 window.wdeLibShiftByFirst = wdeLibShiftByFirst;
-function wdeLibShiftByFirst(loc,offset){
-    // if offset == "First" then fist location is used
-    var retVal = "";
-    var num = "";
-    var numFound = 0;
-    var firstLoc = "First";
-    if (offset != "First") {
-        firstLoc = -offset;
+function wdeLibShiftByFirst(loc, offset){
+    // Moves a location by offset bases, with "First" as offset its lowest base is 1 afterwards.
+    // Returns [new location, number of bases it moved back, highest base of the old location]
+    let bases = [0];
+    const numbers = wdeFECleanPos(loc).match(/\d+/g);
+    if (numbers) {
+        bases = numbers.map(Number);
     }
-    var lastLoc = 0;
-    for (var i = 0; i < loc.length ; i++) {
-        if (/\d/.test(loc.charAt(i))) {
-            num += loc.charAt(i);
-            numFound = 1;
-        } else {
-            if (numFound) {
-                 if (firstLoc == "First"){
-                     firstLoc = num - 1;
-                 }
-                 lastLoc = num;
-                 num = parseInt(num) - firstLoc;
-                 retVal += "" + num;
-                 num = "";
-                 numFound = 0;
-            }
-            retVal += loc.charAt(i);
-        }
+    let back = 0;
+    if (offset == "First") {
+        back = Math.min(...bases) - 1;
+    } else {
+        back = -offset;
     }
-    if (numFound) {
-         if (firstLoc == "First"){
-             firstLoc = num - 1;
-         }
-         lastLoc = num;
-         num = parseInt(num) - firstLoc;
-         retVal += "" + num;
-    }
-    return [retVal,firstLoc,lastLoc];
+    const moved = wdeLocNumbers(loc, function(number) {
+        return Number(number) - back;
+    });
+    return [moved, back, Math.max(...bases)];
 }
 
 window.wdeSelFeatures = wdeSelFeatures;
@@ -3028,33 +3131,36 @@ function wdeSelFFeatRegType(tab) {
 window.wdeSelFFeatLoc = wdeSelFFeatLoc;
 function wdeSelFFeatLoc(tab) {
     tab.feature[1] = wdeTabField(tab, "LOC").value;
+    wdeUpdateSetRev();
 }
 
 window.wdeSetFFeatSetRev = wdeSetFFeatSetRev;
-function wdeSetFFeatSetRev(sel) {
-    var loc = wdeFeatTab.feature[1];
+function wdeSetFFeatSetRev() {
+    // Puts the feature on the other strand
+    const loc = wdeFeatTab.feature[1];
     if (loc.length < 1) {
         return;
     }
-    if (sel == -1) {
-        const compFound = /complement\((.*)\)\s*$/.exec(loc);
-        if (compFound) {
-            loc = compFound[1];
-            sel = 1;
-        } else {
-            loc = "complement(" + loc + ")";
-            sel = 0;
-        }
-        document.getElementById('WDE_FEAT_LOC').value = loc;
-        wdeFeatTab.feature[1] = loc;
-    }
-    var lButton = document.getElementById("WDE_FEAT_REVCOMP");
-    if (sel) {
-        lButton.value = "Set Reverse";
+    // Only the complement() around the whole location, single parts can have an own one
+    const compFound = /^\s*complement\((.*)\)\s*$/.exec(loc);
+    if (compFound) {
+        wdeFeatTab.feature[1] = wdeLocTidy(compFound[1]);
     } else {
-        lButton.value = "Set Forward";
+        wdeFeatTab.feature[1] = wdeLocTidy("complement(" + loc + ")");
     }
-    
+    wdeTabField(wdeFeatTab, "LOC").value = wdeFeatTab.feature[1];
+    wdeUpdateSetRev();
+}
+
+window.wdeUpdateSetRev = wdeUpdateSetRev;
+function wdeUpdateSetRev() {
+    // The text of this button tells what it would do with the location
+    const button = document.getElementById("WDE_FEAT_REVCOMP");
+    if (/^\s*complement\(/.test(wdeFeatTab.feature[1])) {
+        button.value = "Set Forward";
+    } else {
+        button.value = "Set Reverse";
+    }
 }
 
 window.wdeSetFFeatForVar = wdeSetFFeatForVar;
@@ -3142,6 +3248,10 @@ function wdeNewFeaturesFromSel() {
 
 window.wdeSetFFeatSave = wdeSetFFeatSave;
 function wdeSetFFeatSave() {
+    if (wdeFeatTab.feature[1].trim() == "") {
+        alert("The feature has no location!\n\nNothing was saved.");
+        return;
+    }
     wdeKeepState();
     wdeTabSave(wdeFeatTab, wdeFeatures, wdeFeatListSort);
     wdeFeatFocRepaint();
@@ -3150,6 +3260,10 @@ function wdeSetFFeatSave() {
 
 window.wdeSetFLibSave = wdeSetFLibSave;
 function wdeSetFLibSave() {
+    if (wdeCleanSeq(wdeLibTab.feature[10]) == "") {
+        alert("The feature has no sequence!\n\nNothing was saved.");
+        return;
+    }
     wdeTabSave(wdeLibTab, wdeFeatureLib, wdeLibListSort);
     wdeStoreFeatureLibData();
     wdeLibFocRepaint();
