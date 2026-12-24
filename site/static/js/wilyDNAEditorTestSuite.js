@@ -484,15 +484,15 @@ function wdeTestAll() {
     wdeTestSimulateSelection(118, 223); //in Seq 96-185
     wdeNewFeaturesFromSel();
     document.getElementById('WDE_FEAT_TAG').value = "Test Feature";
-    wdeSelFFeatMTag();
+    wdeSelFFeatMTag(wdeFeatTab);
     document.getElementById('WDE_FEAT_FCOL').value = "#00fff0";
-    wdeSetFFeatForVar();
+    wdeSetFFeatForVar(wdeFeatTab);
     document.getElementById('WDE_FEAT_RCOL').value = "#ff00f0";
-    wdeSetFFeatRevVar();
+    wdeSetFFeatRevVar(wdeFeatTab);
     document.getElementById('WDE_FEAT_NOTE').value = "Test Note this.";
-    wdeSelFFeatNote();
+    wdeSelFFeatNote(wdeFeatTab);
     document.getElementById('WDE_FEAT_QUALIF').value = "Qualifyer test information";
-    wdeSelFFeatQualif();
+    wdeSelFFeatQualif(wdeFeatTab);
     wdeSetFFeatSave();
     currentTestOut = JSON.stringify(wdeFeatures);
     wdeTestOutComp(wdeTestDataString_037(), currentTestOut, "No", testName, downloadDiff);
@@ -1440,7 +1440,7 @@ function wdeTestUndoRules() {
     wdeFeatFocUpdate(1);
     wdeTestKey(body, "z", false);
     var out = "Colors: " + document.getElementById("wdeFeatButton").value + " " + body.getElementsByTagName("a").length;
-    out += ", sites: " + wdeUser[3] + ", selected feature: " + wdeFeatSelNum + "\n";
+    out += ", sites: " + wdeUser[3] + ", selected feature: " + wdeFeatTab.number + "\n";
     wdeTestInput("insertText", "G");
     out += "Change after undo: " + wdeUndoList.length + " " + wdeRedoList.length + "\n";
     // The keys work only where the change is visible and not in a text field
@@ -1550,7 +1550,7 @@ function wdeTestFeatureColors() {
     wdeSetFFeatDel();
     var out = "Delete feature: " + wdeTestShowColors() + "\n";
     body.getElementsByTagName("a")[0].click();
-    out += "Click on the color: " + wdeFeatSelFeat[2] + "\n";
+    out += "Click on the color: " + wdeFeatTab.feature[2] + "\n";
     wdeSetFFeatNew("3..9");
     wdeSetFFeatSave();
     out += "New feature: " + wdeTestShowColors() + "\n";
@@ -1581,7 +1581,7 @@ function wdeTestFeatureColors() {
     wdeFeatFocUpdate(1);
     wdeReadFile(">x\nACGT\n", "x.fa");
     var rows = window.frames['WDE_FEAT_L'].document.body.getElementsByTagName("tr").length - 1;
-    out += "FASTA file: " + rows + " features in the list, selected " + wdeFeatSelNum + ", kept selection " + wdeMainSel + "\n";
+    out += "FASTA file: " + rows + " features in the list, selected " + wdeFeatTab.number + ", kept selection " + wdeMainSel + "\n";
     return out;
 }
 
@@ -2541,7 +2541,7 @@ function wdeTestShowChosen() {
             enzymes.push(wdeEnzy[k][0]);
         }
     }
-    return "feature [" + wdeFeatSelFeat[2] + "], shown [" + shown.join(" ") + "], library [" + wdeLibSelFeat[2] +
+    return "feature [" + wdeFeatTab.feature[2] + "], shown [" + shown.join(" ") + "], library [" + wdeLibTab.feature[2] +
            "], enzymes [" + enzymes.join(" ") + "]\n";
 }
 

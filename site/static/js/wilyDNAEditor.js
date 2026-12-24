@@ -117,10 +117,14 @@ var wdeFeatRegColor = [];
 var wdeFeatInfo = []; // What a click on a color of the main field shows
 // [][0] = text
 // [][1] = number of the feature, -2 for a restriction site
-var wdeFeatSelFeat = ["gene","","Enter Feature Name","U","D","D","arrow","","",1,""];
-var wdeFeatSelNum = -1;
-var wdeLibSelFeat = ["gene","","Enter Feature Name","U","D","D","arrow","","",1,""];
-var wdeLibSelNum = -1;
+// The tabs Features and Feature Library have the same fields and buttons. The functions behind them get
+// one of these two as tab
+const wdeFeatTab = { fields: "WDE_FEAT_", repaint: wdeFeatFocRepaint, feature: wdeEmptyFeature(""), number: -1 };
+const wdeLibTab = { fields: "WDE_LIB_", repaint: wdeLibFocRepaint, feature: wdeEmptyFeature(""), number: -1 };
+// fields = start of the ids of the fields, like WDE_FEAT_TAG and WDE_LIB_TAG
+// repaint = draws the list and the fields
+// feature = the one in the fields, columns as in wdeFeatures[]. A copy, "Save Changes" puts it into the list
+// number = its number in the list, -1 for a new one
 var wdeVFeatTransp = 0;
 
 var wdeMainSeq = ""; // The sequence, only bases, see wdeGetSeq() and wdeSetSeq()
@@ -432,41 +436,41 @@ function wdeConnectPage() {
     wdeConnect('wdeSetFFeatSaveButton', 'click', wdeSetFFeatSave);
     wdeConnect('wdeSelAddLibButton', 'click', wdeSelAddLib);
     wdeConnect('wdeAllAddLibButton', 'click', wdeAllAddLib);
-    wdeConnect('WDE_FEAT_TAG', 'change', wdeSelFFeatMTag);
-    wdeConnect('wdeSetFFeatTagDefButton', 'click', wdeSetFFeatTagDef);
-    wdeConnect('WDE_FEAT_TYPE', 'change', wdeSelFFeatType);
-    wdeConnect('WDE_FEAT_REG_TYPE', 'change', wdeSelFFeatRegType);
-    wdeConnect('WDE_FEAT_LOC', 'change', wdeSelFFeatLoc);
+    wdeConnect('WDE_FEAT_TAG', 'change', wdeSelFFeatMTag, wdeFeatTab);
+    wdeConnect('wdeSetFFeatTagDefButton', 'click', wdeSetFFeatTagDef, wdeFeatTab);
+    wdeConnect('WDE_FEAT_TYPE', 'change', wdeSelFFeatType, wdeFeatTab);
+    wdeConnect('WDE_FEAT_REG_TYPE', 'change', wdeSelFFeatRegType, wdeFeatTab);
+    wdeConnect('WDE_FEAT_LOC', 'change', wdeSelFFeatLoc, wdeFeatTab);
     wdeConnect('WDE_FEAT_REVCOMP', 'click', wdeSetFFeatSetRev, -1);
-    wdeConnect('WDE_FEAT_FCOL', 'change', wdeSetFFeatForVar);
-    wdeConnect('wdeSetFFeatForDefButton', 'click', wdeSetFFeatForDef);
-    wdeConnect('WDE_FEAT_RCOL', 'change', wdeSetFFeatRevVar);
-    wdeConnect('wdeSetFFeatRevDefButton', 'click', wdeSetFFeatRevDef);
-    wdeConnect('WDE_FEAT_SHAPE', 'change', wdeSelFFeatRegShape);
-    wdeConnect('WDE_FEAT_NOTE', 'change', wdeSelFFeatNote);
-    wdeConnect('WDE_FEAT_QUALIF', 'change', wdeSelFFeatQualif);
+    wdeConnect('WDE_FEAT_FCOL', 'change', wdeSetFFeatForVar, wdeFeatTab);
+    wdeConnect('wdeSetFFeatForDefButton', 'click', wdeSetFFeatForDef, wdeFeatTab);
+    wdeConnect('WDE_FEAT_RCOL', 'change', wdeSetFFeatRevVar, wdeFeatTab);
+    wdeConnect('wdeSetFFeatRevDefButton', 'click', wdeSetFFeatRevDef, wdeFeatTab);
+    wdeConnect('WDE_FEAT_SHAPE', 'change', wdeSelFFeatRegShape, wdeFeatTab);
+    wdeConnect('WDE_FEAT_NOTE', 'change', wdeSelFFeatNote, wdeFeatTab);
+    wdeConnect('WDE_FEAT_QUALIF', 'change', wdeSelFFeatQualif, wdeFeatTab);
 
     // Feature Library
     wdeConnect('wdeLoadFeatureLibDataButton', 'click', wdeLoadFeatureLibData);
     wdeConnect('wdeSaveLibFileButton', 'click', wdeSaveLibFile);
     wdeConnect('wdeDeleteLibButton', 'click', wdeDeleteLib);
     wdeConnect('wdeAnnotateSequenceButton', 'click', wdeAnnotateSequence);
-    wdeConnect('wdeSetFLibNewButton', 'click', wdeSetFLibNew, '');
+    wdeConnect('wdeSetFLibNewButton', 'click', wdeLibFocUpdate, -1);
     wdeConnect('wdeSetFLibDelButton', 'click', wdeSetFLibDel);
     wdeConnect('wdeSetFLibSaveButton', 'click', wdeSetFLibSave);
-    wdeConnect('WDE_LIB_TAG', 'change', wdeSelFLibMTag);
-    wdeConnect('wdeSetFLibTagDefButton', 'click', wdeSetFLibTagDef);
-    wdeConnect('WDE_LIB_TYPE', 'change', wdeSelFLibType);
-    wdeConnect('WDE_LIB_REG_TYPE', 'change', wdeSelFLibRegType);
-    wdeConnect('WDE_LIB_FCOL', 'change', wdeSetFLibForVar);
-    wdeConnect('wdeSetFLibForDefButton', 'click', wdeSetFLibForDef);
-    wdeConnect('WDE_LIB_RCOL', 'change', wdeSetFLibRevVar);
-    wdeConnect('wdeSetFLibRevDefButton', 'click', wdeSetFLibRevDef);
-    wdeConnect('WDE_LIB_SHAPE', 'change', wdeSelFLibRegShape);
-    wdeConnect('WDE_LIB_LOC', 'change', wdeSelFLibLoc);
+    wdeConnect('WDE_LIB_TAG', 'change', wdeSelFFeatMTag, wdeLibTab);
+    wdeConnect('wdeSetFLibTagDefButton', 'click', wdeSetFFeatTagDef, wdeLibTab);
+    wdeConnect('WDE_LIB_TYPE', 'change', wdeSelFFeatType, wdeLibTab);
+    wdeConnect('WDE_LIB_REG_TYPE', 'change', wdeSelFFeatRegType, wdeLibTab);
+    wdeConnect('WDE_LIB_FCOL', 'change', wdeSetFFeatForVar, wdeLibTab);
+    wdeConnect('wdeSetFLibForDefButton', 'click', wdeSetFFeatForDef, wdeLibTab);
+    wdeConnect('WDE_LIB_RCOL', 'change', wdeSetFFeatRevVar, wdeLibTab);
+    wdeConnect('wdeSetFLibRevDefButton', 'click', wdeSetFFeatRevDef, wdeLibTab);
+    wdeConnect('WDE_LIB_SHAPE', 'change', wdeSelFFeatRegShape, wdeLibTab);
+    wdeConnect('WDE_LIB_LOC', 'change', wdeSelFFeatLoc, wdeLibTab);
     wdeConnect('WDE_LIB_SEQ', 'change', wdeSelFLibSeq);
-    wdeConnect('WDE_LIB_NOTE', 'change', wdeSelFLibNote);
-    wdeConnect('WDE_LIB_QUALIF', 'change', wdeSelFLibQualif);
+    wdeConnect('WDE_LIB_NOTE', 'change', wdeSelFFeatNote, wdeLibTab);
+    wdeConnect('WDE_LIB_QUALIF', 'change', wdeSelFFeatQualif, wdeLibTab);
 
     // Settings
     wdeConnect('wdeSaveSetFileButton', 'click', wdeSaveSetFile);
@@ -602,6 +606,12 @@ function wdeLoadFeatureLibData(){
         wdeFeatureLib = JSON.parse(ret);
     }
     wdeLibFocRepaint();
+}
+
+window.wdeStoreFeatureLibData = wdeStoreFeatureLibData;
+function wdeStoreFeatureLibData() {
+    // Keeps the library for the next start
+    localStorage.setItem("wde_FeatureLibData", JSON.stringify(wdeFeatureLib));
 }
 
 function getHtmlTagValue(tag) {
@@ -1423,7 +1433,7 @@ function wdeReadLibFile(text) {
         wdeLibExtractFeature(entry.features[k], seq);
     }
     wdeFeatureLib.sort(wdeLibListSort);
-    localStorage.setItem("wde_FeatureLibData", JSON.stringify(wdeFeatureLib));
+    wdeStoreFeatureLibData();
     wdeLibFocRepaint();
 }
 
@@ -2588,376 +2598,212 @@ function wdeFeatInfoUpdate(infoCount) {
 
 window.wdeFeatFocUpdate = wdeFeatFocUpdate;
 function wdeFeatFocUpdate(feat) {
-    if ((feat > -1) && (feat < wdeFeatures.length)) {
-        wdeFeatSelFeat = wdeFeatures[feat].slice(0);
-        wdeFeatSelNum = feat;
-    } else {
-        wdeFeatSelFeat = ["gene","","Enter Feature Name","U","D","D","arrow","","",1,""];
-        wdeFeatSelNum = -1;
-    }
-    wdeFeatFocRepaint();
+    wdeTabChoose(wdeFeatTab, wdeFeatures, feat);
 }
 
 window.wdeLibFocUpdate = wdeLibFocUpdate;
 function wdeLibFocUpdate(feat) {
-    if ((feat > -1) && (feat < wdeFeatureLib.length)) {
-        wdeLibSelFeat = wdeFeatureLib[feat].slice(0);
-        wdeLibSelNum = feat;
+    wdeTabChoose(wdeLibTab, wdeFeatureLib, feat);
+}
+
+window.wdeTabChoose = wdeTabChoose;
+function wdeTabChoose(tab, list, feat) {
+    // Shows the feature with the number feat in the fields, an empty one if the list does not have it
+    if ((feat > -1) && (feat < list.length)) {
+        tab.feature = list[feat].slice(0);
+        tab.number = feat;
     } else {
-        wdeLibSelFeat = ["gene","","Enter Feature Name","U","D","D","arrow","","",1,""];
-        wdeLibSelNum = -1;
+        tab.feature = wdeEmptyFeature("");
+        tab.number = -1;
     }
-    wdeLibFocRepaint();
+    tab.repaint();
+}
+
+window.wdeEmptyFeature = wdeEmptyFeature;
+function wdeEmptyFeature(loc) {
+    // The start for a new feature, columns as in wdeFeatures[]
+    return ["gene", loc, "Enter Feature Name", "U", "D", "D", "arrow", "", "", 1, ""];
 }
 
 window.wdeFeatFocRepaint = wdeFeatFocRepaint;
 function wdeFeatFocRepaint() {
-    var content = '<table border="0">';
-    content += "<tr>";
-    content += '<th style="text-align: left">Show&nbsp;&nbsp;</th>';
-    content += '<th style="text-align: left">Type';
-    content += '&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</th>';
-    content += '<th style="text-align: left">Tag';
-    content += '&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;';
-    content += '&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</th>';
-    content += '<th style="text-align: left">Orientation&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</th>';
-    content += '<th style="text-align: left">Location</th>';
-    content += "</tr>\n";
-    for (var k = 0; k < wdeFeatures.length; k++) {
-        var checkBoxStr = '<input type="checkbox" id="WDE_FEA_' + k;
-        checkBoxStr += '" data-show="' + k + '"';
-        if (wdeFeatures[k][9] != 0) {
-            checkBoxStr += ' checked=""';
-        }
-        var selFeatHigh = "";
-        if (k == wdeFeatSelNum) {
-            selFeatHigh = "font-weight:bold;";
-        }
-        checkBoxStr += '>';
-        var funCl = ' data-feature="' + k + '"';
-        content += '<tr>\n';
-        var colAr = wdeFinFeatColSeg(wdeFeatures[k]);
-        var colFin = wdeFinFeatureColor(wdeFeatures, k);
-        var dispPos = wdeEscapeHTML(wdeParseFeatPos(wdeFeatures[k][1]));
-        if (/complement/.test(wdeFeatures[k][1])) {
-            content += '<td style="' + selFeatHigh + 'text-align: center; background-color:' + colAr[2]  + '"'  + '>' + checkBoxStr + "</td>";
-            content += '<td style="' + selFeatHigh + 'background-color:' + colAr[2]  + '"' + funCl + '>' + wdeEscapeHTML(wdeFeatures[k][0]) + "</td>";
-            content += '<td style="' + selFeatHigh + 'background-color:' + colFin[0] + '"' + funCl + '>' + wdeEscapeHTML(wdeFeatures[k][2]) + "</td>";
-            content += '<td style="' + selFeatHigh + 'background-color:' + colFin[0] + '"' + funCl + '>Reverse</td>';
-            content += '<td style="' + selFeatHigh + 'background-color:' + colFin[0] + '"' + funCl + '>' + dispPos + "</td>";
-        } else {
-            content += '<td style="' + selFeatHigh + 'text-align: center; background-color:' + colAr[1]  + '"'  + '>' + checkBoxStr + "</td>";
-            content += '<td style="' + selFeatHigh + 'background-color:' + colAr[1]  + '"' + funCl + '>' + wdeEscapeHTML(wdeFeatures[k][0]) + "</td>";
-            content += '<td style="' + selFeatHigh + 'background-color:' + colFin[0] + '"' + funCl + '>' + wdeEscapeHTML(wdeFeatures[k][2]) + "</td>";
-            content += '<td style="' + selFeatHigh + 'background-color:' + colFin[0] + '"' + funCl + '>Forward</td>';
-            content += '<td style="' + selFeatHigh + 'background-color:' + colFin[0] + '"' + funCl + '>' + dispPos + "</td>";
-        }
-        content += "</tr>\n";
-    }
-    content += '</table>';
-    window.frames['WDE_FEAT_L'].document.body.innerHTML = content;
-
-    var select = document.getElementById('WDE_FEAT_TYPE');
-    for(var i = select.options.length - 1 ; i >= 0 ; i--) {
-        select.remove(i);
-    }
-    for (var k = 0; k < wdeFeatColor.length; k++) {
-        var option = document.createElement( 'option' );
-        option.value = k;
-        option.text = wdeFeatColor[k][0];
-        if (wdeFeatColor[k][0] == wdeFeatSelFeat[0]) {
-           option.setAttribute('selected', true);
-        }    
-        select.add(option);
-    }
-    select = document.getElementById('WDE_FEAT_REG_TYPE');
-    const classFound = /\/regulatory_class="([^"]+)"/.exec(wdeFeatSelFeat[8]);
-    if (wdeFeatSelFeat[0] == "regulatory") {
-        var regClass = "promoter";
-        if (classFound) {
-            regClass = classFound[1];
-        }
-        for(var i = select.options.length - 1 ; i >= 0 ; i--) {
-            select.remove(i);
-        }
-        for (var k = 0; k < wdeFeatRegColor.length; k++) {
-            var option = document.createElement( 'option' );
-            option.value = k;
-            option.text = wdeFeatRegColor[k][0];
-            if (wdeFeatRegColor[k][0] == regClass) {
-               option.setAttribute('selected', true);
-            }    
-            select.add(option);
-        }
-    } else {
-        for(var i = select.options.length - 1 ; i >= 0 ; i--) {
-            select.remove(i);
-        }
-        var option = document.createElement( 'option' );
-        option.value = 0;
-        option.text = "Only available with regulatory features";
-        select.add(option);
-    }
-    document.getElementById('WDE_FEAT_TAG').value = wdeFeatSelFeat[2];
-    document.getElementById('WDE_FEAT_LOC').value = wdeFeatSelFeat[1];
-    if(/complement\(.*\)\s*$/.test(wdeFeatSelFeat[1])) {
+    window.frames['WDE_FEAT_L'].document.body.innerHTML = wdeFeatListHTML(wdeFeatures, wdeFeatTab.number, wdeZeroOne);
+    wdeTabFillFields(wdeFeatTab);
+    if (/complement\(.*\)\s*$/.test(wdeFeatTab.feature[1])) {
         wdeSetFFeatSetRev(0);
     } else {
         wdeSetFFeatSetRev(1);
     }
-    if (wdeFeatSelFeat[4] == "D") {
-        var col = "#000000";
-        if ((wdeFeatSelFeat[0] == "regulatory") && classFound) {
-            var regClass = classFound[1];
-            for (var k = 0; k < wdeFeatRegColor.length; k++) {
-                if (wdeFeatRegColor[k][0] == regClass) {
-                    col = wdeFeatRegColor[k][1];
-                }
-            }
-        } else {
-            for (var k = 0; k < wdeFeatColor.length; k++) {
-                if (wdeFeatColor[k][0] == wdeFeatSelFeat[0]) {
-                    col = wdeFeatColor[k][1];
-                }
-            }
-        }
-        document.getElementById('WDE_FEAT_FCOL').value = col;
-    } else {
-        document.getElementById('WDE_FEAT_FCOL').value = "#" + wdeFeatSelFeat[4];
-    }
-    if (wdeFeatSelFeat[5] == "D") {
-        var col = "#000000";
-        if ((wdeFeatSelFeat[0] == "regulatory") && classFound) {
-            var regClass = classFound[1];
-            for (var k = 0; k < wdeFeatRegColor.length; k++) {
-                if (wdeFeatRegColor[k][0] == regClass) {
-                    col = wdeFeatRegColor[k][2];
-                }
-            }
-        } else {
-            for (var k = 0; k < wdeFeatColor.length; k++) {
-                if (wdeFeatColor[k][0] == wdeFeatSelFeat[0]) {
-                    col = wdeFeatColor[k][2];
-                }
-            }
-        }
-        document.getElementById('WDE_FEAT_RCOL').value = col;
-    } else {
-        document.getElementById('WDE_FEAT_RCOL').value = "#" + wdeFeatSelFeat[5];
-    }
-    select = document.getElementById('WDE_FEAT_SHAPE');
-    for(var i = select.options.length - 1 ; i >= 0 ; i--) {
-        select.remove(i);
-    }
-    for (var k = 0; k < 3; k++) {
-        var option = document.createElement( 'option' );
-        option.value = k;
-        if (k == 0) {
-            option.text = "Default";
-            if (wdeFeatSelFeat[6] == "D") {
-               option.setAttribute('selected', true);
-            }
-        }
-        if (k == 1) {
-            option.text = "Box";
-            if (wdeFeatSelFeat[6] == "box") {
-               option.setAttribute('selected', true);
-            }
-        }
-        if (k == 2) {
-            option.text = "Arrow";
-            if (wdeFeatSelFeat[6] == "arrow") {
-               option.setAttribute('selected', true);
-            }
-        }
-        select.add(option);
-    }
-    const noteFound = /\/note="([\s\S]+)"\s*$/.exec(wdeFeatSelFeat[7]);
-    if (noteFound) {
-        document.getElementById('WDE_FEAT_NOTE').value = noteFound[1];
-    } else if (/\/note="\s*"\s*$/g.test(wdeFeatSelFeat[7])) {
-        document.getElementById('WDE_FEAT_NOTE').value = "";
-    } else {
-        document.getElementById('WDE_FEAT_NOTE').value = wdeFeatSelFeat[7];
-    }
-    document.getElementById('WDE_FEAT_QUALIF').value = wdeFeatSelFeat[8];
-}
-
-function wdeParseFeatPos(str) {
-    if (wdeZeroOne == 1) {
-        return str;
-    }
-    var numb = 0;
-    var inNumb = 0;
-    var ret = "";
-    for (var i = 0; i < str.length ; i++) {
-        var c = parseInt(str.charAt(i), 10);
-        if (isNaN(c)) {
-            if (inNumb != 0) {
-                ret += (numb - 1);
-                numb = 0;         
-                inNumb = 0;
-        }
-            ret += str.charAt(i);
-        } else {
-            numb = 10 * numb + c;
-            inNumb = 1;
-    }
-    }
-    if (inNumb != 0) {
-        ret += (numb - 1);
-    }
-    return ret;
 }
 
 window.wdeLibFocRepaint = wdeLibFocRepaint;
 function wdeLibFocRepaint() {
-    var content = '<table border="0">';
-    content += "<tr>";
-    content += '<th style="text-align: left">Tag';
-    content += '&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</th>';
-    content += '<th style="text-align: left">Size';
-    content += '&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</th>';
-    content += '<th style="text-align: left">Type';
-    content += "&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</tr>\n";
-    for (var k = 0; k < wdeFeatureLib.length; k++) {
-        var selLibFeHi = "";
-        if (k == wdeLibSelNum) {
-            selLibFeHi = "font-weight:bold;";
-        }
-        var funCl = ' data-library="' + k + '"';
-        content += '<tr>\n';
-        var colFin = wdeFinFeatureColor(wdeFeatureLib, k);
-        var basePairs = wdeCleanSeq(wdeFeatureLib[k][10]);
-        var colAr = wdeFinFeatColSeg(wdeFeatureLib[k]);
-        content += '<td style="' + selLibFeHi + 'background-color:' + colFin[0] + '"' + funCl + '>' + wdeEscapeHTML(wdeFeatureLib[k][2]) + "</td>";
-        content += '<td style="' + selLibFeHi + 'background-color:' + colFin[0] + '"' + funCl + '>' + basePairs.length + " bp</td>";
-        content += '<td style="' + selLibFeHi + 'background-color:' + colAr[1]  + '"' + funCl + '>' + wdeEscapeHTML(wdeFeatureLib[k][0]) + "</td>";
-        content += "</tr>\n";
-    }
-    content += '</table>';
-    window.frames['WDE_LIB_L'].document.body.innerHTML = content;
+    window.frames['WDE_LIB_L'].document.body.innerHTML = wdeLibListHTML(wdeFeatureLib, wdeLibTab.number);
+    wdeTabFillFields(wdeLibTab);
+    wdeTabField(wdeLibTab, "SEQ").value = wdeLibTab.feature[10];
+}
 
-    var select = document.getElementById('WDE_LIB_TYPE');
-    for(var i = select.options.length - 1 ; i >= 0 ; i--) {
-        select.remove(i);
+window.wdeFeatListHTML = wdeFeatListHTML;
+function wdeFeatListHTML(features, chosen, zeroOne) {
+    // The list of the Features tab, chosen is the number of the bold line. The clicks go to wdeFeatListClickEvent()
+    let html = '<table border="0"><tr>';
+    html += '<th style="text-align: left">Show' + '&nbsp;'.repeat(2) + '</th>';
+    html += '<th style="text-align: left">Type' + '&nbsp;'.repeat(21) + '</th>';
+    html += '<th style="text-align: left">Tag' + '&nbsp;'.repeat(42) + '</th>';
+    html += '<th style="text-align: left">Orientation' + '&nbsp;'.repeat(7) + '</th>';
+    html += '<th style="text-align: left">Location</th></tr>\n';
+    for (let k = 0; k < features.length; k++) {
+        const feature = features[k];
+        const color = wdeFinFeatureColor(features, k)[0];
+        const typeColors = wdeFinFeatColSeg(feature);
+        let typeColor = typeColors[1];
+        let orientation = "Forward";
+        if (/complement/.test(feature[1])) {
+            typeColor = typeColors[2];
+            orientation = "Reverse";
+        }
+        let checked = "";
+        if (feature[9] != 0) {
+            checked = ' checked=""';
+        }
+        let bold = "";
+        if (k == chosen) {
+            bold = "font-weight:bold;";
+        }
+        const data = ' data-feature="' + k + '"';
+        html += '<tr>\n';
+        html += '<td style="' + bold + 'text-align: center; background-color:' + typeColor + '">';
+        html += '<input type="checkbox" id="WDE_FEA_' + k + '" data-show="' + k + '"' + checked + '></td>';
+        html += '<td style="' + bold + 'background-color:' + typeColor + '"' + data + '>' + wdeEscapeHTML(feature[0]) + '</td>';
+        html += '<td style="' + bold + 'background-color:' + color + '"' + data + '>' + wdeEscapeHTML(feature[2]) + '</td>';
+        html += '<td style="' + bold + 'background-color:' + color + '"' + data + '>' + orientation + '</td>';
+        html += '<td style="' + bold + 'background-color:' + color + '"' + data + '>';
+        html += wdeEscapeHTML(wdeParseFeatPos(feature[1], zeroOne)) + '</td>';
+        html += '</tr>\n';
     }
-    for (var k = 0; k < wdeFeatColor.length; k++) {
-        var option = document.createElement( 'option' );
-        option.value = k;
-        option.text = wdeFeatColor[k][0];
-        if (wdeFeatColor[k][0] == wdeLibSelFeat[0]) {
-           option.setAttribute('selected', true);
-        }    
-        select.add(option);
+    return html + '</table>';
+}
+
+window.wdeLibListHTML = wdeLibListHTML;
+function wdeLibListHTML(library, chosen) {
+    // The list of the Feature Library tab, chosen is the number of the bold line. The clicks go to wdeLibListClickEvent()
+    let html = '<table border="0"><tr>';
+    html += '<th style="text-align: left">Tag' + '&nbsp;'.repeat(21) + '</th>';
+    html += '<th style="text-align: left">Size' + '&nbsp;'.repeat(14) + '</th>';
+    html += '<th style="text-align: left">Type' + '&nbsp;'.repeat(14) + '</th></tr>\n';
+    for (let k = 0; k < library.length; k++) {
+        const feature = library[k];
+        const color = wdeFinFeatureColor(library, k)[0];
+        const typeColor = wdeFinFeatColSeg(feature)[1];
+        let bold = "";
+        if (k == chosen) {
+            bold = "font-weight:bold;";
+        }
+        const data = ' data-library="' + k + '"';
+        html += '<tr>\n';
+        html += '<td style="' + bold + 'background-color:' + color + '"' + data + '>' + wdeEscapeHTML(feature[2]) + '</td>';
+        html += '<td style="' + bold + 'background-color:' + color + '"' + data + '>' + wdeCleanSeq(feature[10]).length + ' bp</td>';
+        html += '<td style="' + bold + 'background-color:' + typeColor + '"' + data + '>' + wdeEscapeHTML(feature[0]) + '</td>';
+        html += '</tr>\n';
     }
-    select = document.getElementById('WDE_LIB_REG_TYPE');
-    const classFound = /\/regulatory_class="([^"]+)"/.exec(wdeLibSelFeat[8]);
-    if (wdeLibSelFeat[0] == "regulatory") {
-        var regClass = "promoter";
+    return html + '</table>';
+}
+
+window.wdeParseFeatPos = wdeParseFeatPos;
+function wdeParseFeatPos(loc, zeroOne) {
+    // The location as the user counts, with index 0 every number is one less than in wdeFeatures[]
+    if (zeroOne == 1) {
+        return loc;
+    }
+    return loc.replace(/\d+/g, function(number) {
+        return Number(number) - 1;
+    });
+}
+
+window.wdeTabFillFields = wdeTabFillFields;
+function wdeTabFillFields(tab) {
+    // Shows the chosen feature in the fields that both tabs have
+    const feature = tab.feature;
+    const getName = function(row) { return row[0]; };
+    const types = wdeFeatColor.map(getName);
+    wdeFillSelect(wdeTabField(tab, "TYPE"), types, types.indexOf(feature[0]));
+    if (feature[0] == "regulatory") {
+        const regTypes = wdeFeatRegColor.map(getName);
+        const classFound = /\/regulatory_class="([^"]+)"/.exec(feature[8]);
+        let regType = "promoter";
         if (classFound) {
-            regClass = classFound[1];
+            regType = classFound[1];
         }
-        for(var i = select.options.length - 1 ; i >= 0 ; i--) {
-            select.remove(i);
-        }
-        for (var k = 0; k < wdeFeatRegColor.length; k++) {
-            var option = document.createElement( 'option' );
-            option.value = k;
-            option.text = wdeFeatRegColor[k][0];
-            if (wdeFeatRegColor[k][0] == regClass) {
-               option.setAttribute('selected', true);
-            }    
-            select.add(option);
-        }
+        wdeFillSelect(wdeTabField(tab, "REG_TYPE"), regTypes, regTypes.indexOf(regType));
     } else {
-        for(var i = select.options.length - 1 ; i >= 0 ; i--) {
-            select.remove(i);
-        }
-        var option = document.createElement( 'option' );
-        option.value = 0;
-        option.text = "Only available with regulatory features";
-        select.add(option);
+        wdeFillSelect(wdeTabField(tab, "REG_TYPE"), ["Only available with regulatory features"], -1);
     }
-    document.getElementById('WDE_LIB_TAG').value = wdeLibSelFeat[2];
-    document.getElementById('WDE_LIB_LOC').value = wdeLibSelFeat[1];
-    if (wdeLibSelFeat[4] == "D") {
-        var col = "#000000";
-        if ((wdeLibSelFeat[0] == "regulatory") && classFound) {
-            var regClass = classFound[1];
-            for (var k = 0; k < wdeFeatRegColor.length; k++) {
-                if (wdeFeatRegColor[k][0] == regClass) {
-                    col = wdeFeatRegColor[k][1];
-                }
-            }
-        } else {
-            for (var k = 0; k < wdeFeatColor.length; k++) {
-                if (wdeFeatColor[k][0] == wdeLibSelFeat[0]) {
-                    col = wdeFeatColor[k][1];
-                }
-            }
-        }
-        document.getElementById('WDE_LIB_FCOL').value = col;
-    } else {
-        document.getElementById('WDE_LIB_FCOL').value = "#" + wdeLibSelFeat[4];
+    wdeTabField(tab, "TAG").value = feature[2];
+    wdeTabField(tab, "LOC").value = feature[1];
+    let [forward, reverse] = wdeFeatTypeColors(feature);
+    if (feature[4] != "D") {
+        forward = "#" + feature[4];
     }
-    if (wdeLibSelFeat[5] == "D") {
-        var col = "#000000";
-        if ((wdeLibSelFeat[0] == "regulatory") && classFound) {
-            var regClass = classFound[1];
-            for (var k = 0; k < wdeFeatRegColor.length; k++) {
-                if (wdeFeatRegColor[k][0] == regClass) {
-                    col = wdeFeatRegColor[k][2];
-                }
-            }
-        } else {
-            for (var k = 0; k < wdeFeatColor.length; k++) {
-                if (wdeFeatColor[k][0] == wdeLibSelFeat[0]) {
-                    col = wdeFeatColor[k][2];
-                }
-            }
-        }
-        document.getElementById('WDE_LIB_RCOL').value = col;
-    } else {
-        document.getElementById('WDE_LIB_RCOL').value = "#" + wdeLibSelFeat[5];
+    if (feature[5] != "D") {
+        reverse = "#" + feature[5];
     }
-    select = document.getElementById('WDE_LIB_SHAPE');
-    for(var i = select.options.length - 1 ; i >= 0 ; i--) {
-        select.remove(i);
-    }
-    for (var k = 0; k < 3; k++) {
-        var option = document.createElement( 'option' );
+    wdeTabField(tab, "FCOL").value = forward;
+    wdeTabField(tab, "RCOL").value = reverse;
+    wdeFillSelect(wdeTabField(tab, "SHAPE"), ["Default", "Box", "Arrow"], wdeFeatShapes.indexOf(feature[6]));
+    wdeTabField(tab, "NOTE").value = wdeNoteText(feature[7]);
+    wdeTabField(tab, "QUALIF").value = feature[8];
+}
+
+// The shape of a feature for the lines Default, Box and Arrow of the field
+const wdeFeatShapes = ["D", "box", "arrow"];
+
+window.wdeTabField = wdeTabField;
+function wdeTabField(tab, name) {
+    // The field of one tab, for the name TAG it is WDE_FEAT_TAG or WDE_LIB_TAG
+    return document.getElementById(tab.fields + name);
+}
+
+window.wdeFillSelect = wdeFillSelect;
+function wdeFillSelect(select, texts, chosen) {
+    // New lines for a select field, their values are their numbers. chosen is the selected one, -1 leaves it open
+    select.length = 0;
+    for (let k = 0; k < texts.length; k++) {
+        const option = document.createElement('option');
         option.value = k;
-        if (k == 0) {
-            option.text = "Default";
-            if (wdeLibSelFeat[6] == "D") {
-               option.setAttribute('selected', true);
-            }
-        }
-        if (k == 1) {
-            option.text = "Box";
-            if (wdeLibSelFeat[6] == "box") {
-               option.setAttribute('selected', true);
-            }
-        }
-        if (k == 2) {
-            option.text = "Arrow";
-            if (wdeLibSelFeat[6] == "arrow") {
-               option.setAttribute('selected', true);
-            }
+        option.text = texts[k];
+        if (k == chosen) {
+            option.setAttribute('selected', true);
         }
         select.add(option);
     }
-    document.getElementById('WDE_LIB_SEQ').value = wdeLibSelFeat[10];
-    const noteFound = /\/note="([\s\S]+)"\s*$/.exec(wdeLibSelFeat[7]);
-    if (noteFound) {
-        document.getElementById('WDE_LIB_NOTE').value = noteFound[1];
-    } else if (/\/note="\s*"\s*$/g.test(wdeLibSelFeat[7])) {
-        document.getElementById('WDE_LIB_NOTE').value = "";
-    } else {
-        document.getElementById('WDE_LIB_NOTE').value = wdeLibSelFeat[7];
+}
+
+window.wdeFeatTypeColors = wdeFeatTypeColors;
+function wdeFeatTypeColors(feature) {
+    // The default colors [forward, reverse] in the fields. An unknown type is black here, in the list it is red
+    let table = wdeFeatColor;
+    let type = feature[0];
+    const classFound = /\/regulatory_class="([^"]+)"/.exec(feature[8]);
+    if ((type == "regulatory") && classFound) {
+        table = wdeFeatRegColor;
+        type = classFound[1];
     }
-    document.getElementById('WDE_LIB_QUALIF').value = wdeLibSelFeat[8];
+    for (const [name, forward, reverse] of table) {
+        if (name == type) {
+            return [forward, reverse];
+        }
+    }
+    return ["#000000", "#000000"];
+}
+
+window.wdeNoteText = wdeNoteText;
+function wdeNoteText(note) {
+    // Only the text out of /note="text"
+    const found = /\/note="([\s\S]*)"\s*$/.exec(note);
+    if (found) {
+        return found[1];
+    }
+    return note;
 }
 
 window.wdeAnnotateSequence = wdeAnnotateSequence;
@@ -3036,29 +2882,20 @@ function wdeFindTestInSeq(seq, test){
 window.wdeDeleteLib = wdeDeleteLib;
 function wdeDeleteLib() {
     wdeFeatureLib = [];
-    localStorage.setItem("wde_FeatureLibData", JSON.stringify(wdeFeatureLib));
+    wdeStoreFeatureLibData();
     wdeLibFocRepaint();
 }
 
 window.wdeSelAddLib = wdeSelAddLib;
 function wdeSelAddLib() {
-    var seq = wdeGetSeq();
-    var pos = wdeLibExtractFeature(wdeFeatSelFeat, seq);
+    const pos = wdeLibExtractFeature(wdeFeatTab.feature, wdeGetSeq());
     if (pos == -1) {
         return;
     }
-    wdeLibSelFeat = wdeFeatureLib[pos];
-    wdeLibSelNum = pos;
-    wdeFeatureLib.sort(wdeLibListSort);
-    // Now we have to cut the strings
-    for (var i = 0; i < wdeFeatureLib.length ; i++) {
-        if (wdeFeatureLib[i] === wdeLibSelFeat) {
-            wdeFeatureLib[i] = wdeLibSelFeat.slice(0);
-            wdeLibSelNum = i;
-        }
-    }
-    localStorage.setItem("wde_FeatureLibData", JSON.stringify(wdeFeatureLib));
-    wdeLibFocRepaint();
+    // Choose the new one, saving it sorts the library
+    wdeLibTab.feature = wdeFeatureLib[pos];
+    wdeLibTab.number = pos;
+    wdeSetFLibSave();
     browseTabFunctionality('WDE_feature_lib');
 }
 
@@ -3069,7 +2906,7 @@ function wdeAllAddLib() {
         wdeLibExtractFeature(wdeFeatures[k], seq);
     }
     wdeFeatureLib.sort(wdeLibListSort);
-    localStorage.setItem("wde_FeatureLibData", JSON.stringify(wdeFeatureLib));
+    wdeStoreFeatureLibData();
     wdeLibFocRepaint();
     browseTabFunctionality('WDE_feature_lib');
 }
@@ -3157,75 +2994,45 @@ function wdeSelFeatures(checkBox, enzId) {
     wdeUpdateColors();
 }
 
-window.wdeSelFFeatMTag = wdeSelFFeatMTag;
-function wdeSelFFeatMTag() {
-    wdeFeatSelFeat[2] = document.getElementById('WDE_FEAT_TAG').value;
-    wdeFeatSelFeat[3] = "U";
-}
+// The fields and buttons, tab is wdeFeatTab or wdeLibTab
 
-window.wdeSelFLibMTag = wdeSelFLibMTag;
-function wdeSelFLibMTag() {
-    wdeLibSelFeat[2] = document.getElementById('WDE_LIB_TAG').value;
-    wdeLibSelFeat[3] = "U";
+window.wdeSelFFeatMTag = wdeSelFFeatMTag;
+function wdeSelFFeatMTag(tab) {
+    tab.feature[2] = wdeTabField(tab, "TAG").value;
+    tab.feature[3] = "U";
 }
 
 window.wdeSetFFeatTagDef = wdeSetFFeatTagDef;
-function wdeSetFFeatTagDef() {
-    wdeFeatSelFeat[3] = "D";
-}
-
-window.wdeSetFLibTagDef = wdeSetFLibTagDef;
-function wdeSetFLibTagDef() {
-    wdeLibSelFeat[3] = "D";
+function wdeSetFFeatTagDef(tab) {
+    tab.feature[3] = "D";
 }
 
 window.wdeSelFFeatType = wdeSelFFeatType;
-function wdeSelFFeatType() {
-    wdeFeatSelFeat[0] = wdeFeatColor[document.getElementById('WDE_FEAT_TYPE').value][0];
-    wdeFeatFocRepaint();
-}
-
-window.wdeSelFLibType = wdeSelFLibType;
-function wdeSelFLibType() {
-    wdeLibSelFeat[0] = wdeFeatColor[document.getElementById('WDE_LIB_TYPE').value][0];
-    wdeLibFocRepaint();
+function wdeSelFFeatType(tab) {
+    tab.feature[0] = wdeFeatColor[wdeTabField(tab, "TYPE").value][0];
+    tab.repaint();
 }
 
 window.wdeSelFFeatRegType = wdeSelFFeatRegType;
-function wdeSelFFeatRegType() {
-    var regType = wdeFeatRegColor[document.getElementById('WDE_FEAT_REG_TYPE').value][0];
-    if (/\/regulatory_class="[^"]+"/g.test(wdeFeatSelFeat[8])) {
-        wdeFeatSelFeat[8] = wdeFeatSelFeat[8].replace(/\/regulatory_class="[^"]+"/g, "/regulatory_class=\"" + regType + "\"");
+function wdeSelFFeatRegType(tab) {
+    const regType = wdeFeatRegColor[wdeTabField(tab, "REG_TYPE").value][0];
+    const qualifier = '/regulatory_class="' + regType + '"';
+    if (/\/regulatory_class="[^"]+"/.test(tab.feature[8])) {
+        tab.feature[8] = tab.feature[8].replace(/\/regulatory_class="[^"]+"/g, qualifier);
     } else {
-        wdeFeatSelFeat[8] = "/regulatory_class=\"" + regType + "\"\n" + wdeFeatSelFeat[8];
+        tab.feature[8] = qualifier + "\n" + tab.feature[8];
     }
-    wdeFeatFocRepaint();
-}
-
-window.wdeSelFLibRegType = wdeSelFLibRegType;
-function wdeSelFLibRegType() {
-    var regType = wdeFeatRegColor[document.getElementById('WDE_LIB_REG_TYPE').value][0];
-    if (/\/regulatory_class="[^"]+"/g.test(wdeLibSelFeat[8])) {
-        wdeLibSelFeat[8] = wdeLibSelFeat[8].replace(/\/regulatory_class="[^"]+"/g, "/regulatory_class=\"" + regType + "\"");
-    } else {
-        wdeLibSelFeat[8] = "/regulatory_class=\"" + regType + "\"\n" + wdeLibSelFeat[8];
-    }
-    wdeLibFocRepaint();
+    tab.repaint();
 }
 
 window.wdeSelFFeatLoc = wdeSelFFeatLoc;
-function wdeSelFFeatLoc() {
-    wdeFeatSelFeat[1] =  document.getElementById('WDE_FEAT_LOC').value;
-}
-
-window.wdeSelFLibLoc = wdeSelFLibLoc;
-function wdeSelFLibLoc() {
-    wdeLibSelFeat[1] =  document.getElementById('WDE_LIB_LOC').value;
+function wdeSelFFeatLoc(tab) {
+    tab.feature[1] = wdeTabField(tab, "LOC").value;
 }
 
 window.wdeSetFFeatSetRev = wdeSetFFeatSetRev;
 function wdeSetFFeatSetRev(sel) {
-    var loc = wdeFeatSelFeat[1];
+    var loc = wdeFeatTab.feature[1];
     if (loc.length < 1) {
         return;
     }
@@ -3239,7 +3046,7 @@ function wdeSetFFeatSetRev(sel) {
             sel = 0;
         }
         document.getElementById('WDE_FEAT_LOC').value = loc;
-        wdeFeatSelFeat[1] = loc;
+        wdeFeatTab.feature[1] = loc;
     }
     var lButton = document.getElementById("WDE_FEAT_REVCOMP");
     if (sel) {
@@ -3251,104 +3058,48 @@ function wdeSetFFeatSetRev(sel) {
 }
 
 window.wdeSetFFeatForVar = wdeSetFFeatForVar;
-function wdeSetFFeatForVar() {
-    var col = document.getElementById('WDE_FEAT_FCOL').value;
-    wdeFeatSelFeat[4] = col.replace(/#+/g, "");
-    wdeFeatFocRepaint();
-}
-
-window.wdeSetFLibForVar = wdeSetFLibForVar;
-function wdeSetFLibForVar() {
-    var col = document.getElementById('WDE_LIB_FCOL').value;
-    wdeLibSelFeat[4] = col.replace(/#+/g, "");
-    wdeLibFocRepaint();
+function wdeSetFFeatForVar(tab) {
+    tab.feature[4] = wdeTabField(tab, "FCOL").value.replace(/#+/g, "");
+    tab.repaint();
 }
 
 window.wdeSetFFeatForDef = wdeSetFFeatForDef;
-function wdeSetFFeatForDef() {
-    wdeFeatSelFeat[4] = "D";
-    wdeFeatFocRepaint();
-}
-
-window.wdeSetFLibForDef = wdeSetFLibForDef;
-function wdeSetFLibForDef() {
-    wdeLibSelFeat[4] = "D";
-    wdeLibFocRepaint();
+function wdeSetFFeatForDef(tab) {
+    tab.feature[4] = "D";
+    tab.repaint();
 }
 
 window.wdeSetFFeatRevVar = wdeSetFFeatRevVar;
-function wdeSetFFeatRevVar() {
-    var col = document.getElementById('WDE_FEAT_RCOL').value;
-    wdeFeatSelFeat[5] = col.replace(/#+/g, "");
-    wdeFeatFocRepaint();
-}
-
-window.wdeSetFLibRevVar = wdeSetFLibRevVar;
-function wdeSetFLibRevVar() {
-    var col = document.getElementById('WDE_LIB_RCOL').value;
-    wdeLibSelFeat[5] = col.replace(/#+/g, "");
-    wdeLibFocRepaint();
+function wdeSetFFeatRevVar(tab) {
+    tab.feature[5] = wdeTabField(tab, "RCOL").value.replace(/#+/g, "");
+    tab.repaint();
 }
 
 window.wdeSetFFeatRevDef = wdeSetFFeatRevDef;
-function wdeSetFFeatRevDef() {
-    wdeFeatSelFeat[5] = "D";
-    wdeFeatFocRepaint();
-}
-
-window.wdeSetFLibRevDef = wdeSetFLibRevDef;
-function wdeSetFLibRevDef() {
-    wdeLibSelFeat[5] = "D";
-    wdeLibFocRepaint();
+function wdeSetFFeatRevDef(tab) {
+    tab.feature[5] = "D";
+    tab.repaint();
 }
 
 window.wdeSelFFeatRegShape = wdeSelFFeatRegShape;
-function wdeSelFFeatRegShape() {
-    var res = document.getElementById('WDE_FEAT_SHAPE').value;
-    if (res == 1) {
-        wdeFeatSelFeat[6] = "box";
-    } else if (res == 2) {
-        wdeFeatSelFeat[6] = "arrow";
-    } else {
-        wdeFeatSelFeat[6] = "D";
-    }
-}
-
-window.wdeSelFLibRegShape = wdeSelFLibRegShape;
-function wdeSelFLibRegShape() {
-    var res = document.getElementById('WDE_LIB_SHAPE').value;
-    if (res == 1) {
-        wdeLibSelFeat[6] = "box";
-    } else if (res == 2) {
-        wdeLibSelFeat[6] = "arrow";
-    } else {
-        wdeLibSelFeat[6] = "D";
-    }
+function wdeSelFFeatRegShape(tab) {
+    tab.feature[6] = wdeFeatShapes[wdeTabField(tab, "SHAPE").value];
 }
 
 window.wdeSelFFeatNote = wdeSelFFeatNote;
-function wdeSelFFeatNote() {
-    wdeFeatSelFeat[7] = "/note=\"" + document.getElementById('WDE_FEAT_NOTE').value +  "\"";
-}
-
-window.wdeSelFLibNote = wdeSelFLibNote;
-function wdeSelFLibNote() {
-    wdeLibSelFeat[7] = "/note=\"" + document.getElementById('WDE_LIB_NOTE').value +  "\"";
+function wdeSelFFeatNote(tab) {
+    tab.feature[7] = '/note="' + wdeTabField(tab, "NOTE").value + '"';
 }
 
 window.wdeSelFFeatQualif = wdeSelFFeatQualif;
-function wdeSelFFeatQualif() {
-    wdeFeatSelFeat[8] =  document.getElementById('WDE_FEAT_QUALIF').value;
-}
-
-window.wdeSelFLibQualif = wdeSelFLibQualif;
-function wdeSelFLibQualif() {
-    wdeLibSelFeat[8] =  document.getElementById('WDE_LIB_QUALIF').value;
+function wdeSelFFeatQualif(tab) {
+    tab.feature[8] = wdeTabField(tab, "QUALIF").value;
 }
 
 window.wdeSelFLibSeq = wdeSelFLibSeq;
 function wdeSelFLibSeq() {
-    wdeLibSelFeat[10] =  wdeSplitString60(wdeCleanSeq(document.getElementById('WDE_LIB_SEQ').value));
+    // Only the library has a sequence
+    wdeLibTab.feature[10] = wdeSplitString60(wdeCleanSeq(wdeTabField(wdeLibTab, "SEQ").value));
 }
 
 window.wdeSplitString60 = wdeSplitString60;
@@ -3365,16 +3116,9 @@ function wdeSplitString60(str) {
 
 window.wdeSetFFeatNew = wdeSetFFeatNew;
 function wdeSetFFeatNew(loc) {
-    wdeFeatSelFeat = ["gene",loc,"Enter Feature Name","U","D","D","arrow","","",1,""];
-    wdeFeatSelNum = -1;
+    wdeFeatTab.feature = wdeEmptyFeature(loc);
+    wdeFeatTab.number = -1;
     wdeFeatFocRepaint();
-}
-
-window.wdeSetFLibNew = wdeSetFLibNew;
-function wdeSetFLibNew(loc) {
-    wdeLibSelFeat = ["gene",loc,"Enter Feature Name","U","D","D","arrow","","",1,""];
-    wdeLibSelNum = -1;
-    wdeLibFocRepaint();
 }
 
 window.wdeNewFeaturesFromSel = wdeNewFeaturesFromSel;
@@ -3399,46 +3143,32 @@ function wdeNewFeaturesFromSel() {
 window.wdeSetFFeatSave = wdeSetFFeatSave;
 function wdeSetFFeatSave() {
     wdeKeepState();
-    var myArr = wdeFeatSelFeat;
-    if ((wdeFeatSelNum > -1) && (wdeFeatSelNum < wdeFeatures.length)) {
-        wdeFeatures[wdeFeatSelNum] = myArr;
-    }
-    if (wdeFeatSelNum == -1) {
-        wdeFeatSelNum = wdeFeatures.length;
-        wdeFeatures[wdeFeatSelNum] = myArr;
-    }
-    wdeFeatures.sort(wdeFeatListSort);
-    // Now we have to cut the strings
-    for (var i = 0; i < wdeFeatures.length ; i++) {
-        if (wdeFeatures[i] === myArr) {
-            wdeFeatures[i] = myArr.slice(0);
-            wdeFeatSelNum = i;
-        }
-    }
+    wdeTabSave(wdeFeatTab, wdeFeatures, wdeFeatListSort);
     wdeFeatFocRepaint();
     wdeUpdateColors();
 }
 
 window.wdeSetFLibSave = wdeSetFLibSave;
 function wdeSetFLibSave() {
-    var myArr = wdeLibSelFeat;
-    if ((wdeLibSelNum > -1) && (wdeLibSelNum < wdeFeatureLib.length)) {
-        wdeFeatureLib[wdeLibSelNum] = myArr;
-    }
-    if (wdeLibSelNum == -1) {
-        wdeLibSelNum = wdeFeatureLib.length;
-        wdeFeatureLib[wdeLibSelNum] = myArr;
-    }
-    wdeFeatureLib.sort(wdeLibListSort);
-    // Now we have to cut the strings
-    for (var i = 0; i < wdeFeatureLib.length ; i++) {
-        if (wdeFeatureLib[i] === myArr) {
-            wdeFeatureLib[i] = myArr.slice(0);
-            wdeLibSelNum = i;
-        }
-    }
-    localStorage.setItem("wde_FeatureLibData", JSON.stringify(wdeFeatureLib));
+    wdeTabSave(wdeLibTab, wdeFeatureLib, wdeLibListSort);
+    wdeStoreFeatureLibData();
     wdeLibFocRepaint();
+}
+
+window.wdeTabSave = wdeTabSave;
+function wdeTabSave(tab, list, sort) {
+    // Puts a copy of the feature in the fields into the list. The list stays sorted, so its number can change
+    const entry = tab.feature.slice(0);
+    if (tab.number == -1) {
+        list.push(entry);
+    } else if (tab.number < list.length) {
+        list[tab.number] = entry;
+    }
+    list.sort(sort);
+    // A number behind the end of the list saves nothing, it can be left over after "Delete Library"
+    if (list.includes(entry)) {
+        tab.number = list.indexOf(entry);
+    }
 }
 
 window.wdeFeatListSort = wdeFeatListSort;
@@ -3477,25 +3207,21 @@ function wdeLibListSort(a, b) {
 
 window.wdeSetFFeatDel = wdeSetFFeatDel;
 function wdeSetFFeatDel() {
-    if ((wdeFeatSelNum > -1) && (wdeFeatSelNum < wdeFeatures.length)) {
+    if ((wdeFeatTab.number > -1) && (wdeFeatTab.number < wdeFeatures.length)) {
         wdeKeepState();
-        wdeFeatures.splice(wdeFeatSelNum, 1); 
+        wdeFeatures.splice(wdeFeatTab.number, 1);
     }
-    wdeFeatSelFeat = ["gene","","Enter Feature Name","U","D","D","arrow","","",1,""];
-    wdeFeatSelNum = -1;
-    wdeFeatFocRepaint();
+    wdeFeatFocUpdate(-1);
     wdeUpdateColors();
 }
 
 window.wdeSetFLibDel = wdeSetFLibDel;
 function wdeSetFLibDel() {
-    if ((wdeLibSelNum > -1) && (wdeLibSelNum < wdeFeatureLib.length)) {
-        wdeFeatureLib.splice(wdeLibSelNum, 1); 
+    if ((wdeLibTab.number > -1) && (wdeLibTab.number < wdeFeatureLib.length)) {
+        wdeFeatureLib.splice(wdeLibTab.number, 1);
     }
-    wdeLibSelFeat = ["gene","","Enter Feature Name","U","D","D","arrow","","",1,""];
-    wdeLibSelNum = -1;
-    localStorage.setItem("wde_FeatureLibData", JSON.stringify(wdeFeatureLib));
-    wdeLibFocRepaint();
+    wdeLibFocUpdate(-1);
+    wdeStoreFeatureLibData();
 }
 
 window.wdeFindUserSeq = wdeFindUserSeq;
