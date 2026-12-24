@@ -294,7 +294,7 @@ function wdeActivateStartup(){
     window.frames['WDE_RTF'].document.designMode = 'On';
     window.frames['WDE_RTF'].document.body.setAttribute("spellcheck", "false");
     wdeUser = ["User_Seq", "AGC^MGCT", 0 , "-", "", "N", ""];
-    wdeUpdateButtonsToDef(0);
+    wdeUpdateButtonsToDef();
     var fileLoad = document.getElementById("WDE_Load_File");
     fileLoad.addEventListener("change", wdeLoadFile, false);
     var fileLoad2 = document.getElementById("WDE_Load_Settings");
@@ -321,7 +321,7 @@ function wdeActivateStartup(){
     wdeFeatFocUpdate(-1);
     wdeDrawGeneticCode();
     wdeDrawEnzymes();
-    wdeLoadLocalStorage('S');
+    wdeLoadLocalStorage();
     wdeLibFocUpdate(-1);
     wdeCleanInputFields();
 }
@@ -338,6 +338,13 @@ function wdeConnect(id, event, action, ...args) {
 window.wdeConnectPage = wdeConnectPage;
 function wdeConnectPage() {
     // What the tabs, buttons and fields of index.html do, in the order of the page
+
+    // The text fields of the settings are stored when they change
+    for (const setting of wdeSettings) {
+        if (setting.field) {
+            wdeConnect(setting.field, 'change', wdeStoreSetting, setting);
+        }
+    }
 
     // Tabs
     wdeConnect('WDE_link_main_tab', 'click', browseTabFunctionality, 'WDE_main_tab');
@@ -373,8 +380,6 @@ function wdeConnectPage() {
 
     // Restriction Sites
     wdeConnect('WDE_USER_SEL', 'click', wdeTGUserSel, -1);
-    wdeConnect('WDE_USER_NAME', 'change', wdeSetLocalStorage, 'wde_USER_NAME', 'WDE_USER_NAME');
-    wdeConnect('WDE_USER_SEQ', 'change', wdeSetLocalStorage, 'wde_USER_SEQ', 'WDE_USER_SEQ');
     wdeConnect('wdeFindUserSeqButton', 'click', wdeFindUserSeq);
     wdeConnect('wdeFindREButton', 'click', wdeFindRE);
     wdeConnect('WDE_DAM_DCM', 'click', wdeTGDamDcm, -1);
@@ -383,11 +388,9 @@ function wdeConnectPage() {
     wdeConnect('wdeSelREselUniqueButton', 'click', wdeSelREsel, 'E', 1);
     wdeConnect('wdeSelREselAllButton', 'click', wdeSelREsel, 'M', -1);
     wdeConnect('wdeSelREdeselectButton', 'click', wdeSelREdeselect);
-    wdeConnect('RESTRICTION_NR', 'change', wdeSetLocalStorage, 'wde_RESTRICTION_NR', 'RESTRICTION_NR');
     wdeConnect('wdeSelREselMLEMoreButton', 'click', wdeSelREselMLE, 'M');
     wdeConnect('wdeSelREselMLEExactButton', 'click', wdeSelREselMLE, 'E');
     wdeConnect('wdeSelREselMLELessButton', 'click', wdeSelREselMLE, 'L');
-    wdeConnect('RESTRICTION_LIST', 'change', wdeSetLocalStorage, 'wde_RESTRICTION_LIST', 'RESTRICTION_LIST');
     wdeConnect('wdeSelREListDSSelectButton', 'click', wdeSelREListDS, 'S');
     wdeConnect('wdeSelREListDSDeselectButton', 'click', wdeSelREListDS, 'D');
     wdeConnect('wdeHighlightSitesButton', 'click', wdeHighlight);
@@ -398,7 +401,6 @@ function wdeConnectPage() {
     wdeConnect('wdePrintEnzyButton', 'click', wdePrintEnzy);
 
     // Digest
-    wdeConnect('WDE_DIGEST_AMOUNT', 'change', wdeSetLocalStorage, 'wde_DIGEST_AMOUNT', 'WDE_DIGEST_AMOUNT');
     wdeConnect('WDE_DIG_BAND_BLACK', 'click', wdeTGDigGelBandBlack, -1, 1);
     wdeConnect('WDE_DIG_SHOW_FEATURES', 'click', wdeTGDigShowFeatures, -1, 1);
     wdeConnect('wdeSaveGelButton', 'click', wdeSaveGel);
@@ -407,7 +409,6 @@ function wdeConnectPage() {
     wdeConnect('wdeDigMapDisUniqueDigestButton', 'click', wdeDigMapDis, 'U');
     wdeConnect('wdeDigListDigestButton', 'click', wdeDigList);
     wdeConnect('wdeDigAsGelPicDigestButton', 'click', wdeDigAsGelPic);
-    wdeConnect('WDE_DIGEST_MARKER', 'change', wdeSetLocalStorage, 'wde_DIGEST_MARKER', 'WDE_DIGEST_MARKER');
 
     // Translate
     wdeConnect('WDE_TRANS_CODE', 'change', wdeSelTransCode);
@@ -421,10 +422,7 @@ function wdeConnectPage() {
     wdeConnect('wdeTransInAllTranslateButton', 'click', wdeTransInAll);
     wdeConnect('wdeTransOrfViewButton', 'click', wdeTGOrfView, -1, 1);
     wdeConnect('wdeTransOrfSortButton', 'click', wdeTGOrfSort, -1, 1);
-    wdeConnect('ORF_AS_NR', 'change', function() {
-        wdeSetLocalStorage('wde_ORF_AS_NR', 'ORF_AS_NR');
-        wdeTransDrawFrame();
-    });
+    wdeConnect('ORF_AS_NR', 'change', wdeTransDrawFrame);
 
     // Features
     wdeConnect('wdeSelFeatSelModAllButton', 'click', wdeSelFeatSelMod, 1);
@@ -530,67 +528,70 @@ function wdeSaveSetFile() {
     wdeSaveFile(fileName, content, "text");
 }
 
+// The settings, kept in the browser (localStorage) and in the settings file. A new one only needs an entry here.
+//   name:  in the settings file
+//   key:   in localStorage
+//   start: value after Reset Interface
+// A text field has:
+//   field: its id
+// A button that switches between 0 and 1 has:
+//   get:   returns its variable
+//   set:   the function behind the button
+const wdeSettings = [
+    { name: "Index", key: "wde_cmdZeroOneButton", start: "1",
+      get: function() { return wdeZeroOne; }, set: wdeTGViewZeroOne },
+    { name: "DamDcm", key: "wde_wdeDamDcmSel", start: "1",
+      get: function() { return wdeDamDcmSel; }, set: wdeTGDamDcm },
+    { name: "RESel", key: "wde_RESTRICTION_NR", start: "2", field: "RESTRICTION_NR" },
+    { name: "REList", key: "wde_RESTRICTION_LIST", start: "KpnI, BstBI, HindIII, BamHI", field: "RESTRICTION_LIST" },
+    { name: "USName", key: "wde_USER_NAME", start: "User_Seq", field: "WDE_USER_NAME" },
+    { name: "USSeq", key: "wde_USER_SEQ", start: "AGC^MGCT", field: "WDE_USER_SEQ" },
+    { name: "Marker", key: "wde_DIGEST_MARKER", field: "WDE_DIGEST_MARKER",
+      start: "10000,50;8000,50;6000,50;5000,50;4000,50;3000,150;2000,50;1500,50;1200,50;1000,150;900,50;800,50;700,50;600,50;500,150;400,50;300,50;200,50;100,50" },
+    { name: "Load", key: "wde_DIGEST_AMOUNT", start: "500", field: "WDE_DIGEST_AMOUNT" },
+    { name: "BandBlack", key: "wde_BandBlack", start: "0",
+      get: function() { return wdeDigVBandBlack; }, set: wdeTGDigGelBandBlack },
+    { name: "FeaturesDigest", key: "wde_FeaturesDigest", start: "1",
+      get: function() { return wdeDigVShowFeatures; }, set: wdeTGDigShowFeatures },
+    { name: "minORF", key: "wde_ORF_AS_NR", start: "10", field: "ORF_AS_NR" }
+];
+
+window.wdeGetSetting = wdeGetSetting;
+function wdeGetSetting(setting) {
+    // The current value as text
+    if (setting.field) {
+        return document.getElementById(setting.field).value;
+    }
+    return String(setting.get());
+}
+
+window.wdeSetSetting = wdeSetSetting;
+function wdeSetSetting(setting, value) {
+    // The value is text, from localStorage or from the settings file
+    if (setting.field) {
+        document.getElementById(setting.field).value = value;
+    } else {
+        if (value == "0") {
+            setting.set(0);
+        } else {
+            setting.set(1);
+        }
+    }
+}
+
+window.wdeStoreSetting = wdeStoreSetting;
+function wdeStoreSetting(setting) {
+    // Keeps the current value for the next start
+    localStorage.setItem(setting.key, wdeGetSetting(setting));
+}
+
 window.wdeLoadLocalStorage = wdeLoadLocalStorage;
 function wdeLoadLocalStorage(){
-    var ret = localStorage.getItem("wde_cmdZeroOneButton");
-    if (ret !== null) {
-        if (ret == "0") {
-            wdeTGViewZeroOne(0,0,0);
-        } else {
-            wdeTGViewZeroOne(1,0,0);
+    for (const setting of wdeSettings) {
+        const value = localStorage.getItem(setting.key);
+        if (value !== null) {
+            wdeSetSetting(setting, value);
         }
-    }
-    ret = localStorage.getItem("wde_wdeDamDcmSel");
-    if (ret !== null) {
-        if (ret == "0") {
-            wdeTGDamDcm(0,0);
-        } else {
-            wdeTGDamDcm(1,0);
-        }
-    }    
-    ret = localStorage.getItem("wde_RESTRICTION_NR");
-    if (ret !== null) {
-        document.getElementById('RESTRICTION_NR').value = ret;
-    }
-    ret = localStorage.getItem("wde_RESTRICTION_LIST");
-    if (ret !== null) {
-        document.getElementById('RESTRICTION_LIST').value = ret;
-    }
-    ret = localStorage.getItem("wde_USER_NAME");
-    if (ret !== null) {
-        document.getElementById('WDE_USER_NAME').value = ret;
-    }
-    ret = localStorage.getItem("wde_USER_SEQ");
-    if (ret !== null) {
-        document.getElementById('WDE_USER_SEQ').value = ret;
-    }
-    ret = localStorage.getItem("wde_DIGEST_MARKER");
-    if (ret !== null) {
-        document.getElementById('WDE_DIGEST_MARKER').value = ret;
-    }
-    ret = localStorage.getItem("wde_DIGEST_AMOUNT");
-    if (ret !== null) {
-        document.getElementById('WDE_DIGEST_AMOUNT').value = ret;
-    }
-    ret = localStorage.getItem("wde_BandBlack");
-    if (ret !== null) {
-        if (ret == "0") {
-            wdeTGDigGelBandBlack(0,0,0);
-        } else {
-            wdeTGDigGelBandBlack(1,0,0);
-        }
-    }    
-    ret = localStorage.getItem("wde_FeaturesDigest");
-    if (ret !== null) {
-        if (ret == "0") {
-            wdeTGDigShowFeatures(0,0,0);
-        } else {
-            wdeTGDigShowFeatures(1,0,0);
-        }
-    }    
-    ret = localStorage.getItem("wde_ORF_AS_NR");
-    if (ret !== null) {
-        document.getElementById('ORF_AS_NR').value = ret;
     }
     wdeLoadFeatureLibData();
 }
@@ -602,14 +603,6 @@ function wdeLoadFeatureLibData(){
         wdeFeatureLib = JSON.parse(ret);
     }
     wdeLibFocRepaint();
-}
-
-window.wdeSetLocalStorage = wdeSetLocalStorage;
-function wdeSetLocalStorage(locId,elem){
-    var ret = getHtmlTagValue(elem);
-    if (ret !== null) {
-        localStorage.setItem(locId, ret);
-    }
 }
 
 function getHtmlTagValue(tag) {
@@ -658,92 +651,27 @@ function wdeLoadSetFile(f){
 
 window.wdeSettingsToString = wdeSettingsToString;
 function wdeSettingsToString(){
-    var txt = "";
-    txt += "Index=" + wdeZeroOne + "\n";
-    txt += "DamDcm=" + wdeDamDcmSel + "\n";
-    var rsNr = document.getElementById('RESTRICTION_NR').value;
-    txt += "RESel=" + rsNr + "\n";
-    var rawList = document.getElementById('RESTRICTION_LIST').value;
-    txt += "REList=" + rawList + "\n";
-    var uName = document.getElementById('WDE_USER_NAME').value;
-    txt += "USName=" + uName + "\n";
-    var uSeq = document.getElementById('WDE_USER_SEQ').value;
-    txt += "USSeq=" + uSeq + "\n";
-    var markString = document.getElementById('WDE_DIGEST_MARKER').value;
-    txt += "Marker=" + markString + "\n";
-    var amount = document.getElementById('WDE_DIGEST_AMOUNT').value;
-    txt += "Load=" + amount + "\n";
-    txt += "BandBlack=" + wdeDigVBandBlack + "\n";
-    txt += "FeaturesDigest=" + wdeDigVShowFeatures + "\n";
-    var minSize = document.getElementById('ORF_AS_NR').value;
-    txt += "minORF=" + minSize + "\n";
+    let txt = "";
+    for (const setting of wdeSettings) {
+        txt += setting.name + "=" + wdeGetSetting(setting) + "\n";
+    }
     return txt;
 }
 
 window.wdeStringToSettings = wdeStringToSettings;
 function wdeStringToSettings(txt){
-    txt = txt.replace(/\r\n/g, "\n");
-    var all = txt.split("\n");
-    for (var i = 0; i < all.length; i++) {
+    const lines = txt.replace(/\r\n/g, "\n").split("\n");
+    for (const line of lines) {
         // Only the first = separates, the value can contain more
-        var place = all[i].indexOf("=");
-        var line = [all[i].substring(0, place), all[i].substring(place + 1)];
+        const place = line.indexOf("=");
         if (place > -1) {
-            if (line[0] == "Index") {
-                if (line[1] == "0") {
-                    wdeTGViewZeroOne(0,0,1);
-                } else {
-                    wdeTGViewZeroOne(1,0,1);
+            const name = line.substring(0, place);
+            const value = line.substring(place + 1);
+            for (const setting of wdeSettings) {
+                if (setting.name == name) {
+                    wdeSetSetting(setting, value);
+                    wdeStoreSetting(setting);
                 }
-            }
-            if (line[0] == "DamDcm") {
-                if (line[1] == "0") {
-                    wdeTGDamDcm(0,1);
-                } else {
-                    wdeTGDamDcm(1,1);
-                }
-            }
-            if (line[0] == "RESel") {
-                document.getElementById('RESTRICTION_NR').value = line[1];
-                wdeSetLocalStorage('wde_RESTRICTION_NR','RESTRICTION_NR');
-            }
-            if (line[0] == "REList") {
-                document.getElementById('RESTRICTION_LIST').value = line[1];
-                wdeSetLocalStorage('wde_RESTRICTION_LIST','RESTRICTION_LIST');
-            }
-            if (line[0] == "USName") {
-                document.getElementById('WDE_USER_NAME').value = line[1];
-                wdeSetLocalStorage('wde_USER_NAME','WDE_USER_NAME');
-            }
-            if (line[0] == "USSeq") {
-                document.getElementById('WDE_USER_SEQ').value = line[1];
-                wdeSetLocalStorage('wde_USER_SEQ','WDE_USER_SEQ');
-            }
-            if (line[0] == "Marker") {
-                document.getElementById('WDE_DIGEST_MARKER').value = line[1];
-                wdeSetLocalStorage('wde_DIGEST_MARKER','WDE_DIGEST_MARKER');
-            }
-            if (line[0] == "Load") {
-                document.getElementById('WDE_DIGEST_AMOUNT').value = line[1];
-                wdeSetLocalStorage('wde_DIGEST_AMOUNT','WDE_DIGEST_AMOUNT');
-            }
-            if (line[0] == "BandBlack") {
-                if (line[1] == "0") {
-                    wdeTGDigGelBandBlack(0,0,1);
-                } else {
-                    wdeTGDigGelBandBlack(1,0,1);
-                }
-            }
-            if (line[0] == "FeaturesDigest") {
-                if (line[1] == "0") {
-                    wdeTGDigShowFeatures(0,0,1);
-                } else {
-                    wdeTGDigShowFeatures(1,0,1);
-                }
-            }
-            if (line[0] == "minORF") {
-                document.getElementById('ORF_AS_NR').value = line[1];
-                wdeSetLocalStorage('wde_ORF_AS_NR','ORF_AS_NR');
             }
         }
     }
@@ -751,10 +679,10 @@ function wdeStringToSettings(txt){
 
 window.wdeResetInterface = wdeResetInterface;
 function wdeResetInterface(){
-    var defSet = 'Index=1\nDamDcm=1\nRESel=2\nREList=KpnI, BstBI, HindIII, BamHI\nUSName=User_Seq\nUSSeq=AGC^MGCT\n';
-    defSet += 'Marker=10000,50;8000,50;6000,50;5000,50;4000,50;3000,150;2000,50;1500,50;1200,50;1000,150;900,50;800,50;700,50;600,50;500,150;400,50;300,50;200,50;100,50\n';
-    defSet += 'Load=500\nBandBlack=0\nFeaturesDigest=1\nminORF=10\n';
-    wdeStringToSettings(defSet);
+    for (const setting of wdeSettings) {
+        wdeSetSetting(setting, setting.start);
+        wdeStoreSetting(setting);
+    }
 }
 
 window.wdeDeleteLocalStorage = wdeDeleteLocalStorage;
@@ -886,17 +814,14 @@ function wdeReplaceBases(start, end, bases){
         return;
     }
     wdeKeepState();
-    var seq = wdeGetSeq();
-    // Split the features at both ends and delete the parts between them
-    wdeFeatSplitAtLoc(start);
-    wdeFeatSplitAtLoc(end);
-    wdeFeatModifyBetween((start + 1), end, "D");
-    // Move everything behind the replaced bases
-    wdeFeatShiftAfterLoc(end, start - end + bases.length);
-    wdeFeatures.sort(wdeFeatListSort);
-    seq = seq.substring(0, start) + bases + seq.substring(end);
-    var cursor = start + bases.length;
-    wdeFinishEdit(seq, [cursor, cursor], false);
+    const seq = wdeGetSeq();
+    // Cut the features at both ends, leave out the parts between them and move everything behind
+    let features = wdeFeatSplitAtLoc(wdeFeatures, start);
+    features = wdeFeatSplitAtLoc(features, end);
+    features = wdeFeatDeleteBetween(features, start + 1, end);
+    wdeFeatures = wdeFeatShiftAfterLoc(features, end, start - end + bases.length);
+    const cursor = start + bases.length;
+    wdeFinishEdit(seq.substring(0, start) + bases + seq.substring(end), [cursor, cursor], false);
 }
 
 window.wdeFinishEdit = wdeFinishEdit;
@@ -1812,18 +1737,17 @@ function wdeCopyPaste() {
 
 window.wdeRCompSel = wdeRCompSel;
 function wdeRCompSel() {
-    var sel = wdeGetSelBases();
+    const sel = wdeGetSelBases();
     if (!sel || (sel[0] == sel[1])) {
         return;
     }
     wdeKeepState();
-    var seq = wdeGetSeq();
-    var reversed = wdeReverseComplement(seq.substring(sel[0], sel[1]));
-    // Split the features at both ends and reverse the parts between them
-    wdeFeatSplitAtLoc(sel[0]);
-    wdeFeatSplitAtLoc(sel[1]);
-    wdeFeatModifyBetween((sel[0] + 1), sel[1], "R");
-    wdeFeatures.sort(wdeFeatListSort);
+    const seq = wdeGetSeq();
+    const reversed = wdeReverseComplement(seq.substring(sel[0], sel[1]));
+    // Cut the features at both ends and turn the parts between them
+    let features = wdeFeatSplitAtLoc(wdeFeatures, sel[0]);
+    features = wdeFeatSplitAtLoc(features, sel[1]);
+    wdeFeatures = wdeFeatReverseBetween(features, sel[0] + 1, sel[1]);
     wdeFinishEdit(seq.substring(0, sel[0]) + reversed + seq.substring(sel[1]), sel, true);
 }
 
@@ -1845,170 +1769,179 @@ function wdeRComp(){
     wdeFinishEdit(wdeReverseComplement(seq), sel, true);
 }
 
-window.wdeFeatModifyBetween = wdeFeatModifyBetween;
-function wdeFeatModifyBetween(a,b,mod){
-    for (var k = 0; k < wdeFeatures.length; k++) {
-        let firstA = "";
-        let lastA = "";
-        const rangeFound = /^(\d+)\..*?(\d+)$\s*/.exec(wdeFECleanPos(wdeFeatures[k][1]));
-        const baseFound = /^(\d+)\s*/.exec(wdeFeatures[k][1]);
-        if (rangeFound) {
-            firstA = rangeFound[1];
-            lastA = rangeFound[2];
-        } else if (baseFound) {
-            firstA = baseFound[1];
-            lastA = baseFound[1];
+// The next functions move the features when the sequence changes. They get the features and return a new list,
+// the given one stays as it is. The functions with Loc in front do the same for one location, a text like
+// complement(join(1..20,40..60))
+
+window.wdeFeatSplitAtLoc = wdeFeatSplitAtLoc;
+function wdeFeatSplitAtLoc(features, split){
+    // Cuts all features behind the base split, both parts get "partial" into the note
+    const result = [];
+    const rightParts = [];
+    for (const feature of features) {
+        const left = feature.slice(0);
+        const cut = wdeLocSplit(feature[1], split);
+        if (cut) {
+            left[1] = cut[0];
+            left[7] = wdeNotePartial(feature[7]);
+            const right = left.slice(0);
+            right[1] = cut[1];
+            rightParts.push(right);
         }
-        if ((firstA >= a) && (firstA <= b) && (lastA >= a) && (lastA <= b)) {
-            if (mod == "R") {
-                wdeFeatures[k][1] = wdeFeatRevCompLoc(wdeFeatures[k][1], (b + 1), (a - 1));
-            }
-            if (mod == "D") {
-                wdeFeatures[k][1] = "Delete";
-            }
+        result.push(left);
+    }
+    return result.concat(rightParts).sort(wdeFeatListSort);
+}
+
+window.wdeFeatDeleteBetween = wdeFeatDeleteBetween;
+function wdeFeatDeleteBetween(features, a, b){
+    // Leaves out the features that are completely between the bases a and b
+    const result = [];
+    for (const feature of features) {
+        if (!wdeLocIsBetween(feature[1], a, b)) {
+            result.push(feature);
         }
     }
-    if (mod == "D") {
-        var i = 0;
-        for (var k = 0; k < wdeFeatures.length; k++) {
-            if (!(/Delete/.test(wdeFeatures[k][1]))) {
-                wdeFeatures[i] = wdeFeatures[k].slice(0);
-                i++;
-            }
+    return result;
+}
+
+window.wdeFeatReverseBetween = wdeFeatReverseBetween;
+function wdeFeatReverseBetween(features, a, b){
+    // Turns the features that are completely between the bases a and b
+    const result = [];
+    for (const feature of features) {
+        const turned = feature.slice(0);
+        if (wdeLocIsBetween(feature[1], a, b)) {
+            turned[1] = wdeFeatRevCompLoc(feature[1], (b + 1), (a - 1));
         }
-        wdeFeatures = wdeFeatures.slice(0, i);
+        result.push(turned);
     }
+    return result.sort(wdeFeatListSort);
 }
 
 window.wdeFeatShiftAfterLoc = wdeFeatShiftAfterLoc;
-function wdeFeatShiftAfterLoc(split,shiftDiff){
-    for (var k = 0; k < wdeFeatures.length; k++) {
-        var retVal = "";
-        var num = "";
-        var numFound = 0;
-        var changeLoc = 0;
-        var loc = wdeFeatures[k][1];
-        for (var i = 0; i < loc.length ; i++) {
-            if (/\d/.test(loc.charAt(i))) {
-                num += loc.charAt(i);
-                numFound = 1;
-            } else {
-                if (numFound) {
-                     num = parseInt(num);
-                     if (num > split) {
-                         num = num + shiftDiff;
-                         changeLoc = 1;
-                     }
-                     retVal += "" + num;
-                     num = "";
-                     numFound = 0;
-                }
-                retVal += loc.charAt(i);
-            }
-        }
-        if (numFound) {
-             num = parseInt(num);
-             if (num > split) {
-                 num = num + shiftDiff;
-                 changeLoc = 1;
-             }
-             retVal += "" + num;
-             num = "";
-             numFound = 0;
-        }
-        if (changeLoc) {
-            wdeFeatures[k][1] = retVal;
-        }
+function wdeFeatShiftAfterLoc(features, split, shiftDiff){
+    // Moves everything behind the base split by shiftDiff
+    const result = [];
+    for (const feature of features) {
+        const moved = feature.slice(0);
+        moved[1] = wdeLocShift(feature[1], split, shiftDiff);
+        result.push(moved);
     }
-    wdeFeatures.sort(wdeFeatListSort);
+    return result.sort(wdeFeatListSort);
 }
 
-window.wdeFeatSplitAtLoc = wdeFeatSplitAtLoc;
-function wdeFeatSplitAtLoc(split){
-    for (var k = 0; k < wdeFeatures.length; k++) {
-        var retValL = "";
-        var retValR = "";
-        var isRev = 0;
-        var loc = wdeFeatures[k][1];
-        const compFound = /complement\((.+)\)\s*$/.exec(loc);
-        if (compFound) {
-            isRev = 1;
-            loc = compFound[1];
+window.wdeNotePartial = wdeNotePartial;
+function wdeNotePartial(note){
+    // The note of a feature that was cut, "partial" stands only once at its end
+    let text = "";
+    const noteFound = /\/note="([\s\S]+)"\s*$/.exec(note);
+    if (noteFound) {
+        text = noteFound[1];
+    }
+    text = text.replace(/partial\s*$/, "");
+    text = text.replace(/\s*\-\s*$/, "");
+    if (text != "") {
+        text += " - ";
+    }
+    return "/note=\"" + text + "partial\"";
+}
+
+window.wdeLocSplit = wdeLocSplit;
+function wdeLocSplit(loc, split){
+    // Cuts a location behind the base split and returns [left part, right part], or null if there is nothing to cut
+    let isRev = false;
+    const compFound = /complement\((.+)\)\s*$/.exec(loc);
+    if (compFound) {
+        isRev = true;
+        loc = compFound[1];
+    }
+    const joinFound = /join\((.+)\)\s*$/.exec(loc);
+    if (joinFound) {
+        loc = joinFound[1];
+    }
+    const left = [];
+    const right = [];
+    for (const part of loc.split(",")) {
+        if (/:/.test(part)) {
+            // Belongs to another entry
+            continue;
         }
-        const joinFound = /join\((.+)\)\s*$/.exec(loc);
-        if (joinFound) {
-            loc = joinFound[1];
-        }
-        var singLoc = loc.split(",");
-        for (var i = 0; i < singLoc.length; i++) {
-            if (/:/g.test(singLoc[i])) {
-                continue;
+        const rangeFound = /^(\D*)(\d+)([\^\.]+)(\D*)(\d+)$/.exec(part);
+        const baseFound = /^(\D*)(\d+).*/.exec(part);
+        if (rangeFound) {
+            const aSig = rangeFound[1];
+            const aVal = parseInt(rangeFound[2]);
+            const sep = rangeFound[3];
+            const bSig = rangeFound[4];
+            let bVal = parseInt(rangeFound[5]);
+            if (bVal == 1) {
+                bVal = aVal + 1;
             }
-            const rangeFound = /^(\D*)(\d+)([\^\.]+)(\D*)(\d+)$/.exec(singLoc[i]);
-            if (rangeFound) {
-                var aSig = rangeFound[1];
-                var aVal = parseInt(rangeFound[2]);
-                var sep  = rangeFound[3];
-                var bSig = rangeFound[4];
-                var bVal = parseInt(rangeFound[5]);
-                if (bVal == 1) {
-                    bVal = aVal + 1;
-                }
-                if ((aVal > split) && (bVal > split)) {
-                    retValR += singLoc[i] + ",";
-                } else if ((aVal <= split) && (bVal <= split)) {
-                    retValL += singLoc[i] + ",";
-                } else {
-                    if (aVal < bVal) {
-                        retValL += "" + aSig + aVal + sep + split + ",";
-                        retValR += "" + (split + 1) + sep + bSig + bVal + ",";
-                    } else {
-                        alert("Should not happen - unexpected location found!\n" + bVal + "<=" + aVal);
-                        retValL += "" + bSig + bVal + sep + split + ",";
-                        retValR += "" + (split + 1) + sep + aSig + aVal + ",";
-                    }
-                } 
+            if ((aVal > split) && (bVal > split)) {
+                right.push(part);
+            } else if ((aVal <= split) && (bVal <= split)) {
+                left.push(part);
+            } else if (aVal < bVal) {
+                left.push(aSig + aVal + sep + split);
+                right.push((split + 1) + sep + bSig + bVal);
             } else {
-                const baseFound = /^(\D*)(\d+).*/.exec(singLoc[i]);
-                if (baseFound && (parseInt(baseFound[2]) > split)) {
-                    retValR += singLoc[i] + ",";
-                } else {
-                    retValL += singLoc[i] + ",";                
-                }
+                alert("Should not happen - unexpected location found!\n" + bVal + "<=" + aVal);
+                left.push(bSig + bVal + sep + split);
+                right.push((split + 1) + sep + aSig + aVal);
             }
-        }  
-        // Only if split happened do this
-        if ((retValL != "") && (retValR != "")) {
-            retValL = retValL.replace(/,$/, "");
-            retValR = retValR.replace(/,$/, "");
-            if (/,/g.test(retValL)) {
-                retValL = "join(" + retValL + ")";
-            }
-            if (/,/g.test(retValR)) {
-                retValR = "join(" + retValR + ")";
-            }
-            if (isRev == 1) {
-                retValL = "complement(" + retValL + ")";
-                retValR = "complement(" + retValR + ")";                
-            }
-            wdeFeatures[k][1] = retValL;
-            var noteEdit = "";
-            const noteFound = /\/note="([\s\S]+)"\s*$/.exec(wdeFeatures[k][7]);
-            if (noteFound) {
-                noteEdit = noteFound[1];
-            }
-            noteEdit = noteEdit.replace(/partial\s*$/g, "");
-            noteEdit = noteEdit.replace(/\s*\-\s*$/g, "");
-            if (noteEdit != "") {
-                noteEdit += " - ";
-            }
-            wdeFeatures[k][7] = "/note=\"" + noteEdit + "partial\"";
-            var newArPos = wdeFeatures.length;
-            wdeFeatures[newArPos] = wdeFeatures[k].slice(0);
-            wdeFeatures[newArPos][1] = retValR;
+        } else if (baseFound && (parseInt(baseFound[2]) > split)) {
+            right.push(part);
+        } else {
+            left.push(part);
         }
     }
-    wdeFeatures.sort(wdeFeatListSort);
+    if ((left.length == 0) || (right.length == 0)) {
+        return null;
+    }
+    return [wdeLocJoin(left, isRev), wdeLocJoin(right, isRev)];
+}
+
+window.wdeLocJoin = wdeLocJoin;
+function wdeLocJoin(parts, isRev){
+    // The parts of a location as one text
+    let loc = parts.join(",");
+    if (parts.length > 1) {
+        loc = "join(" + loc + ")";
+    }
+    if (isRev) {
+        loc = "complement(" + loc + ")";
+    }
+    return loc;
+}
+
+window.wdeLocIsBetween = wdeLocIsBetween;
+function wdeLocIsBetween(loc, a, b){
+    // Is the location completely between the bases a and b?
+    const [first, last] = wdeLocRange(loc);
+    return (first >= a) && (first <= b) && (last >= a) && (last <= b);
+}
+
+window.wdeLocRange = wdeLocRange;
+function wdeLocRange(loc){
+    // The first and the last base of a location, both 0 if it has none. A single base is both
+    const numbers = wdeFECleanPos(loc).match(/\d+/g);
+    if (numbers) {
+        return [parseInt(numbers[0]), parseInt(numbers[numbers.length - 1])];
+    }
+    return [0, 0];
+}
+
+window.wdeLocShift = wdeLocShift;
+function wdeLocShift(loc, split, shiftDiff){
+    // Moves every number behind the base split by shiftDiff
+    return loc.replace(/\d+/g, function(digits) {
+        const position = parseInt(digits);
+        if (position > split) {
+            return String(position + shiftDiff);
+        }
+        return digits;
+    });
 }
 
 window.wdeFeatRevCompLoc = wdeFeatRevCompLoc;
@@ -3526,33 +3459,12 @@ function wdeSetFLibSave() {
 
 window.wdeFeatListSort = wdeFeatListSort;
 function wdeFeatListSort(a, b) {
-    const posA = wdeFECleanPos(a[1]);
-    const rangeA = /^(\d+)\..*?(\d+)$\s*/.exec(posA);
-    const baseA = /^(\d+)\s*/.exec(posA);
-    let firstA = "";
-    let lastA = "";
-    if (rangeA) {
-        firstA = rangeA[1];
-        lastA = rangeA[2];
-    } else if (baseA) {
-        firstA = baseA[1];
-        lastA = baseA[1] + 1;
-    }
-    const posB = wdeFECleanPos(b[1]);
-    const rangeB = /^(\d+)\..*?(\d+)$\s*/.exec(posB);
-    const baseB = /^(\d+)\s*/.exec(posB);
-    let firstB = "";
-    let lastB = "";
-    if (rangeB) {
-        firstB = rangeB[1];
-        lastB = rangeB[2];
-    } else if (baseB) {
-        firstB = baseB[1];
-        lastB = baseB[1] + 1;
-    }
+    const [firstA, lastA] = wdeLocRange(a[1]);
+    const [firstB, lastB] = wdeLocRange(b[1]);
     if (firstA != firstB) {
         return firstA - firstB;
     }
+    // The longer one comes first
     if (lastA != lastB) {
         return lastB - lastA;
     }
@@ -3604,78 +3516,16 @@ function wdeSetFLibDel() {
 
 window.wdeFindUserSeq = wdeFindUserSeq;
 function wdeFindUserSeq() {
-    // All sequence has to be lowecase to save the convesion later
-    var seq = wdeGetSeq().toLowerCase();
     wdeUser[1] = document.getElementById('WDE_USER_SEQ').value;
     wdeUser[0] = document.getElementById('WDE_USER_NAME').value;
-    var cutDiff = wdeDigCutPosFor(wdeUser[1]);        
-    var cutDiffRev;        
-    var restSeq = wdeCleanSeq(wdeUser[1]).toLowerCase();
-    if (restSeq.length < 3) {
+    if (wdeCleanSeq(wdeUser[1]).length < 3) {
         alert("At least 3 bp are required!");
         return;
-    }   
-    var isATCGonly = true;
-    var reg = /[^ATGCatgc]/
-    if (reg.exec(restSeq)) {
-        isATCGonly = false;
     }
-    var checkRevComp = false;
-    var revCompRestSeq = wdeReverseComplement(restSeq);
-    if (restSeq !=  revCompRestSeq) {
-        checkRevComp = true;
-        cutDiffRev = wdeDigCutPosRev(wdeUser[1]); 
-    }
-    var restLength = restSeq.length;
-    var restPos = "";
-    var cutPos = "";
-    var restCount = 0;
-    // Get the end right
-    var end = seq.length - restLength;
-    if (end < 1) {
-        end = 1;
-    }
-    // Test all the words for matches
-    for (var i = 0; i <= end ; i++) {
-        var word = seq.substr(i, restLength);
-        if ((isATCGonly && (word == restSeq)) ||
-            (!isATCGonly && wdeIsSameSeq(word,restSeq))){
-            restCount++;
-            var pos = i + 1;
-            restPos += ";" + pos + "," + restLength;
-            cutPos += wdeGetCutPos(i,cutDiff);
-        }
-        if ((checkRevComp && isATCGonly && (word == revCompRestSeq)) ||
-            (checkRevComp && !isATCGonly && wdeIsSameSeq(word,revCompRestSeq))){
-            restCount++;
-            var pos = i + 1;
-            restPos += ";" + pos + "," + restLength;
-            cutPos += wdeGetCutPos(i,cutDiffRev);
-        }
-    }
-    // Test the circular overlap
-    if (wdeCircular) {
-        for (var i = 1; i < restLength ; i++) {
-            var word = seq.substr(end + i, restLength - i) + seq.substr(0, i);
-            if ((isATCGonly && (word == restSeq)) ||
-                (!isATCGonly && wdeIsSameSeq(word,restSeq))){
-                restCount++;
-                var pos = end + i + 1;
-                restPos += ";" + pos + "," + restLength;
-                cutPos += wdeGetCutPos(end + i,cutDiff);
-            }
-            if ((checkRevComp && isATCGonly && (word == revCompRestSeq)) ||
-                (checkRevComp && !isATCGonly && wdeIsSameSeq(word,revCompRestSeq))){
-                restCount++;
-                var pos = end + i + 1;
-                restPos += ";" + pos + "," + restLength;
-                cutPos += wdeGetCutPos(end + i,cutDiffRev);
-            }
-        }
-    }
-    wdeUser[4] = restPos;
-    wdeUser[6] = cutPos;
-    wdeUser[3] = restCount;
+    const found = wdeFindSites(wdeGetSeq().toLowerCase(), wdeUser[1], wdeCircular);
+    wdeUser[3] = found.count;
+    wdeUser[4] = found.positions;
+    wdeUser[6] = found.cuts;
     document.getElementById("WDE_USER_COUNT").innerHTML = "Hits: " + wdeUser[3];
     wdeREdisp = 0;
     wdeRepaint();
@@ -3691,113 +3541,84 @@ function wdeFindRE() {
     wdeRepaint();
 }
 
-
 window.wdeFindREOnSeq = wdeFindREOnSeq;
 function wdeFindREOnSeq(seqPure) {
-    // All sequence has to be lowercase to save the conversion later
-    var seq = seqPure;
-    var dam = seqPure;
-    // Mask Dam methylation
-    var regEx1 = /gatc/g;
-    dam = wdeMaskMethyl(dam, regEx1, "gxxc");
-    // Mask Dcm methylation
-    var dcm = seqPure;
-    var regEx2 = /ccagg/g;
-    dcm = wdeMaskMethyl(dcm, regEx2, "cxaxg");
-    var regEx3 = /cctgg/g;
-    dcm = wdeMaskMethyl(dcm, regEx3, "cxtxg");
-    // Do Both  
-    var damDcm = dcm;
-    damDcm = wdeMaskMethyl(damDcm, regEx1, "gxxc");
-    
-    for (var k = 0; k < wdeEnzy.length; k++) {
-        if (wdeDamDcmSel) {
-            if (wdeEnzy[k][5] == "N") {
-                seq = seqPure;
-            }
-            if (wdeEnzy[k][5] == "A") {
-                seq = dam;
-            }
-            if (wdeEnzy[k][5] == "C") {
-                seq = dcm;
-            }
-            if (wdeEnzy[k][5] == "D") {
-                seq = damDcm;
-            }
-        }
-        var cutDiff = wdeDigCutPosFor(wdeEnzy[k][1]);        
-        var cutDiffRev;        
-        var restSequence = wdeCleanSeq(wdeEnzy[k][1]);
-        var restSeq = restSequence.toLowerCase();
-        var isATCGonly = true;
-        var reg = /[^ATGCatgc]/
-        if (reg.exec(restSeq)) {
-            isATCGonly = false;
-        }
-        var checkRevComp = false;
-        var revCompRestSeq = wdeReverseComplement(restSeq);
-        if (restSeq !=  revCompRestSeq) {
-            checkRevComp = true;
-            cutDiffRev = wdeDigCutPosRev(wdeEnzy[k][1]); 
-        }
-        var restLength = restSeq.length;
-        var restPos = "";
-        var cutPos = "";
-        var restCount = 0;
-        // Get the end right
-        var end = seq.length - restLength;
-        if (end < 1) {
-            end = 1;
-        }
-        // Test all the words for matches
-        for (var i = 0; i <= end ; i++) {
-            var word = seq.substr(i, restLength);
-            if ((isATCGonly && (word == restSeq)) ||
-                (!isATCGonly && wdeIsSameSeq(word,restSeq))){
-                restCount++;
-                var pos = i + 1;
-                restPos += ";" + pos + "," + restLength;
-                cutPos += wdeGetCutPos(i,cutDiff);
-            }
-            if ((checkRevComp && isATCGonly && (word == revCompRestSeq)) ||
-                (checkRevComp && !isATCGonly && wdeIsSameSeq(word,revCompRestSeq))){
-                restCount++;
-                var pos = i + 1;
-                restPos += ";" + pos + "," + restLength;
-                cutPos += wdeGetCutPos(i,cutDiffRev);
-            }
-        }
-        // Test the circular overlap
-        if (wdeCircular) {
-            for (var i = 1; i < restLength ; i++) {
-                var word = seq.substr(end + i, restLength - i) + seq.substr(0, i);
-                if ((isATCGonly && (word == restSeq)) ||
-                    (!isATCGonly && wdeIsSameSeq(word,restSeq))){
-                    restCount++;
-                    var pos = end + i + 1;
-                    restPos += ";" + pos + "," + restLength;
-                    cutPos += wdeGetCutPos(end + i,cutDiff);
-                }
-                if ((checkRevComp && isATCGonly && (word == revCompRestSeq)) ||
-                    (checkRevComp && !isATCGonly && wdeIsSameSeq(word,revCompRestSeq))){
-                    restCount++;
-                    var pos = end + i + 1;
-                    restPos += ";" + pos + "," + restLength;
-                    cutPos += wdeGetCutPos(end + i,cutDiffRev);
-                }
-            }
-        }
-        wdeEnzy[k][3] = restCount;
-        wdeEnzy[k][4] = restPos;
-        wdeEnzy[k][6] = cutPos;    
+    // seqPure has to be lowercase. Every enzyme gets the sequence without the sites it can not cut because of
+    // methylation, the letters are those of wdeEnzy[][5]
+    const seqs = { N: seqPure, A: seqPure, C: seqPure, D: seqPure };
+    if (wdeDamDcmSel) {
+        seqs.A = wdeMaskMethyl(seqPure, /gatc/g, "gxxc", wdeCircular);
+        seqs.C = wdeMaskMethyl(seqPure, /ccagg/g, "cxaxg", wdeCircular);
+        seqs.C = wdeMaskMethyl(seqs.C, /cctgg/g, "cxtxg", wdeCircular);
+        seqs.D = wdeMaskMethyl(seqs.C, /gatc/g, "gxxc", wdeCircular);
+    }
+    for (const enzyme of wdeEnzy) {
+        const found = wdeFindSites(seqs[enzyme[5]], enzyme[1], wdeCircular);
+        enzyme[3] = found.count;
+        enzyme[4] = found.positions;
+        enzyme[6] = found.cuts;
     }
 }
 
+window.wdeFindSites = wdeFindSites;
+function wdeFindSites(seq, site, circular) {
+    // Finds a site like G^AATTC or GAGGAG(10/8) on both strands of seq, which has to be lowercase.
+    // Returns the number of sites, their positions and cuts as in the columns 3, 4 and 6 of wdeEnzy
+    const letters = wdeCleanSeq(site).toLowerCase();
+    const reversed = wdeReverseComplement(letters);
+    const strands = [[letters, wdeDigCutPosFor(site)]];
+    if (reversed != letters) {
+        // Not a palindrome, so it is another site on the reverse strand
+        strands.push([reversed, wdeDigCutPosRev(site)]);
+    }
+    let text = seq;
+    if (circular && (seq.length > letters.length)) {
+        // A ring has sites over its start too
+        text += seq.substring(0, letters.length - 1);
+    }
+    const hits = [];
+    for (const [strand, cutDiff] of strands) {
+        for (const found of text.matchAll(wdeSitePattern(strand))) {
+            hits.push([found.index, cutDiff]);
+        }
+    }
+    // Both strands together in the order of the sequence
+    hits.sort(function(a, b) {
+        return a[0] - b[0];
+    });
+    let positions = "";
+    let cuts = "";
+    for (const [place, cutDiff] of hits) {
+        positions += ";" + (place + 1) + "," + letters.length;
+        cuts += wdeGetCutPos(place, cutDiff);
+    }
+    return { count: hits.length, positions: positions, cuts: cuts };
+}
+
+// The letters of a sequence that fit a letter of a site: all bases they stand for have to be allowed there.
+// Methylated bases are masked with x and never fit
+const wdeSiteLetters = {
+    a: "a", c: "c", g: "g", t: "t",
+    r: "agr", y: "cty", m: "acm", k: "gtk", s: "cgs", w: "atw",
+    b: "cgtyksb", d: "agtrkwd", h: "actymwh", v: "acgrmsv",
+    n: "acgtrymkswbdhvn"
+};
+
+window.wdeSitePattern = wdeSitePattern;
+function wdeSitePattern(letters) {
+    // A regular expression for a site, gr gives (?=[g][agr]). With ?= it also finds sites that overlap
+    let pattern = "";
+    for (const letter of letters) {
+        pattern += "[" + wdeSiteLetters[letter] + "]";
+    }
+    return new RegExp("(?=" + pattern + ")", "g");
+}
+
 window.wdeMaskMethyl = wdeMaskMethyl;
-function wdeMaskMethyl(seq, regEx, mask) {
+function wdeMaskMethyl(seq, regEx, mask, circular) {
     // Masks methylated bases, so that no enzyme fits there
     seq = seq.replace(regEx, mask);
-    if (wdeCircular) {
+    if (circular) {
         // Also over the start: turn the ring by half, so that the start is in the middle, and back
         var half = Math.floor(seq.length / 2);
         var back = seq.length - half;
@@ -5684,108 +5505,6 @@ function wdeProteinOneThree(seqIn){
 // x masks methylation sites and returns allways false
 // seq1 is from the sequence, seq2 from the site. An ambiguous base of the sequence only fits
 // if every base it stands for is allowed by the site: r fits r, d, v and n
-window.wdeIsSameSeq = wdeIsSameSeq;
-function wdeIsSameSeq(seq1, seq2){
-    if (seq1.length != seq2.length) {
-        return false;
-    }
-    var retval = true;
-    for (var i = 0; i < seq1.length ; i++) {
-        if (seq1.charAt(i) != seq2.charAt(i)) {
-            // An unknown base of the sequence only fits an n of the site
-            if (seq1.charAt(i) == "n") {
-                return false;
-            }
-            if (seq1.charAt(i) == "a") {
-                    var regEx = /[ctgyskb]/;
-                    if (regEx.exec(seq2.charAt(i))) {
-                        return false;
-                    }
-            }
-            if (seq1.charAt(i) == "t") {
-                    var regEx = /[acgrsmv]/;
-                    if (regEx.exec(seq2.charAt(i))) {
-                        return false;
-                    }
-            }
-            if (seq1.charAt(i) == "c") {
-                    var regEx = /[atgrwkd]/;
-                    if (regEx.exec(seq2.charAt(i))) {
-                        return false;
-                    }
-            }
-            if (seq1.charAt(i) == "g") {
-                    var regEx = /[atcywmh]/;
-                    if (regEx.exec(seq2.charAt(i))) {
-                        return false;
-                    }
-            }
-            // Mask for Dam/Dcm methylation
-            if (seq1.charAt(i) == "x") {
-                return false;
-            }
-            if (seq1.charAt(i) == "r") {
-                    var regEx = /[dvn]/;
-                    if (!regEx.exec(seq2.charAt(i))) {
-                        return false;
-                    }
-            }
-            if (seq1.charAt(i) == "y") {
-                    var regEx = /[bhn]/;
-                    if (!regEx.exec(seq2.charAt(i))) {
-                        return false;
-                    }
-            }
-            if (seq1.charAt(i) == "s") {
-                    var regEx = /[bvn]/;
-                    if (!regEx.exec(seq2.charAt(i))) {
-                        return false;
-                    }
-            }
-            if (seq1.charAt(i) == "w") {
-                    var regEx = /[dhn]/;
-                    if (!regEx.exec(seq2.charAt(i))) {
-                        return false;
-                    }
-            }
-            if (seq1.charAt(i) == "k") {
-                    var regEx = /[bdn]/;
-                    if (!regEx.exec(seq2.charAt(i))) {
-                        return false;
-                    }
-            }
-            if (seq1.charAt(i) == "m") {
-                    var regEx = /[hvn]/;
-                    if (!regEx.exec(seq2.charAt(i))) {
-                        return false;
-                    }
-            }
-            if (seq1.charAt(i) == "b") {
-                    if (seq2.charAt(i) != "n") {
-                        return false;
-                    }
-            }
-            if (seq1.charAt(i) == "v") {
-                    if (seq2.charAt(i) != "n") {
-                        return false;
-                    }
-            }
-            if (seq1.charAt(i) == "d") {
-                    if (seq2.charAt(i) != "n") {
-                        return false;
-                    }
-            }
-            if (seq1.charAt(i) == "h") {
-                    if (seq2.charAt(i) != "n") {
-                        return false;
-                    }
-            }
-        }
-    }
-    return retval;
-}
-
-// All non ambiguty codes are lost and u->t
 window.wdeRetAmbiqutyOnly = wdeRetAmbiqutyOnly;
 function wdeRetAmbiqutyOnly(seq){
     var retSeq = "";
@@ -5982,25 +5701,34 @@ function wdeSetDamDcmMeth() {
 //    == -1   -> toggles between the variables                      //
 //    >=  0   -> sets variable to provided value                    //
 //////////////////////////////////////////////////////////////////////
+window.wdeNextValue = wdeNextValue;
+function wdeNextValue(sel, current, values) {
+    // The new value of a button that goes through values: sel, or with -1 (a click) the one behind current
+    let place = 0;
+    if (sel == -1) {
+        // Behind the last one comes the first again
+        place = (values.indexOf(current) + 1) % values.length;
+    } else {
+        place = values.indexOf(sel);
+    }
+    // A value that is not in the list gives the first one
+    return values[Math.max(place, 0)];
+}
+
+window.wdeSwitchButton = wdeSwitchButton;
+function wdeSwitchButton(id, sel, current, values, texts) {
+    // The same for a button with a text for every value
+    const value = wdeNextValue(sel, current, values);
+    document.getElementById(id).value = texts[values.indexOf(value)];
+    return value;
+}
+
 window.wdeTGCircularLinear = wdeTGCircularLinear;
 function wdeTGCircularLinear(sel){
-    if (sel == -1) {
-        if (wdeCircular == 1) {
-            sel = 0;
-        } else {
-            sel = 1;
-        }
-    }
-    var changed = (sel != wdeCircular);
-    var lButton = document.getElementById("wdeCircularButton");
-    if (sel) {
-        wdeCircular = 1;
-        lButton.value = "Circular";
-    } else {
-        wdeCircular = 0;
-        lButton.value = "Linear";
-    }
+    const before = wdeCircular;
+    wdeCircular = wdeSwitchButton("wdeCircularButton", sel, wdeCircular, [1, 0], ["Circular", "Linear"]);
     // Only a ring has sites over its start, so what was found has to be searched again
+    const changed = (wdeCircular != before);
     if (changed && (wdeEnzy[0][3] != "-")) {
         wdeFindRE();
     }
@@ -6010,86 +5738,30 @@ function wdeTGCircularLinear(sel){
 }
 
 window.wdeTGDamDcm = wdeTGDamDcm;
-function wdeTGDamDcm(sel,saveLS) {
-    if (sel == -1) {
-        if (wdeDamDcmSel == 1) {
-            sel = 0;
-        } else {
-            sel = 1;
-        }
-    }
-    var changed = (sel != wdeDamDcmSel);
-    var box = document.getElementById("WDE_DAM_DCM");
-    if (sel) {
-        wdeDamDcmSel = 1;
-        if (saveLS) {
-            localStorage.setItem("wde_wdeDamDcmSel", "1");
-        }
-        box.checked=true;
-    } else {
-        wdeDamDcmSel = 0;
-        if (saveLS) {
-            localStorage.setItem("wde_wdeDamDcmSel", "0");
-        }
-        box.checked=false;
-    }
+function wdeTGDamDcm(sel) {
+    const before = wdeDamDcmSel;
+    wdeDamDcmSel = wdeNextValue(sel, wdeDamDcmSel, [1, 0]);
+    document.getElementById("WDE_DAM_DCM").checked = (wdeDamDcmSel == 1);
     // Methylation decides which sites can be cut, so what was found has to be searched again
+    const changed = (wdeDamDcmSel != before);
     if (changed && (wdeEnzy[0][3] != "-")) {
         wdeFindRE();
     }
 }
 
 window.wdeTGDigGelBandBlack = wdeTGDigGelBandBlack;
-function wdeTGDigGelBandBlack(sel,rPaint,saveLS){
-    if (sel == -1) {
-        if (wdeDigVBandBlack == 1) {
-            sel = 0;
-        } else {
-            sel = 1;
-        }
-    }
-    var lButton = document.getElementById("WDE_DIG_BAND_BLACK");
-    if (sel) {
-        wdeDigVBandBlack = 1;
-        lButton.value = "Simulate Bands Density";
-        if (saveLS) {
-            localStorage.setItem("wde_BandBlack", "1");
-        }
-    } else {
-        wdeDigVBandBlack = 0;
-        lButton.value = "Draw Bands Black";
-        if (saveLS) {
-            localStorage.setItem("wde_BandBlack", "0");
-        }
-    }
+function wdeTGDigGelBandBlack(sel,rPaint){
+    wdeDigVBandBlack = wdeSwitchButton("WDE_DIG_BAND_BLACK", sel, wdeDigVBandBlack, [1, 0],
+                                       ["Simulate Bands Density", "Draw Bands Black"]);
     if (rPaint) {
         wdeDigAsGelPic();
     }
 }
 
 window.wdeTGDigShowFeatures = wdeTGDigShowFeatures;
-function wdeTGDigShowFeatures(sel,rPaint,saveLS){
-    if (sel == -1) {
-        if (wdeDigVShowFeatures == 1) {
-            sel = 0;
-        } else {
-            sel = 1;
-        }
-    }
-    var lButton = document.getElementById("WDE_DIG_SHOW_FEATURES");
-    if (sel) {
-        wdeDigVShowFeatures = 1;
-        lButton.value = "Hide Features";
-        if (saveLS) {
-            localStorage.setItem("wde_BandBlack", "1");
-        }
-    } else {
-        wdeDigVShowFeatures = 0;
-        lButton.value = "Show Features";
-        if (saveLS) {
-            localStorage.setItem("wde_BandBlack", "0");
-        }
-    }
+function wdeTGDigShowFeatures(sel,rPaint){
+    wdeDigVShowFeatures = wdeSwitchButton("WDE_DIG_SHOW_FEATURES", sel, wdeDigVShowFeatures, [1, 0],
+                                          ["Hide Features", "Show Features"]);
     if (rPaint) {
         wdeDigMapDis(wdeDigUserChoice);
     }
@@ -6097,21 +5769,8 @@ function wdeTGDigShowFeatures(sel,rPaint,saveLS){
 
 window.wdeTGFeaturesTransp = wdeTGFeaturesTransp;
 function wdeTGFeaturesTransp(sel,rPaint){
-    if (sel == -1) {
-        if (wdeVFeatTransp == 1) {
-            sel = 0;
-        } else {
-            sel = 1;
-        }
-    }
-    var lButton = document.getElementById("wdeFeatTransparent");
-    if (sel) {
-        wdeVFeatTransp = 1;
-        lButton.value = "Solid Features";
-    } else {
-        wdeVFeatTransp = 0;
-        lButton.value = "Transparent Features";
-    }
+    wdeVFeatTransp = wdeSwitchButton("wdeFeatTransparent", sel, wdeVFeatTransp, [1, 0],
+                                     ["Solid Features", "Transparent Features"]);
     if (rPaint) {
         wdeRepaint();
     }
@@ -6119,21 +5778,8 @@ function wdeTGFeaturesTransp(sel,rPaint){
 
 window.wdeTGOrfSort = wdeTGOrfSort;
 function wdeTGOrfSort(sel,rPaint){
-    if (sel == -1) {
-        if (wdeVTransOrfSortSize == 1) {
-            sel = 0;
-        } else {
-            sel = 1;
-        }
-    }
-    var lButton = document.getElementById("wdeTransOrfSortButton");
-    if (sel) {
-        wdeVTransOrfSortSize = 1;
-        lButton.value = "Sort ORFs by Position";
-    } else {
-        wdeVTransOrfSortSize = 0;
-        lButton.value = "Sort ORFs by Size";
-    }
+    wdeVTransOrfSortSize = wdeSwitchButton("wdeTransOrfSortButton", sel, wdeVTransOrfSortSize, [1, 0],
+                                           ["Sort ORFs by Position", "Sort ORFs by Size"]);
     if (rPaint) {
         wdeSelTransTable();
     }
@@ -6141,21 +5787,8 @@ function wdeTGOrfSort(sel,rPaint){
 
 window.wdeTGOrfView = wdeTGOrfView;
 function wdeTGOrfView(sel,rPaint){
-    if (sel == -1) {
-        if (wdeVTransOrfView == 1) {
-            sel = 0;
-        } else {
-            sel = 1;
-        }
-    }
-    var lButton = document.getElementById("wdeTransOrfViewButton");
-    if (sel) {
-        wdeVTransOrfView = 1;
-        lButton.value = "View Frame Translation";
-    } else {
-        wdeVTransOrfView = 0;
-        lButton.value = "View ORF List";
-    }
+    wdeVTransOrfView = wdeSwitchButton("wdeTransOrfViewButton", sel, wdeVTransOrfView, [1, 0],
+                                       ["View Frame Translation", "View ORF List"]);
     if (rPaint) {
         wdeSelTransTable();
     }
@@ -6163,26 +5796,8 @@ function wdeTGOrfView(sel,rPaint){
 
 window.wdeTGTransFrameNr = wdeTGTransFrameNr;
 function wdeTGTransFrameNr(sel,rPaint){
-    if (sel == -1) {
-        if (wdeVTransFrameNr == 6) {
-            sel = 3;
-        } else if (wdeVTransFrameNr == 3) {
-            sel = 1;
-        } else {
-            sel = 6;
-        }
-    }
-    var lButton = document.getElementById("wdeTransFrameNrButton");
-    if (sel == 3) {
-        wdeVTransFrameNr = 3;
-        lButton.value = "3 Frame";
-    } else if (sel == 1) {
-        wdeVTransFrameNr = 1;
-        lButton.value = "1 Frame";
-    } else {
-        wdeVTransFrameNr = 6;
-        lButton.value = "6 Frame";
-    }
+    wdeVTransFrameNr = wdeSwitchButton("wdeTransFrameNrButton", sel, wdeVTransFrameNr, [6, 3, 1],
+                                       ["6 Frame", "3 Frame", "1 Frame"]);
     if (rPaint) {
         wdeSelTransTable();
     }
@@ -6190,26 +5805,8 @@ function wdeTGTransFrameNr(sel,rPaint){
 
 window.wdeTGTransOrfStart = wdeTGTransOrfStart;
 function wdeTGTransOrfStart(sel,rPaint){
-    if (sel == -1) {
-        if (wdeVTransOrfStart == 2) {
-            sel = 0;
-        } else if (wdeVTransOrfStart == 0) {
-            sel = 1;
-        } else {
-            sel = 2;
-        }
-    }
-    var lButton = document.getElementById("wdeTransOrfStartButton");
-    if (sel == 0) {
-        wdeVTransOrfStart = 0;
-        lButton.value = "0";
-    } else if (sel == 1) {
-        wdeVTransOrfStart = 1;
-        lButton.value = "1";
-    } else {
-        wdeVTransOrfStart = 2;
-        lButton.value = "Seq";
-    }
+    wdeVTransOrfStart = wdeSwitchButton("wdeTransOrfStartButton", sel, wdeVTransOrfStart, [2, 0, 1],
+                                        ["Seq", "0", "1"]);
     if (rPaint) {
         wdeSelTransTable();
     }
@@ -6217,21 +5814,7 @@ function wdeTGTransOrfStart(sel,rPaint){
 
 window.wdeTGTransRevComp = wdeTGTransRevComp;
 function wdeTGTransRevComp(sel,rPaint){
-    if (sel == -1) {
-        if (wdeVTransRevComp == 1) {
-            sel = 0;
-        } else {
-            sel = 1;
-        }
-    }
-    var lButton = document.getElementById("wdeTransRevCompButton");
-    if (sel) {
-        wdeVTransRevComp = 1;
-        lButton.value = "Yes";
-    } else {
-        wdeVTransRevComp = 0;
-        lButton.value = "No";
-    }
+    wdeVTransRevComp = wdeSwitchButton("wdeTransRevCompButton", sel, wdeVTransRevComp, [1, 0], ["Yes", "No"]);
     if (rPaint) {
         wdeSelTransTable();
     }
@@ -6239,21 +5822,8 @@ function wdeTGTransRevComp(sel,rPaint){
 
 window.wdeTGTransTreeOne = wdeTGTransTreeOne;
 function wdeTGTransTreeOne(sel,rPaint){
-    if (sel == -1) {
-        if (wdeVTransLetter == 1) {
-            sel = 0;
-        } else {
-            sel = 1;
-        }
-    }
-    var lButton = document.getElementById("wdeTransTreeOneButton");
-    if (sel) {
-        wdeVTransLetter = 1;
-        lButton.value = "3 Letter Code";
-    } else {
-        wdeVTransLetter = 0;
-        lButton.value = "1 Letter Code";
-    }
+    wdeVTransLetter = wdeSwitchButton("wdeTransTreeOneButton", sel, wdeVTransLetter, [1, 0],
+                                      ["3 Letter Code", "1 Letter Code"]);
     if (rPaint) {
         wdeSelTransTable();
     }
@@ -6261,65 +5831,21 @@ function wdeTGTransTreeOne(sel,rPaint){
 
 window.wdeTGUserSel = wdeTGUserSel;
 function wdeTGUserSel(sel) {
-    if (sel == -1) {
-        if (wdeUser[2] == 1) {
-            sel = 0;
-        } else {
-            sel = 1;
-        }
-    }
-    var box = document.getElementById("WDE_USER_SEL");
-    if (sel) {
-        wdeUser[2] = 1;
-        box.checked=true;
-    } else {
-        wdeUser[2] = 0;
-        box.checked=false;
-    }
+    wdeUser[2] = wdeNextValue(sel, wdeUser[2], [1, 0]);
+    document.getElementById("WDE_USER_SEL").checked = (wdeUser[2] == 1);
 }
 
 window.wdeTGViewNumbers = wdeTGViewNumbers;
 function wdeTGViewNumbers(sel,rPaint){
-    if (sel == -1) {
-        if (wdeNumbers == 1) {
-            sel = 0;
-        } else {
-            sel = 1;
-        }
-    }
-    if (sel) {
-        wdeNumbers = 1;
-    } else {
-        wdeNumbers = 0;
-    }
+    wdeNumbers = wdeNextValue(sel, wdeNumbers, [1, 0]);
     if (rPaint) {
         wdeRepaint();
     }
 }
 
 window.wdeTGViewZeroOne = wdeTGViewZeroOne;
-function wdeTGViewZeroOne(sel,rPaint,saveLS){
-    if (sel == -1) {
-        if (wdeZeroOne == 1) {
-            sel = 0;
-        } else {
-            sel = 1;
-        }
-    }
-    var lButton = document.getElementById("cmdZeroOneButton");
-    if (sel) {
-        wdeZeroOne = 1;
-        lButton.value = "1";
-        if (saveLS) {
-            localStorage.setItem("wde_cmdZeroOneButton", "1");
-        }
-    } else {
-        wdeZeroOne = 0;
-        lButton.value = "0";
-        if (saveLS) {
-            localStorage.setItem("wde_cmdZeroOneButton", "0");
-        }
-    }
+function wdeTGViewZeroOne(sel,rPaint){
+    wdeZeroOne = wdeSwitchButton("cmdZeroOneButton", sel, wdeZeroOne, [1, 0], ["1", "0"]);
     if (rPaint) {
         wdeRepaint();
         wdeFeatFocRepaint();
@@ -6327,11 +5853,11 @@ function wdeTGViewZeroOne(sel,rPaint,saveLS){
 }
 
 window.wdeUpdateButtonsToDef = wdeUpdateButtonsToDef;
-function wdeUpdateButtonsToDef(saveLS) {
+function wdeUpdateButtonsToDef() {
     wdeTGCircularLinear(wdeCircular);
-    wdeTGDamDcm(wdeDamDcmSel,saveLS);
-    wdeTGDigGelBandBlack(wdeDigVBandBlack,0,saveLS);
-    wdeTGDigShowFeatures(wdeDigVShowFeatures,0,saveLS)
+    wdeTGDamDcm(wdeDamDcmSel);
+    wdeTGDigGelBandBlack(wdeDigVBandBlack,0);
+    wdeTGDigShowFeatures(wdeDigVShowFeatures,0);
     wdeTGFeaturesTransp(wdeVFeatTransp, 0);
     wdeTGOrfSort(wdeVTransOrfSortSize,0);
     wdeTGOrfView(wdeVTransOrfView,0);
@@ -6341,7 +5867,7 @@ function wdeUpdateButtonsToDef(saveLS) {
     wdeTGTransTreeOne(wdeVTransLetter,0);
     wdeTGUserSel(wdeUser[2]);
     wdeTGViewNumbers(wdeNumbers,0);
-    wdeTGViewZeroOne(wdeZeroOne,0,saveLS);
+    wdeTGViewZeroOne(wdeZeroOne,0);
 }
 
 window.wdeCleanInputFields = wdeCleanInputFields;

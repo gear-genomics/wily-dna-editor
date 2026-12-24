@@ -416,6 +416,14 @@ function wdeTestAll() {
     wdeTestAddToOutput(testName + " - ");
     wdeTestOutComp(wdeTestDataString_089(), wdeTestListClicks(), "No", testName, downloadDiff);
 
+    testName = "Settings are kept for the next start";
+    wdeTestAddToOutput(testName + " - ");
+    wdeTestOutComp(wdeTestDataString_090(), wdeTestSettingsKept(), "No", testName, downloadDiff);
+
+    testName = "Features with a single base";
+    wdeTestAddToOutput(testName + " - ");
+    wdeTestOutComp(wdeTestDataString_091(), wdeTestSingleBases(), "No", testName, downloadDiff);
+
     wdeSelREdeselect();
     wdeTGUserSel(0);
 
@@ -2180,7 +2188,7 @@ function wdeTestAmbiguousBases() {
     for (var i = 0; i < bases.length; i++) {
         var fits = [];
         for (var k = 0; k < letters.length; k++) {
-            if (wdeIsSameSeq(bases.charAt(i), letters.charAt(k))) {
+            if (wdeSitePattern(letters.charAt(k)).test(bases.charAt(i))) {
                 fits.push(letters.charAt(k));
             }
         }
@@ -2567,6 +2575,82 @@ function wdeTestListClicks() {
     }
     wdeFeatureLib = library;
     wdeLibFocUpdate(-1);
+    return out;
+}
+
+window.wdeTestShowStored = wdeTestShowStored;
+function wdeTestShowStored() {
+    // The settings in localStorage. These names have to stay, users have them in their browsers
+    const keys = ["wde_cmdZeroOneButton", "wde_wdeDamDcmSel", "wde_RESTRICTION_NR", "wde_RESTRICTION_LIST",
+                  "wde_USER_NAME", "wde_USER_SEQ", "wde_DIGEST_MARKER", "wde_DIGEST_AMOUNT", "wde_BandBlack",
+                  "wde_FeaturesDigest", "wde_ORF_AS_NR"];
+    let out = "";
+    for (const key of keys) {
+        out += key + "=" + localStorage.getItem(key) + "\n";
+    }
+    return out;
+}
+
+window.wdeTestSettingsKept = wdeTestSettingsKept;
+function wdeTestSettingsKept() {
+    const fields = ["RESTRICTION_NR", "RESTRICTION_LIST", "WDE_USER_NAME", "WDE_USER_SEQ", "WDE_DIGEST_MARKER",
+                    "WDE_DIGEST_AMOUNT", "ORF_AS_NR"];
+    const before = wdeSettingsToString();
+    const library = wdeFeatureLib;
+    // A settings file with no value like at the start
+    wdeStringToSettings("Index=0\nDamDcm=0\nRESel=5\nREList=EcoRI, PstI\nUSName=my site\nUSSeq=GGATCC\n" +
+                        "Marker=900,10;300,20\nLoad=250\nBandBlack=1\nFeaturesDigest=0\nminORF=33\n");
+    // The page forgets it, then it loads what the browser has kept
+    wdeTGViewZeroOne(1, 0);
+    wdeTGDamDcm(1);
+    wdeTGDigGelBandBlack(0, 0);
+    wdeTGDigShowFeatures(1, 0);
+    for (const id of fields) {
+        document.getElementById(id).value = "";
+    }
+    wdeLoadLocalStorage();
+    let out = "New start after a settings file:\n" + wdeSettingsToString();
+    // Every text field is stored when it changes
+    for (let i = 0; i < fields.length; i++) {
+        const field = document.getElementById(fields[i]);
+        field.value = String(i + 2);
+        field.dispatchEvent(new Event("change"));
+    }
+    out += "Fields changed:\n" + wdeTestShowStored();
+    wdeResetInterface();
+    out += "Reset Interface:\n" + wdeTestShowStored();
+    wdeStringToSettings(before);
+    // wdeLoadLocalStorage() has loaded a library too
+    wdeFeatureLib = library;
+    wdeLibFocUpdate(-1);
+    return out;
+}
+
+window.wdeTestLoadSingleBases = wdeTestLoadSingleBases;
+function wdeTestLoadSingleBases() {
+    // All features start at base 20, most of them with this single base
+    const locations = [["forward", "20"], ["reverse", "complement(20)"], ["open", "<20"], ["joined", "join(20,23..25)"],
+                       ["long", "20..40"]];
+    const features = [];
+    for (const [name, location] of locations) {
+        features.push(["gene", location, name, "U", "D", "D", "D", "", "", 1]);
+    }
+    wdeTestLoadSeq("Single", "AAAAACCCCCGGGGGTTTTTACACACACACGTGTGTGTGTAGAGAGAGAGCTCTCTCTCT", features);
+}
+
+window.wdeTestSingleBases = wdeTestSingleBases;
+function wdeTestSingleBases() {
+    // The longer features come first, and a feature goes or turns together with its base
+    wdeTestLoadSingleBases();
+    wdeReplaceBases(0, 0, "A");
+    let out = "One base in front:\n" + wdeTestShowEdit();
+    wdeTestLoadSingleBases();
+    wdeReplaceBases(19, 22, "");
+    out += "Bases 20 to 22 deleted:\n" + wdeTestShowEdit();
+    wdeTestLoadSingleBases();
+    wdeTestSelectBases(14, 30);
+    wdeRCompSel();
+    out += "Bases 15 to 30 turned:\n" + wdeTestShowEdit();
     return out;
 }
 
@@ -20573,6 +20657,72 @@ function wdeTestDataString_089() {
     "Check box of MseI: feature [one], shown [one], library [first], enzymes [AatII BsrFI MseI]\n" +
     "Check box of MscI: feature [one], shown [one], library [first], enzymes [AatII BsrFI MscI MseI]\n" +
     "Check box of BsrFI: feature [one], shown [one], library [first], enzymes [AatII MscI MseI]\n";
+    return str;
+}
+
+window.wdeTestDataString_090 = wdeTestDataString_090;
+function wdeTestDataString_090() {
+    var str = "New start after a settings file:\n" +
+    "Index=0\n" +
+    "DamDcm=0\n" +
+    "RESel=5\n" +
+    "REList=EcoRI, PstI\n" +
+    "USName=my site\n" +
+    "USSeq=GGATCC\n" +
+    "Marker=900,10;300,20\n" +
+    "Load=250\n" +
+    "BandBlack=1\n" +
+    "FeaturesDigest=0\n" +
+    "minORF=33\n" +
+    "Fields changed:\n" +
+    "wde_cmdZeroOneButton=0\n" +
+    "wde_wdeDamDcmSel=0\n" +
+    "wde_RESTRICTION_NR=2\n" +
+    "wde_RESTRICTION_LIST=3\n" +
+    "wde_USER_NAME=4\n" +
+    "wde_USER_SEQ=5\n" +
+    "wde_DIGEST_MARKER=6\n" +
+    "wde_DIGEST_AMOUNT=7\n" +
+    "wde_BandBlack=1\n" +
+    "wde_FeaturesDigest=0\n" +
+    "wde_ORF_AS_NR=8\n" +
+    "Reset Interface:\n" +
+    "wde_cmdZeroOneButton=1\n" +
+    "wde_wdeDamDcmSel=1\n" +
+    "wde_RESTRICTION_NR=2\n" +
+    "wde_RESTRICTION_LIST=KpnI, BstBI, HindIII, BamHI\n" +
+    "wde_USER_NAME=User_Seq\n" +
+    "wde_USER_SEQ=AGC^MGCT\n" +
+    "wde_DIGEST_MARKER=10000,50;8000,50;6000,50;5000,50;4000,50;3000,150;2000,50;1500,50;1200,50;1000,150;" +
+    "900,50;800,50;700,50;600,50;500,150;400,50;300,50;200,50;100,50\n" +
+    "wde_DIGEST_AMOUNT=500\n" +
+    "wde_BandBlack=0\n" +
+    "wde_FeaturesDigest=1\n" +
+    "wde_ORF_AS_NR=10\n";
+    return str;
+}
+
+window.wdeTestDataString_091 = wdeTestDataString_091;
+function wdeTestDataString_091() {
+    var str = "One base in front:\n" +
+    "AAAAAACCCCCGGGGGTTTTTACACACACACGTGTGTGTGTAGAGAGAGAGCTCTCTCTCT\n" +
+    "long: 21..41\n" +
+    "joined: join(21,24..26)\n" +
+    "forward: 21\n" +
+    "reverse: complement(21)\n" +
+    "open: <21\n" +
+    "Bases 20 to 22 deleted:\n" +
+    "AAAAACCCCCGGGGGTTTTACACACACGTGTGTGTGTAGAGAGAGAGCTCTCTCTCT\n" +
+    "long: 20..37\n" +
+    "joined: 20..22\n" +
+    "Bases 15 to 30 turned:\n" +
+    "AAAAACCCCCGGGGGTGTGTGTGTAAAAACGTGTGTGTGTAGAGAGAGAGCTCTCTCTCT\n" +
+    "long: complement(15..25)\n" +
+    "joined: complement(join(20..22,25))\n" +
+    "forward: complement(25)\n" +
+    "reverse: 25\n" +
+    "open: complement(>25)\n" +
+    "long: 31..40\n";
     return str;
 }
 
