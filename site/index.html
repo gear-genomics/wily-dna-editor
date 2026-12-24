@@ -63,36 +63,34 @@
       </table>
     </div>
 
-    <script>
-      document.write("<style type=\"text/css\">div#WDE_no_javascript { display: none; }</style>");
-    </script>
-
-    <div id="WDE_no_javascript">
-      <div class="WDE_fit_to_table">
-        <a>JavaScript is not enabled, please enable JavaScript and refresh the browser. JavaScript is essential for the Wily DNA editor</a>.
+    <noscript>
+      <div id="WDE_no_javascript">
+        <div class="WDE_fit_to_table">
+          <a>JavaScript is not enabled, please enable JavaScript and refresh the browser. JavaScript is essential for the Wily DNA editor</a>.
+        </div>
       </div>
-    </div>
+    </noscript>
 
     <div id="WDE_menu_bar">
       <ul>
-        <li id="WDE_sel_main_tab"><a onclick="browseTabFunctionality('WDE_main_tab')">Main</a></li>
-        <li id="WDE_sel_restriction_sites"><a onclick="browseTabFunctionality('WDE_restriction_sites')">Restriction Sites</a></li>
-        <li id="WDE_sel_digest"><a onclick="browseTabFunctionality('WDE_digest')">Digest</a></li>
-        <li id="WDE_sel_translate"><a onclick="browseTabFunctionality('WDE_translate')">Translate</a></li>
-        <li id="WDE_sel_features"><a onclick="browseTabFunctionality('WDE_features')">Features</a></li>
-        <li id="WDE_sel_feature_lib"><a onclick="browseTabFunctionality('WDE_feature_lib')">Feature Library</a></li>
-        <li id="WDE_sel_Settings"><a onclick="browseTabFunctionality('WDE_settings')">Settings</a></li>
+        <li id="WDE_sel_main_tab"><a id="WDE_link_main_tab">Main</a></li>
+        <li id="WDE_sel_restriction_sites"><a id="WDE_link_restriction_sites">Restriction Sites</a></li>
+        <li id="WDE_sel_digest"><a id="WDE_link_digest">Digest</a></li>
+        <li id="WDE_sel_translate"><a id="WDE_link_translate">Translate</a></li>
+        <li id="WDE_sel_features"><a id="WDE_link_features">Features</a></li>
+        <li id="WDE_sel_feature_lib"><a id="WDE_link_feature_lib">Feature Library</a></li>
+        <li id="WDE_sel_Settings"><a id="WDE_link_settings">Settings</a></li>
       </ul>
     </div>
 
     <div id="WDE_main_tab" class="WDE_tab_page">
       <a>Load:</a>&nbsp;
       <input type="file" id="WDE_Load_File">&nbsp;
-      <input type="button" onClick="wdeSaveFasta()" value="Save Fasta">&nbsp;
-      <input type="button" onClick="wdeSaveGenBank()" value="Save GeneBank">&nbsp;
-      <input type="button" onClick="wdeSendP3P()" value="Send to Primer3Plus"/>&nbsp;&nbsp;
-      <input type="button" onClick="wdeLoadSampleFile()" value="Load Example">&nbsp;
-      <input type="button" onClick="wdeNewWindow()" value="+">
+      <input type="button" id="wdeSaveFastaButton" value="Save Fasta">&nbsp;
+      <input type="button" id="wdeSaveGenBankButton" value="Save GeneBank">&nbsp;
+      <input type="button" id="wdeSendP3PButton" value="Send to Primer3Plus"/>&nbsp;&nbsp;
+      <input type="button" id="wdeLoadSampleFileButton" value="Load Example">&nbsp;
+      <input type="button" id="wdeNewWindowButton" value="+">
       <br />
       <a>Sequence Id:</a>&nbsp;
       <input id="SEQUENCE_ID" value="" type="text" size="60">&nbsp;
@@ -100,27 +98,27 @@
       <a>Length:</a>&nbsp;
       <input id="SEQUENCE_LENGTH" value="" type="text" style="text-align:right;" size="10">&nbsp;bp&nbsp;
       &nbsp;&nbsp;&nbsp;&nbsp;
-      <input type="button" id="wdeCircularButton" onClick="wdeTGCircularLinear(-1)" value="Circular">
+      <input type="button" id="wdeCircularButton" value="Circular">
       <br />
-      <input type="button" onClick="wdeUpToLow()" value="UPPER -> lower">&nbsp;
-      <input type="button" onClick="wdeUpexLow()" value="UPPER <-> lower">&nbsp;
-      <input type="button" onClick="wdeLowToUp()" value="lower -> UPPER">&nbsp;
-      <input type="button" onClick="wdeCopyPaste()" value="Copy/Paste">&nbsp;
-      <input type="button" onClick="wdeRCompSel()" value="Reverse Complement Selection">&nbsp;
-      <input type="button" onClick="wdeRComp()" value="Reverse Complement All">
+      <input type="button" id="wdeUpToLowButton" value="UPPER -> lower">&nbsp;
+      <input type="button" id="wdeUpexLowButton" value="UPPER <-> lower">&nbsp;
+      <input type="button" id="wdeLowToUpButton" value="lower -> UPPER">&nbsp;
+      <input type="button" id="wdeCopyPasteButton" value="Copy/Paste">&nbsp;
+      <input type="button" id="wdeRCompSelButton" value="Reverse Complement Selection">&nbsp;
+      <input type="button" id="wdeRCompButton" value="Reverse Complement All">
       <br />
-      <input type="button" onClick="wdeHighlight()" value="Highlight Selected Restriction Sites">&nbsp;
-      <input type="button" onClick="wdeTransInSel()" value="Translate Selection">&nbsp;
-      <input type="button" onClick="wdeTransInAll()" value="Translate All">&nbsp;
+      <input type="button" id="wdeHighlightMainButton" value="Highlight Selected Restriction Sites">&nbsp;
+      <input type="button" id="wdeTransInSelMainButton" value="Translate Selection">&nbsp;
+      <input type="button" id="wdeTransInAllMainButton" value="Translate All">&nbsp;
       &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
-      <input type="button" id="cmdZeroOneButton" onClick="wdeTGViewZeroOne(-1,1)" value="1">&nbsp;
-      <input type="button" onClick="wdeTGViewNumbers(-1,1)" value="Numbers">
+      <input type="button" id="cmdZeroOneButton" value="1">&nbsp;
+      <input type="button" id="wdeTGViewNumbersButton" value="Numbers">
       &nbsp;&nbsp;&nbsp;&nbsp;
-      <input type="button" onClick="wdeSelREOutsidesSel()" value="Find RS outside Selection">&nbsp;
+      <input type="button" id="wdeSelREOutsidesSelButton" value="Find RS outside Selection">&nbsp;
       <br />
-      <input type="button" id="wdeFeatButton" onClick="wdeShowFeatures()" value="Show Features">&nbsp;
-      <input type="button" id="wdeFeatTransparent" onClick="wdeTGFeaturesTransp(-1,1)" value="Transparent Features">&nbsp;
-      <input type="button" onClick="wdeNewFeaturesFromSel()" value="New Feature from Selection">&nbsp;
+      <input type="button" id="wdeFeatButton" value="Show Features">&nbsp;
+      <input type="button" id="wdeFeatTransparent" value="Transparent Features">&nbsp;
+      <input type="button" id="wdeNewFeaturesFromSelButton" value="New Feature from Selection">&nbsp;
       &nbsp;&nbsp;
       <a>Info:</a>&nbsp;
       <input id="wdeInfoField" value="" type="text" size="40">&nbsp;
@@ -132,47 +130,47 @@
     </div>
 
     <div id="WDE_restriction_sites" class="WDE_tab_page" style="display: none;">
-      <input type="checkbox" id="WDE_USER_SEL" onclick="wdeTGUserSel(-1)">&nbsp;
+      <input type="checkbox" id="WDE_USER_SEL">&nbsp;
       <a id="WDE_USER_COUNT">Hits: -</a>&nbsp;
       &nbsp;&nbsp;&nbsp;
       <a>Name:</a>&nbsp;
-      <input id="WDE_USER_NAME" value="User_Seq" type="text" size="10" onchange="wdeSetLocalStorage('wde_USER_NAME','WDE_USER_NAME');">&nbsp;
+      <input id="WDE_USER_NAME" value="User_Seq" type="text" size="10">&nbsp;
       <a>Sequence:</a>&nbsp;
-      <input id="WDE_USER_SEQ" value="AGC^MGCT" type="text" size="30" onchange="wdeSetLocalStorage('wde_USER_SEQ','WDE_USER_SEQ');">&nbsp;
-      <input type="button" onClick="wdeFindUserSeq()" value="Find User Sequence">
+      <input id="WDE_USER_SEQ" value="AGC^MGCT" type="text" size="30">&nbsp;
+      <input type="button" id="wdeFindUserSeqButton" value="Find User Sequence">
       <br />
-      <input type="button" onClick="wdeFindRE()" value="Find All Restriction Sites">&nbsp;
+      <input type="button" id="wdeFindREButton" value="Find All Restriction Sites">&nbsp;
       &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
       <a>Methylation:</a>&nbsp;
-      <input type="checkbox" id="WDE_DAM_DCM" onclick="wdeTGDamDcm(-1)" checked="checked">&nbsp;
-      <input type="button" onClick="wdeTGDamDcm(-1)" value="Dam/Dcm">
+      <input type="checkbox" id="WDE_DAM_DCM" checked="checked">&nbsp;
+      <input type="button" id="wdeTGDamDcmButton" value="Dam/Dcm">
       <br />
       <a>Select:</a>&nbsp;
-      <input type="button" onClick="wdeSelREsel('E', 0)" value="Absent">&nbsp;
-      <input type="button" onClick="wdeSelREsel('E', 1)" value="Unique">&nbsp;
-      <input type="button" onClick="wdeSelREsel('M', -1)" value="All">&nbsp;
-      <input type="button" onClick="wdeSelREdeselect()" value="Deselect All">&nbsp;
+      <input type="button" id="wdeSelREselAbsentButton" value="Absent">&nbsp;
+      <input type="button" id="wdeSelREselUniqueButton" value="Unique">&nbsp;
+      <input type="button" id="wdeSelREselAllButton" value="All">&nbsp;
+      <input type="button" id="wdeSelREdeselectButton" value="Deselect All">&nbsp;
       <a>Select by Number:</a>&nbsp;
-      <input id="RESTRICTION_NR" value="2" type="text" style="text-align:right;" size="2" onchange="wdeSetLocalStorage('wde_RESTRICTION_NR','RESTRICTION_NR');">&nbsp;
-      <input type="button" onClick="wdeSelREselMLE('M')" value="More">&nbsp;
-      <input type="button" onClick="wdeSelREselMLE('E')" value="Exact">&nbsp;
-      <input type="button" onClick="wdeSelREselMLE('L')" value="Less">
+      <input id="RESTRICTION_NR" value="2" type="text" style="text-align:right;" size="2">&nbsp;
+      <input type="button" id="wdeSelREselMLEMoreButton" value="More">&nbsp;
+      <input type="button" id="wdeSelREselMLEExactButton" value="Exact">&nbsp;
+      <input type="button" id="wdeSelREselMLELessButton" value="Less">
       <br />
       <a>Select by List:</a>&nbsp;
-      <input id="RESTRICTION_LIST" value="KpnI, BstBI, HindIII, BamHI" type="text" size="30" onchange="wdeSetLocalStorage('wde_RESTRICTION_LIST','RESTRICTION_LIST');">&nbsp;
-      <input type="button" onClick="wdeSelREListDS('S')" value="Select">&nbsp;
-      <input type="button" onClick="wdeSelREListDS('D')" value="Deselect">&nbsp;
+      <input id="RESTRICTION_LIST" value="KpnI, BstBI, HindIII, BamHI" type="text" size="30">&nbsp;
+      <input type="button" id="wdeSelREListDSSelectButton" value="Select">&nbsp;
+      <input type="button" id="wdeSelREListDSDeselectButton" value="Deselect">&nbsp;
       &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
       <br />
-      <input type="button" onClick="wdeHighlight()" value="Highlight Selected in Sequence">&nbsp;
+      <input type="button" id="wdeHighlightSitesButton" value="Highlight Selected in Sequence">&nbsp;
       &nbsp;&nbsp;&nbsp;&nbsp;
-      <input type="button" onClick="wdeDigMapDis('S')" value="Map">&nbsp;
-      <input type="button" onClick="wdeDigMapDis('U')" value="Map + Unique">&nbsp;
+      <input type="button" id="wdeDigMapDisSitesButton" value="Map">&nbsp;
+      <input type="button" id="wdeDigMapDisUniqueSitesButton" value="Map + Unique">&nbsp;
       &nbsp;&nbsp;&nbsp;&nbsp;
-      <input type="button" onClick="wdeDigList()" value="Digest as List">&nbsp;
-      <input type="button" onClick="wdeDigAsGelPic()" value="Digest as Gel Picture">&nbsp;
+      <input type="button" id="wdeDigListSitesButton" value="Digest as List">&nbsp;
+      <input type="button" id="wdeDigAsGelPicSitesButton" value="Digest as Gel Picture">&nbsp;
       &nbsp;&nbsp;&nbsp;&nbsp;
-      <input type="button" onClick="wdePrintEnzy()" value="Print">
+      <input type="button" id="wdePrintEnzyButton" value="Print">
       <br />
       <p style="font-size: 80%; line-height: 1.6;">Ambiguity Codes:<br />
         R = [GA]; Y = [CT]; M = [AC]; K = [GT]; S = [GC]; W = [AT];
@@ -185,53 +183,53 @@
 
     <div id="WDE_digest" class="WDE_tab_page" style="display: none;">
       <a>DNA Load per Lane:</a>&nbsp;
-      <input id="WDE_DIGEST_AMOUNT" value="500" type="text" style="text-align:right;" size="2" onchange="wdeSetLocalStorage('wde_DIGEST_AMOUNT','WDE_DIGEST_AMOUNT');">&nbsp;
+      <input id="WDE_DIGEST_AMOUNT" value="500" type="text" style="text-align:right;" size="2">&nbsp;
       <a>ng</a>&nbsp;
       &nbsp;&nbsp;
-      <input type="button" id="WDE_DIG_BAND_BLACK" onClick="wdeTGDigGelBandBlack(-1,1)" value="Draw Bands Black">&nbsp;
+      <input type="button" id="WDE_DIG_BAND_BLACK" value="Draw Bands Black">&nbsp;
       &nbsp;&nbsp;
-      <input type="button" id="WDE_DIG_SHOW_FEATURES" onClick="wdeTGDigShowFeatures(-1,1)" value="Hide Features">&nbsp;
+      <input type="button" id="WDE_DIG_SHOW_FEATURES" value="Hide Features">&nbsp;
       &nbsp;&nbsp;&nbsp;&nbsp;
-      <input type="button" onClick="wdeSaveGel()" value="Save">&nbsp;
-      <input type="button" onClick="wdePrintGel()" value="Print">
+      <input type="button" id="wdeSaveGelButton" value="Save">&nbsp;
+      <input type="button" id="wdePrintGelButton" value="Print">
       <br />
-      <input type="button" onClick="wdeDigMapDis('S')" value="Map">&nbsp;
-      <input type="button" onClick="wdeDigMapDis('U')" value="Map + Unique">&nbsp;
+      <input type="button" id="wdeDigMapDisDigestButton" value="Map">&nbsp;
+      <input type="button" id="wdeDigMapDisUniqueDigestButton" value="Map + Unique">&nbsp;
       &nbsp;&nbsp;&nbsp;&nbsp;
-      <input type="button" onClick="wdeDigList()" value="Digest as List">&nbsp;
-      <input type="button" onClick="wdeDigAsGelPic()" value="Digest as Gel Picture">
+      <input type="button" id="wdeDigListDigestButton" value="Digest as List">&nbsp;
+      <input type="button" id="wdeDigAsGelPicDigestButton" value="Digest as Gel Picture">
       <br />
       <a>Marker (bp,ng):</a>&nbsp;
       <input id="WDE_DIGEST_MARKER" value="10000,50;8000,50;6000,50;5000,50;4000,50;3000,150;2000,50;1500,50;1200,50;1000,150;900,50;800,50;700,50;600,50;500,150;400,50;300,50;200,50;100,50"
-        type="text" size="100" onchange="wdeSetLocalStorage('wde_DIGEST_MARKER','WDE_DIGEST_MARKER');">
+        type="text" size="100">
 
       <iframe name="WDE_DIGEST" id="WDE_DIGEST" style="border:#000000 1px solid; background-color: white; width:800px; height:500px;"></iframe>
     </div>
 
     <div id="WDE_translate" class="WDE_tab_page" style="display: none;">
       <a>Genetic Code:</a>&nbsp;
-      <select id="WDE_TRANS_CODE" onChange="wdeSelTransCode()" ></select>&nbsp;
+      <select id="WDE_TRANS_CODE"></select>&nbsp;
       &nbsp;&nbsp;&nbsp;&nbsp;
-      <input type="button" onClick="wdeSaveTrans()" value="Save Translation">&nbsp;
-      <input type="button" onClick="wdePrintTrans()" value="Print">
+      <input type="button" id="wdeSaveTransButton" value="Save Translation">&nbsp;
+      <input type="button" id="wdePrintTransButton" value="Print">
       <br />
       <a>Amino Acids:</a>&nbsp;
-      <input type="button" id="wdeTransTreeOneButton" onClick="wdeTGTransTreeOne(-1,1)" value="3 Letter Code">&nbsp;
+      <input type="button" id="wdeTransTreeOneButton" value="3 Letter Code">&nbsp;
       &nbsp;&nbsp;&nbsp;<a>Translate:</a>&nbsp;
-      <input type="button" id="wdeTransFrameNrButton" onClick="wdeTGTransFrameNr(-1,1)" value="6 Frame">&nbsp;
+      <input type="button" id="wdeTransFrameNrButton" value="6 Frame">&nbsp;
       &nbsp;&nbsp;&nbsp;<a>Show Reverse Complement:</a>&nbsp;
-      <input type="button" id="wdeTransRevCompButton" onClick="wdeTGTransRevComp(-1,1)" value="On">&nbsp;
+      <input type="button" id="wdeTransRevCompButton" value="On">&nbsp;
       &nbsp;&nbsp;&nbsp;<a>Sequence Start:</a>&nbsp;
-      <input type="button" id="wdeTransOrfStartButton" onClick="wdeTGTransOrfStart(-1,1)" value="Seq">
+      <input type="button" id="wdeTransOrfStartButton" value="Seq">
       <br />
-      <input type="button" onClick="wdeTransInSel()" value="Translate Selection">&nbsp;
-      <input type="button" onClick="wdeTransInAll()" value="Translate All">&nbsp;
+      <input type="button" id="wdeTransInSelTranslateButton" value="Translate Selection">&nbsp;
+      <input type="button" id="wdeTransInAllTranslateButton" value="Translate All">&nbsp;
       &nbsp;&nbsp;&nbsp;&nbsp;
-      <input type="button" id="wdeTransOrfViewButton" onClick="wdeTGOrfView(-1,1)" value="View ORF List">&nbsp;
-      <input type="button" id="wdeTransOrfSortButton" onClick="wdeTGOrfSort(-1,1)" value="Sort ORFs by Position">&nbsp;
+      <input type="button" id="wdeTransOrfViewButton" value="View ORF List">&nbsp;
+      <input type="button" id="wdeTransOrfSortButton" value="Sort ORFs by Position">&nbsp;
       &nbsp;&nbsp;&nbsp;&nbsp;
       <a>Min ORF Length:</a>&nbsp;
-      <input id="ORF_AS_NR" value="10" onChange="wdeSetLocalStorage('wde_ORF_AS_NR','ORF_AS_NR'); wdeTransDrawFrame();" type="text" style="text-align:right;" size="2">&nbsp;
+      <input id="ORF_AS_NR" value="10" type="text" style="text-align:right;" size="2">&nbsp;
       <a>As</a>
 
       <div id="WDE_translate_spacer">&nbsp;
@@ -245,132 +243,132 @@
       &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
       &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
       &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
-      <input type="button" onClick="wdeSelFeatSelMod(1)" value="Select All Features">&nbsp;
-      <input type="button" onClick="wdeSelFeatSelMod(-1)" value="Invert Feature Selection">&nbsp;
-      <input type="button" onClick="wdeSelFeatSelMod(0)" value="Unselect All Features">
+      <input type="button" id="wdeSelFeatSelModAllButton" value="Select All Features">&nbsp;
+      <input type="button" id="wdeSelFeatSelModInvertButton" value="Invert Feature Selection">&nbsp;
+      <input type="button" id="wdeSelFeatSelModNoneButton" value="Unselect All Features">
       <br>
       <iframe name="WDE_FEAT_L" id="WDE_FEAT_L" style="border:#000000 1px solid; background-color: white; width:800px; height:250px;"></iframe>
       <br />
-      <input type="button" onClick="wdeSetFFeatNew('')" value="New Feature">&nbsp;
-      <input type="button" onClick="wdeSetFFeatDel()" value="Delete Feature">&nbsp;
-      <input type="button" onClick="wdeSetFFeatSave()" value="Save Changes">&nbsp;
+      <input type="button" id="wdeSetFFeatNewButton" value="New Feature">&nbsp;
+      <input type="button" id="wdeSetFFeatDelButton" value="Delete Feature">&nbsp;
+      <input type="button" id="wdeSetFFeatSaveButton" value="Save Changes">&nbsp;
       <br />
       <a>Selected Feature:</a>&nbsp;
       &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
-      <input type="button" onClick="wdeSelAddLib()" value="Add Feature to Library">&nbsp;
-      <input type="button" onClick="wdeAllAddLib()" value="Add All Features to Library">
+      <input type="button" id="wdeSelAddLibButton" value="Add Feature to Library">&nbsp;
+      <input type="button" id="wdeAllAddLibButton" value="Add All Features to Library">
       <br />
       <a>Tag:</a>&nbsp;
-      <input id="WDE_FEAT_TAG" onChange="wdeSelFFeatMTag()" value="" type="text" size="40">&nbsp;
-      <input type="button" onClick="wdeSetFFeatTagDef()" value="Set Default">&nbsp;
+      <input id="WDE_FEAT_TAG" value="" type="text" size="40">&nbsp;
+      <input type="button" id="wdeSetFFeatTagDefButton" value="Set Default">&nbsp;
       <a>Type:</a>&nbsp;
-      <select id="WDE_FEAT_TYPE" onChange="wdeSelFFeatType()"></select>
+      <select id="WDE_FEAT_TYPE"></select>
       <br />
       <a>Regulatory Type:</a>&nbsp;
-      <select id="WDE_FEAT_REG_TYPE" onChange="wdeSelFFeatRegType()"><option>Only available with regulatory features</option></select>
+      <select id="WDE_FEAT_REG_TYPE"><option>Only available with regulatory features</option></select>
       <br />
       <a>Location:</a>&nbsp;
-      <input id="WDE_FEAT_LOC" onChange="wdeSelFFeatLoc()" value="" type="text" size="80">&nbsp;
-      <input type="button" id="WDE_FEAT_REVCOMP" onClick="wdeSetFFeatSetRev(-1)" value="Set Reverse">
+      <input id="WDE_FEAT_LOC" value="" type="text" size="80">&nbsp;
+      <input type="button" id="WDE_FEAT_REVCOMP" value="Set Reverse">
       <br />
       <a>Forward Color:</a>&nbsp;
-      <input id="WDE_FEAT_FCOL" value="#00ff40" onchange="wdeSetFFeatForVar()" type="color">&nbsp;
-      <input type="button" onClick="wdeSetFFeatForDef()" value="Set Default">&nbsp;
+      <input id="WDE_FEAT_FCOL" value="#00ff40" type="color">&nbsp;
+      <input type="button" id="wdeSetFFeatForDefButton" value="Set Default">&nbsp;
       <a>Reverse Color:</a>&nbsp;
-      <input id="WDE_FEAT_RCOL" value="#ff0000" onchange="wdeSetFFeatRevVar()" type="color">&nbsp;
-      <input type="button" onClick="wdeSetFFeatRevDef()" value="Set Default">&nbsp;
+      <input id="WDE_FEAT_RCOL" value="#ff0000" type="color">&nbsp;
+      <input type="button" id="wdeSetFFeatRevDefButton" value="Set Default">&nbsp;
       <a>Shape:</a>&nbsp;
-      <select id="WDE_FEAT_SHAPE" onChange="wdeSelFFeatRegShape()"></select>
+      <select id="WDE_FEAT_SHAPE"></select>
       <br />
       <a>Note:</a>
       <br />
-      <textarea id="WDE_FEAT_NOTE" onChange="wdeSelFFeatNote()" rows="4" cols="90"></textarea>
+      <textarea id="WDE_FEAT_NOTE" rows="4" cols="90"></textarea>
       <br />
       <a>Qualifiers:</a>&nbsp;
       <a href="http://www.insdc.org/documents/feature-table#2.3" target="_blank">See Features / Qualifiers Documentation</a>
       <br />
-      <textarea id="WDE_FEAT_QUALIF"  onChange="wdeSelFFeatQualif()" rows="4" cols="90"></textarea>
+      <textarea id="WDE_FEAT_QUALIF" rows="4" cols="90"></textarea>
       <br />
     </div>
 
     <div id="WDE_feature_lib" class="WDE_tab_page" style="display: none;">
       <a>Add Features from File:</a>&nbsp;
       <input type="file" id="WDE_Load_Lib_File">&nbsp;
-      <input type="button" onClick="wdeLoadFeatureLibData()" value="Reload Library">
-      <input type="button" onClick="wdeSaveLibFile()" value="Save Library">&nbsp;
-      <input type="button" onClick="wdeDeleteLib()" value="Delete Library">&nbsp;
+      <input type="button" id="wdeLoadFeatureLibDataButton" value="Reload Library">
+      <input type="button" id="wdeSaveLibFileButton" value="Save Library">&nbsp;
+      <input type="button" id="wdeDeleteLibButton" value="Delete Library">&nbsp;
       <br />
       <a>Features in Library:</a>
       &nbsp;&nbsp;&nbsp;
-      <input type="button" onClick="wdeAnnotateSequence()" value="Annotate Sequence">
+      <input type="button" id="wdeAnnotateSequenceButton" value="Annotate Sequence">
       <br />
       <iframe name="WDE_LIB_L" id="WDE_LIB_L" style="border:#000000 1px solid; background-color: white; width:800px; height:250px;"></iframe>
       <br />
-      <input type="button" onClick="wdeSetFLibNew('')" value="New Feature">&nbsp;
-      <input type="button" onClick="wdeSetFLibDel()" value="Delete Feature">&nbsp;
-      <input type="button" onClick="wdeSetFLibSave()" value="Save Changes">&nbsp;
+      <input type="button" id="wdeSetFLibNewButton" value="New Feature">&nbsp;
+      <input type="button" id="wdeSetFLibDelButton" value="Delete Feature">&nbsp;
+      <input type="button" id="wdeSetFLibSaveButton" value="Save Changes">&nbsp;
       <br />
       <a>Selected Feature:</a>
       <br />
       <a>Tag:</a>&nbsp;
-      <input id="WDE_LIB_TAG" onChange="wdeSelFLibMTag()" value="" type="text" size="40">&nbsp;
-      <input type="button" onClick="wdeSetFLibTagDef()" value="Set Default">&nbsp;
+      <input id="WDE_LIB_TAG" value="" type="text" size="40">&nbsp;
+      <input type="button" id="wdeSetFLibTagDefButton" value="Set Default">&nbsp;
       <a>Type:</a>&nbsp;
-      <select id="WDE_LIB_TYPE" onChange="wdeSelFLibType()"></select>
+      <select id="WDE_LIB_TYPE"></select>
       <br />
       <a>Regulatory Type:</a>&nbsp;
-      <select id="WDE_LIB_REG_TYPE" onChange="wdeSelFLibRegType()"><option>Only available with regulatory features</option></select>
+      <select id="WDE_LIB_REG_TYPE"><option>Only available with regulatory features</option></select>
       <br />
       <a>Forward Color:</a>&nbsp;
-      <input id="WDE_LIB_FCOL" value="#00ff40" onchange="wdeSetFLibForVar()" type="color">&nbsp;
-      <input type="button" onClick="wdeSetFLibForDef()" value="Set Default">&nbsp;
+      <input id="WDE_LIB_FCOL" value="#00ff40" type="color">&nbsp;
+      <input type="button" id="wdeSetFLibForDefButton" value="Set Default">&nbsp;
       <a>Reverse Color:</a>&nbsp;
-      <input id="WDE_LIB_RCOL" value="#ff0000" onchange="wdeSetFLibRevVar()" type="color">&nbsp;
-      <input type="button" onClick="wdeSetFLibRevDef()" value="Set Default">&nbsp;
+      <input id="WDE_LIB_RCOL" value="#ff0000" type="color">&nbsp;
+      <input type="button" id="wdeSetFLibRevDefButton" value="Set Default">&nbsp;
       <a>Shape:</a>&nbsp;
-      <select id="WDE_LIB_SHAPE" onChange="wdeSelFLibRegShape()"></select>
+      <select id="WDE_LIB_SHAPE"></select>
       <br />
       <a>Location:</a>&nbsp;
-      <input id="WDE_LIB_LOC" onChange="wdeSelFLibLoc()" value="" type="text" size="80">
+      <input id="WDE_LIB_LOC" value="" type="text" size="80">
       <br />
       <a>Sequence:</a>
       <br />
-      <textarea id="WDE_LIB_SEQ" onChange="wdeSelFLibSeq()" rows="8" cols="90"></textarea>
+      <textarea id="WDE_LIB_SEQ" rows="8" cols="90"></textarea>
       <br />
       <a>Note:</a>
       <br />
-      <textarea id="WDE_LIB_NOTE" onChange="wdeSelFLibNote()" rows="4" cols="90"></textarea>
+      <textarea id="WDE_LIB_NOTE" rows="4" cols="90"></textarea>
       <br />
       <a>Qualifiers:</a>&nbsp;
       <a href="http://www.insdc.org/documents/feature-table#2.3" target="_blank">See Features / Qualifiers Documentation</a>
       <br />
-      <textarea id="WDE_LIB_QUALIF"  onChange="wdeSelFLibQualif()" rows="4" cols="90"></textarea>
+      <textarea id="WDE_LIB_QUALIF" rows="4" cols="90"></textarea>
       <br />
     </div>
 
     <div id="WDE_settings" class="WDE_tab_page" style="display: none;">
       <a>Load Settings:</a>&nbsp;
       <input type="file" id="WDE_Load_Settings">&nbsp;
-      <input type="button" onClick="wdeSaveSetFile()" value="Save Settings">
+      <input type="button" id="wdeSaveSetFileButton" value="Save Settings">
       &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
-      <input type="button" onClick="wdeResetInterface()" value="Reset Interface">&nbsp;
-      <input type="button" style="background-color: red;" onClick="wdeDeleteLocalStorage()" value="Delete Local Storage">
+      <input type="button" id="wdeResetInterfaceButton" value="Reset Interface">&nbsp;
+      <input type="button" id="wdeDeleteLocalStorageButton" style="background-color: red;" value="Delete Local Storage">
       <br />
       <a>Load Test Sequences:</a>
       <br />
-      <input type="button" onClick="wdeLoadTestSeq('SF')" value="Load Small Fasta Sequence">&nbsp;
-      <input type="button" onClick="wdeLoadTestSeq('LF')" value="Load Large Fasta Sequence">
+      <input type="button" id="wdeLoadTestSeqSFButton" value="Load Small Fasta Sequence">&nbsp;
+      <input type="button" id="wdeLoadTestSeqLFButton" value="Load Large Fasta Sequence">
       <br />
-      <input type="button" onClick="wdeLoadTestSeq('SG')" value="Load Small Genebank Sequence">&nbsp;
-      <input type="button" onClick="wdeLoadTestSeq('LG')" value="Load Large Genebank Sequence">
+      <input type="button" id="wdeLoadTestSeqSGButton" value="Load Small Genebank Sequence">&nbsp;
+      <input type="button" id="wdeLoadTestSeqLGButton" value="Load Large Genebank Sequence">
       <br />
       <br />
       <a>Functions for Testing:</a>
       <br />
       <a>This function is for developers and is implemented to track unintended modifications:</a>
       <br />
-      <input type="button" onClick="wdeLoadTestSeq('TG')" value="Test Seq Genebank">&nbsp;
-      <input type="button" onClick="wdeLoadTestSeq('TA')" value="Run Tests For All Functions">&nbsp;
+      <input type="button" id="wdeLoadTestSeqTGButton" value="Test Seq Genebank">&nbsp;
+      <input type="button" id="wdeLoadTestSeqTAButton" value="Run Tests For All Functions">&nbsp;
       &nbsp;&nbsp;&nbsp;<input type="checkbox" id="WDE_TEST_DOWNLOAD_DIFF">&nbsp;
       <a>Download failing test results for diff.</a>
       <br />
@@ -396,7 +394,7 @@
 
   </div>
 
-  <script src="static/js/wilyDNAEditor.js"></script>
+  <script src="static/js/wilyDNAEditor.js?v=1.4.1"></script>
 
 </body>
 </html>

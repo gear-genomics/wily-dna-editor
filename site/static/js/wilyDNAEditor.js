@@ -63,7 +63,6 @@ var wdeEnzy = [];
 // [][6] = Cut positions in forward
 var wdeUser = [];
 // same as wdeEnzy[] with the user seq
-var wdeVDigDNACirc;
 var wdeDigVBandBlack = 0;
 var wdeDigVShowFeatures = 1;
 var wdeDigUserChoice = "X";
@@ -112,7 +111,6 @@ var wdeFeatureLib = [];
 // [][8] = all other qualifiers
 // [][9] = 1 show feature / 0 hide feature
 // [][10] = sequence if used in library function
-var wdeFeatureLibTestBu = [];
 var wdeFeatColor = [];
 // [][0] = key
 // [][1] = forward color
@@ -140,10 +138,6 @@ var wdeMainSel = null; // Selected on the main tab as in wdeGetSelBases(), see w
 var wdeInTestRun = 0;
 
 document.addEventListener("DOMContentLoaded", function() {
-  // Start only on the editor page, about.html loads this file just for wdeVersion()
-  if (document.getElementById("WDE_RTF") == null) {
-    return;
-  }
   wdeActivateStartup();
   wdeCountUp();
   browseTabFunctionality('WDE_main_tab');
@@ -284,11 +278,6 @@ function wdeDetectBorwser() {
 }
 
 // Wily Functions
-window.wdeVersion = wdeVersion;
-function wdeVersion(){
-    var version = "Wily DNA Editor - Version: " + wdeVVersion;
-    document.getElementById("WDE_VERSION").innerHTML = version;
-}
 
 // Usage counter, one call per page load, sends only the version
 // (see cgi_bin/wdeStatisticsCountOne.cgi)
@@ -298,11 +287,6 @@ function wdeCountUp(){
     var client = new XMLHttpRequest();
     client.open("GET", url);
     client.send();
-}
-
-window.wdeTestAlert = wdeTestAlert;
-function wdeTestAlert(){
-    alert("WDE-Alert");
 }
 
 window.wdeActivateStartup = wdeActivateStartup;
@@ -326,6 +310,11 @@ function wdeActivateStartup(){
     window.frames['WDE_RTF'].document.addEventListener('keydown', wdeKeyDownEvent);
     window.frames['WDE_FEAT_L'].document.addEventListener('keydown', wdeKeyDownEvent);
     document.addEventListener('keydown', wdeKeyDownEvent);
+    window.frames['WDE_RTF'].document.addEventListener('click', wdeSeqClickEvent);
+    window.frames['WDE_FEAT_L'].document.addEventListener('click', wdeFeatListClickEvent);
+    window.frames['WDE_LIB_L'].document.addEventListener('click', wdeLibListClickEvent);
+    document.getElementById('WDE_enzymes_spacer').addEventListener('click', wdeEnzyClickEvent);
+    wdeConnectPage();
     wdePopulateEnzmes();
     wdePopulateTranslation();
     wdePopulateFeatureColors();
@@ -335,6 +324,203 @@ function wdeActivateStartup(){
     wdeLoadLocalStorage('S');
     wdeLibFocUpdate(-1);
     wdeCleanInputFields();
+}
+
+window.wdeConnect = wdeConnect;
+function wdeConnect(id, event, action, ...args) {
+    // Calls action with args when the event, click or change, happens at the element.
+    // Given to addEventListener() directly, action would get the event as first argument
+    document.getElementById(id).addEventListener(event, function() {
+        action(...args);
+    });
+}
+
+window.wdeConnectPage = wdeConnectPage;
+function wdeConnectPage() {
+    // What the tabs, buttons and fields of index.html do, in the order of the page
+
+    // Tabs
+    wdeConnect('WDE_link_main_tab', 'click', browseTabFunctionality, 'WDE_main_tab');
+    wdeConnect('WDE_link_restriction_sites', 'click', browseTabFunctionality, 'WDE_restriction_sites');
+    wdeConnect('WDE_link_digest', 'click', browseTabFunctionality, 'WDE_digest');
+    wdeConnect('WDE_link_translate', 'click', browseTabFunctionality, 'WDE_translate');
+    wdeConnect('WDE_link_features', 'click', browseTabFunctionality, 'WDE_features');
+    wdeConnect('WDE_link_feature_lib', 'click', browseTabFunctionality, 'WDE_feature_lib');
+    wdeConnect('WDE_link_settings', 'click', browseTabFunctionality, 'WDE_settings');
+
+    // Main
+    wdeConnect('wdeSaveFastaButton', 'click', wdeSaveFasta);
+    wdeConnect('wdeSaveGenBankButton', 'click', wdeSaveGenBank);
+    wdeConnect('wdeSendP3PButton', 'click', wdeSendP3P);
+    wdeConnect('wdeLoadSampleFileButton', 'click', wdeLoadSampleFile);
+    wdeConnect('wdeNewWindowButton', 'click', wdeNewWindow);
+    wdeConnect('wdeCircularButton', 'click', wdeTGCircularLinear, -1);
+    wdeConnect('wdeUpToLowButton', 'click', wdeUpToLow);
+    wdeConnect('wdeUpexLowButton', 'click', wdeUpexLow);
+    wdeConnect('wdeLowToUpButton', 'click', wdeLowToUp);
+    wdeConnect('wdeCopyPasteButton', 'click', wdeCopyPaste);
+    wdeConnect('wdeRCompSelButton', 'click', wdeRCompSel);
+    wdeConnect('wdeRCompButton', 'click', wdeRComp);
+    wdeConnect('wdeHighlightMainButton', 'click', wdeHighlight);
+    wdeConnect('wdeTransInSelMainButton', 'click', wdeTransInSel);
+    wdeConnect('wdeTransInAllMainButton', 'click', wdeTransInAll);
+    wdeConnect('cmdZeroOneButton', 'click', wdeTGViewZeroOne, -1, 1);
+    wdeConnect('wdeTGViewNumbersButton', 'click', wdeTGViewNumbers, -1, 1);
+    wdeConnect('wdeSelREOutsidesSelButton', 'click', wdeSelREOutsidesSel);
+    wdeConnect('wdeFeatButton', 'click', wdeShowFeatures);
+    wdeConnect('wdeFeatTransparent', 'click', wdeTGFeaturesTransp, -1, 1);
+    wdeConnect('wdeNewFeaturesFromSelButton', 'click', wdeNewFeaturesFromSel);
+
+    // Restriction Sites
+    wdeConnect('WDE_USER_SEL', 'click', wdeTGUserSel, -1);
+    wdeConnect('WDE_USER_NAME', 'change', wdeSetLocalStorage, 'wde_USER_NAME', 'WDE_USER_NAME');
+    wdeConnect('WDE_USER_SEQ', 'change', wdeSetLocalStorage, 'wde_USER_SEQ', 'WDE_USER_SEQ');
+    wdeConnect('wdeFindUserSeqButton', 'click', wdeFindUserSeq);
+    wdeConnect('wdeFindREButton', 'click', wdeFindRE);
+    wdeConnect('WDE_DAM_DCM', 'click', wdeTGDamDcm, -1);
+    wdeConnect('wdeTGDamDcmButton', 'click', wdeTGDamDcm, -1);
+    wdeConnect('wdeSelREselAbsentButton', 'click', wdeSelREsel, 'E', 0);
+    wdeConnect('wdeSelREselUniqueButton', 'click', wdeSelREsel, 'E', 1);
+    wdeConnect('wdeSelREselAllButton', 'click', wdeSelREsel, 'M', -1);
+    wdeConnect('wdeSelREdeselectButton', 'click', wdeSelREdeselect);
+    wdeConnect('RESTRICTION_NR', 'change', wdeSetLocalStorage, 'wde_RESTRICTION_NR', 'RESTRICTION_NR');
+    wdeConnect('wdeSelREselMLEMoreButton', 'click', wdeSelREselMLE, 'M');
+    wdeConnect('wdeSelREselMLEExactButton', 'click', wdeSelREselMLE, 'E');
+    wdeConnect('wdeSelREselMLELessButton', 'click', wdeSelREselMLE, 'L');
+    wdeConnect('RESTRICTION_LIST', 'change', wdeSetLocalStorage, 'wde_RESTRICTION_LIST', 'RESTRICTION_LIST');
+    wdeConnect('wdeSelREListDSSelectButton', 'click', wdeSelREListDS, 'S');
+    wdeConnect('wdeSelREListDSDeselectButton', 'click', wdeSelREListDS, 'D');
+    wdeConnect('wdeHighlightSitesButton', 'click', wdeHighlight);
+    wdeConnect('wdeDigMapDisSitesButton', 'click', wdeDigMapDis, 'S');
+    wdeConnect('wdeDigMapDisUniqueSitesButton', 'click', wdeDigMapDis, 'U');
+    wdeConnect('wdeDigListSitesButton', 'click', wdeDigList);
+    wdeConnect('wdeDigAsGelPicSitesButton', 'click', wdeDigAsGelPic);
+    wdeConnect('wdePrintEnzyButton', 'click', wdePrintEnzy);
+
+    // Digest
+    wdeConnect('WDE_DIGEST_AMOUNT', 'change', wdeSetLocalStorage, 'wde_DIGEST_AMOUNT', 'WDE_DIGEST_AMOUNT');
+    wdeConnect('WDE_DIG_BAND_BLACK', 'click', wdeTGDigGelBandBlack, -1, 1);
+    wdeConnect('WDE_DIG_SHOW_FEATURES', 'click', wdeTGDigShowFeatures, -1, 1);
+    wdeConnect('wdeSaveGelButton', 'click', wdeSaveGel);
+    wdeConnect('wdePrintGelButton', 'click', wdePrintGel);
+    wdeConnect('wdeDigMapDisDigestButton', 'click', wdeDigMapDis, 'S');
+    wdeConnect('wdeDigMapDisUniqueDigestButton', 'click', wdeDigMapDis, 'U');
+    wdeConnect('wdeDigListDigestButton', 'click', wdeDigList);
+    wdeConnect('wdeDigAsGelPicDigestButton', 'click', wdeDigAsGelPic);
+    wdeConnect('WDE_DIGEST_MARKER', 'change', wdeSetLocalStorage, 'wde_DIGEST_MARKER', 'WDE_DIGEST_MARKER');
+
+    // Translate
+    wdeConnect('WDE_TRANS_CODE', 'change', wdeSelTransCode);
+    wdeConnect('wdeSaveTransButton', 'click', wdeSaveTrans);
+    wdeConnect('wdePrintTransButton', 'click', wdePrintTrans);
+    wdeConnect('wdeTransTreeOneButton', 'click', wdeTGTransTreeOne, -1, 1);
+    wdeConnect('wdeTransFrameNrButton', 'click', wdeTGTransFrameNr, -1, 1);
+    wdeConnect('wdeTransRevCompButton', 'click', wdeTGTransRevComp, -1, 1);
+    wdeConnect('wdeTransOrfStartButton', 'click', wdeTGTransOrfStart, -1, 1);
+    wdeConnect('wdeTransInSelTranslateButton', 'click', wdeTransInSel);
+    wdeConnect('wdeTransInAllTranslateButton', 'click', wdeTransInAll);
+    wdeConnect('wdeTransOrfViewButton', 'click', wdeTGOrfView, -1, 1);
+    wdeConnect('wdeTransOrfSortButton', 'click', wdeTGOrfSort, -1, 1);
+    wdeConnect('ORF_AS_NR', 'change', function() {
+        wdeSetLocalStorage('wde_ORF_AS_NR', 'ORF_AS_NR');
+        wdeTransDrawFrame();
+    });
+
+    // Features
+    wdeConnect('wdeSelFeatSelModAllButton', 'click', wdeSelFeatSelMod, 1);
+    wdeConnect('wdeSelFeatSelModInvertButton', 'click', wdeSelFeatSelMod, -1);
+    wdeConnect('wdeSelFeatSelModNoneButton', 'click', wdeSelFeatSelMod, 0);
+    wdeConnect('wdeSetFFeatNewButton', 'click', wdeSetFFeatNew, '');
+    wdeConnect('wdeSetFFeatDelButton', 'click', wdeSetFFeatDel);
+    wdeConnect('wdeSetFFeatSaveButton', 'click', wdeSetFFeatSave);
+    wdeConnect('wdeSelAddLibButton', 'click', wdeSelAddLib);
+    wdeConnect('wdeAllAddLibButton', 'click', wdeAllAddLib);
+    wdeConnect('WDE_FEAT_TAG', 'change', wdeSelFFeatMTag);
+    wdeConnect('wdeSetFFeatTagDefButton', 'click', wdeSetFFeatTagDef);
+    wdeConnect('WDE_FEAT_TYPE', 'change', wdeSelFFeatType);
+    wdeConnect('WDE_FEAT_REG_TYPE', 'change', wdeSelFFeatRegType);
+    wdeConnect('WDE_FEAT_LOC', 'change', wdeSelFFeatLoc);
+    wdeConnect('WDE_FEAT_REVCOMP', 'click', wdeSetFFeatSetRev, -1);
+    wdeConnect('WDE_FEAT_FCOL', 'change', wdeSetFFeatForVar);
+    wdeConnect('wdeSetFFeatForDefButton', 'click', wdeSetFFeatForDef);
+    wdeConnect('WDE_FEAT_RCOL', 'change', wdeSetFFeatRevVar);
+    wdeConnect('wdeSetFFeatRevDefButton', 'click', wdeSetFFeatRevDef);
+    wdeConnect('WDE_FEAT_SHAPE', 'change', wdeSelFFeatRegShape);
+    wdeConnect('WDE_FEAT_NOTE', 'change', wdeSelFFeatNote);
+    wdeConnect('WDE_FEAT_QUALIF', 'change', wdeSelFFeatQualif);
+
+    // Feature Library
+    wdeConnect('wdeLoadFeatureLibDataButton', 'click', wdeLoadFeatureLibData);
+    wdeConnect('wdeSaveLibFileButton', 'click', wdeSaveLibFile);
+    wdeConnect('wdeDeleteLibButton', 'click', wdeDeleteLib);
+    wdeConnect('wdeAnnotateSequenceButton', 'click', wdeAnnotateSequence);
+    wdeConnect('wdeSetFLibNewButton', 'click', wdeSetFLibNew, '');
+    wdeConnect('wdeSetFLibDelButton', 'click', wdeSetFLibDel);
+    wdeConnect('wdeSetFLibSaveButton', 'click', wdeSetFLibSave);
+    wdeConnect('WDE_LIB_TAG', 'change', wdeSelFLibMTag);
+    wdeConnect('wdeSetFLibTagDefButton', 'click', wdeSetFLibTagDef);
+    wdeConnect('WDE_LIB_TYPE', 'change', wdeSelFLibType);
+    wdeConnect('WDE_LIB_REG_TYPE', 'change', wdeSelFLibRegType);
+    wdeConnect('WDE_LIB_FCOL', 'change', wdeSetFLibForVar);
+    wdeConnect('wdeSetFLibForDefButton', 'click', wdeSetFLibForDef);
+    wdeConnect('WDE_LIB_RCOL', 'change', wdeSetFLibRevVar);
+    wdeConnect('wdeSetFLibRevDefButton', 'click', wdeSetFLibRevDef);
+    wdeConnect('WDE_LIB_SHAPE', 'change', wdeSelFLibRegShape);
+    wdeConnect('WDE_LIB_LOC', 'change', wdeSelFLibLoc);
+    wdeConnect('WDE_LIB_SEQ', 'change', wdeSelFLibSeq);
+    wdeConnect('WDE_LIB_NOTE', 'change', wdeSelFLibNote);
+    wdeConnect('WDE_LIB_QUALIF', 'change', wdeSelFLibQualif);
+
+    // Settings
+    wdeConnect('wdeSaveSetFileButton', 'click', wdeSaveSetFile);
+    wdeConnect('wdeResetInterfaceButton', 'click', wdeResetInterface);
+    wdeConnect('wdeDeleteLocalStorageButton', 'click', wdeDeleteLocalStorage);
+    wdeConnect('wdeLoadTestSeqSFButton', 'click', wdeLoadTestSeq, 'SF');
+    wdeConnect('wdeLoadTestSeqLFButton', 'click', wdeLoadTestSeq, 'LF');
+    wdeConnect('wdeLoadTestSeqSGButton', 'click', wdeLoadTestSeq, 'SG');
+    wdeConnect('wdeLoadTestSeqLGButton', 'click', wdeLoadTestSeq, 'LG');
+    wdeConnect('wdeLoadTestSeqTGButton', 'click', wdeLoadTestSeq, 'TG');
+    wdeConnect('wdeLoadTestSeqTAButton', 'click', wdeLoadTestSeq, 'TA');
+}
+
+// Clicks in the generated lists. Their lines are written new all the time, so the click function belongs to
+// the whole list. The clicked line carries its number in a data attribute, closest() finds it
+
+window.wdeSeqClickEvent = wdeSeqClickEvent;
+function wdeSeqClickEvent(e) {
+    // The colored bases of features and restriction sites in the main field
+    const mark = e.target.closest('[data-info]');
+    if (mark) {
+        wdeFeatInfoUpdate(Number(mark.dataset.info));
+    }
+}
+
+window.wdeFeatListClickEvent = wdeFeatListClickEvent;
+function wdeFeatListClickEvent(e) {
+    // The check box shows or hides the feature, the rest of the line selects it
+    const checkBox = e.target.closest('[data-show]');
+    const cell = e.target.closest('[data-feature]');
+    if (checkBox) {
+        wdeSelFeatures(checkBox, Number(checkBox.dataset.show));
+    } else if (cell) {
+        wdeFeatFocUpdate(Number(cell.dataset.feature));
+    }
+}
+
+window.wdeLibListClickEvent = wdeLibListClickEvent;
+function wdeLibListClickEvent(e) {
+    const cell = e.target.closest('[data-library]');
+    if (cell) {
+        wdeLibFocUpdate(Number(cell.dataset.library));
+    }
+}
+
+window.wdeEnzyClickEvent = wdeEnzyClickEvent;
+function wdeEnzyClickEvent(e) {
+    const checkBox = e.target.closest('[data-enzyme]');
+    if (checkBox) {
+        wdeSelEnzymes(checkBox, Number(checkBox.dataset.enzyme));
+    }
 }
 
 window.wdeSaveSetFile = wdeSaveSetFile;
@@ -448,13 +634,6 @@ function getHtmlTagValue(tag) {
       if ((type == 'text') || (type == 'hidden')) {
         return pageElement.value;
       }
-    }
-    if (debugMode > 1) {
-      alert("warn","Unknown Type by " + tag + " get: " + pageElement.getAttribute('type'));
-    }
-  } else {
-    if (debugMode > 1) {
-      alert("warn","Missing element by " + tag + " get!");
     }
   }
   return null;
@@ -994,7 +1173,7 @@ function wdeLoadFile(f){
 }
 
 window.wdeReadFile = wdeReadFile;
-function wdeReadFile(seq, file) {
+function wdeReadFile(text, fileName) {
     wdeForgetStates();
     wdeCleanInputFields();
     wdeFeatures = [];
@@ -1007,119 +1186,159 @@ function wdeReadFile(seq, file) {
     wdeVGBHeader = wdeVGBHeaderDef;
     wdeSequenceModified();
     // FASTA file format
-    if (/^>/.test(seq)) {
-        seq = wdeFirstEntry(seq, ">", "FASTA");
-        var eoTitel = seq.indexOf("\n");
-        var titel = seq.substring(1,eoTitel);
-        document.getElementById('SEQUENCE_ID').value = titel;
-        eoTitel++;
-        return seq.substring(eoTitel, seq.length);
+    if (/^>/.test(text)) {
+        text = wdeFirstEntry(text, ">", "FASTA");
+        const titleEnd = text.indexOf("\n");
+        document.getElementById('SEQUENCE_ID').value = text.substring(1, titleEnd);
+        return text.substring(titleEnd + 1);
     }
     // Genebank file format
-    if (/^LOCUS/.test(seq)) {
-        seq = wdeFirstEntry(seq, "LOCUS", "GenBank");
-        var gbLin = seq.split("\n");
-        if (/circular/.test(gbLin[0])) {
-            wdeTGCircularLinear(1);
-        } else {
-            wdeTGCircularLinear(0);
-        }
-        wdeVGBHeader = "";
-        // Without a name the length follows directly after LOCUS
-        var hasName = !(/^LOCUS\s+\d+ bp/.test(gbLin[0]));
-        if (hasName && /^LOCUS\s+(.+?)\d+ bp/.test(gbLin[0])) {
-             wdeVGBAcc = RegExp.$1;
-        }
-        var hasTopology = /circular|linear/.test(gbLin[0]);
-        if (/circular\s+(.+$)/.test(gbLin[0])) {
-             wdeVGBDBDate = RegExp.$1;
-        } else if (/linear\s+(.+$)/.test(gbLin[0])) {
-             wdeVGBDBDate = RegExp.$1;
-        } else if (!hasTopology && /\d+ bp\s+\S+\s+(.+$)/.test(gbLin[0])) {
-             // Old files: the date follows after the molecule type
-             wdeVGBDBDate = RegExp.$1;
-        }
-        // The molecule type follows the length
-        if (/\d+ bp\s+(\S*NA)(\s|$)/.test(gbLin[0])) {
-             wdeVGBMolType = RegExp.$1;
-        }
-        var curHead = "";
-        var curFeat = -1;
-        var curSeq = -1;
-        var curFeatCount = -1;
-        var stillPos = 1;
-        for (var k = 1; k < gbLin.length; k++) {
-            if (/^FEATURES/.test(gbLin[k])) {
-                wdeVGBHeader += curHead;
-                curHead = -1;
-                curFeat = "";
-                continue;
-            }
-            if (/^ORIGIN/.test(gbLin[k])) {
-                curHead = -1;
-                curFeat = -1;
-                curSeq = "";
-                continue;
-            }
-            if (/^\/\//.test(gbLin[k])) {
-                wdeProcessGenebank(wdeFeatures);
-                wdeFeatFocUpdate(-1);
-                return curSeq;
-            }
-            if (/^DEFINITION  /.test(gbLin[k])) {
-                var id = gbLin[k];
-                id = id.replace(/^DEFINITION  /, "");
-                if (id.length > 1) {
-                    document.getElementById('SEQUENCE_ID').value = id;
-                } else {
-                    document.getElementById('SEQUENCE_ID').value = file;
-                }
-            }
-            if ((curHead != -1) && !(/^DEFINITION  /.test(gbLin[k]))) {
-                curHead += gbLin[k] + "\n";
-            }
-            if (curFeat != -1) {
-                var featKey = gbLin[k].substring(5,21);
-                var featVal = gbLin[k].substring(21);
-                if (/[A-Za-z]/g.test(featKey)) {
-                    curFeatCount++;
-                    featKey = featKey.replace(/\s+/g, "");
-                    wdeFeatures[curFeatCount] = [featKey,featVal,"","E","D","D","D","","",1];
-                    stillPos = 1;
-                } else {
-                    if (/^\//g.test(featVal)) {
-                        stillPos = 0;
-                    }
-                    if (stillPos == 1) {
-                        wdeFeatures[curFeatCount][1] += featVal;
-                    } else {
-                        wdeFeatures[curFeatCount][8] += featVal + "\n";
-                    }
-                }
-            }
-            if (curSeq != -1) {
-                curSeq += gbLin[k];
+    if (/^LOCUS/.test(text)) {
+        const entry = wdeReadGenBank(text);
+        wdeTGCircularLinear(entry.circular);
+        wdeVGBAcc = entry.name;
+        wdeVGBDBDate = entry.date;
+        wdeVGBMolType = entry.molType;
+        wdeVGBHeader = entry.header;
+        if (entry.title !== null) {
+            if (entry.title.length > 1) {
+                document.getElementById('SEQUENCE_ID').value = entry.title;
+            } else {
+                document.getElementById('SEQUENCE_ID').value = fileName;
             }
         }
-        // End of file reached, but the end mark // was missing
-        if (curSeq != -1) {
-            alert("The GenBank file has no // at the end!\n\nThe sequence may be incomplete.");
-            wdeProcessGenebank(wdeFeatures);
-            wdeFeatFocUpdate(-1);
-            return curSeq;
-        }
+        wdeFeatures = entry.features;
+        wdeFeatFocUpdate(-1);
+        return entry.origin;
     }
     // If nothing works
-    document.getElementById('SEQUENCE_ID').value = file;
-    return seq;
+    document.getElementById('SEQUENCE_ID').value = fileName;
+    return text;
+}
+
+window.wdeReadGenBank = wdeReadGenBank;
+function wdeReadGenBank(text) {
+    // Reads the first entry of a GenBank file, tells if there are more or if its end is missing
+    const entry = wdeParseGenBank(wdeFirstEntry(text, "LOCUS", "GenBank"));
+    if (!entry.hasEnd) {
+        alert("The GenBank file has no // at the end!\n\nThe sequence may be incomplete.");
+    }
+    return entry;
+}
+
+window.wdeParseGenBank = wdeParseGenBank;
+function wdeParseGenBank(text) {
+    // Takes one entry of a GenBank file apart, the names are the same as in wdeGenBankText().
+    // origin is the text with the sequence, still with numbers and spaces
+    const lines = text.split("\n");
+    const locus = wdeParseLocus(lines[0]);
+    let title = null; // Stays null without the line DEFINITION
+    let header = "";
+    const features = [];
+    let origin = "";
+    let hasEnd = false;
+    // Where the loop is in the file: header, features or origin
+    let part = "header";
+    let headLines = "";
+    let inLocation = true;
+    for (let k = 1; k < lines.length; k++) {
+        const line = lines[k];
+        if (/^\/\//.test(line)) {
+            hasEnd = true;
+            break;
+        } else if (/^FEATURES/.test(line)) {
+            // All lines in front of FEATURES are the header
+            header = headLines;
+            part = "features";
+        } else if (/^ORIGIN/.test(line)) {
+            part = "origin";
+        } else if (part == "header") {
+            if (/^DEFINITION  /.test(line)) {
+                title = line.replace(/^DEFINITION  /, "");
+            } else {
+                headLines += line + "\n";
+            }
+        } else if (part == "features") {
+            const key = line.substring(5, 21);
+            const value = line.substring(21);
+            if (/[A-Za-z]/.test(key)) {
+                // The columns are described at wdeFeatures
+                features.push([key.replace(/\s+/g, ""), value, "", "E", "D", "D", "D", "", "", 1]);
+                inLocation = true;
+            } else {
+                // A long location goes over several lines, the first / ends it
+                if (/^\//.test(value)) {
+                    inLocation = false;
+                }
+                const feature = features[features.length - 1];
+                if (inLocation) {
+                    feature[1] += value;
+                } else {
+                    feature[8] += value + "\n";
+                }
+            }
+        } else {
+            origin += line;
+        }
+    }
+    wdeProcessGenebank(features);
+    return {
+        name: locus.name,
+        molType: locus.molType,
+        circular: locus.circular,
+        date: locus.date,
+        title: title,
+        header: header,
+        features: features,
+        origin: origin,
+        hasEnd: hasEnd
+    };
+}
+
+window.wdeParseLocus = wdeParseLocus;
+function wdeParseLocus(line) {
+    // The values in the LOCUS line of a GenBank file
+    let name = "";
+    // Without a name the length follows directly after LOCUS
+    const hasName = !(/^LOCUS\s+\d+ bp/.test(line));
+    const nameFound = /^LOCUS\s+(.+?)\d+ bp/.exec(line);
+    if (hasName && nameFound) {
+        name = nameFound[1];
+    }
+    // The molecule type follows the length
+    let molType = "DNA";
+    const typeFound = /\d+ bp\s+(\S*NA)(\s|$)/.exec(line);
+    if (typeFound) {
+        molType = typeFound[1];
+    }
+    let circular = 0;
+    if (/circular/.test(line)) {
+        circular = 1;
+    }
+    let date = "";
+    let dateFound = null;
+    if (/circular|linear/.test(line)) {
+        dateFound = /circular\s+(.+$)/.exec(line);
+        if (!dateFound) {
+            dateFound = /linear\s+(.+$)/.exec(line);
+        }
+    } else {
+        // Old files: the date follows after the molecule type
+        dateFound = /\d+ bp\s+\S+\s+(.+$)/.exec(line);
+    }
+    if (dateFound) {
+        date = dateFound[1];
+    }
+    return { name: name, molType: molType, circular: circular, date: date };
 }
 
 window.wdeProcessGenebank = wdeProcessGenebank;
 function wdeProcessGenebank(feat) {
     for (var k = 0; k < feat.length; k++) {
         // Flip join(complement(),complement())
-        if(/^join\((complement\(.+)\)\s*$/g.test(feat[k][1])) {
-            var locFlip = RegExp.$1;
+        const flipFound = /^join\((complement\(.+)\)\s*$/.exec(feat[k][1]);
+        if (flipFound) {
+            var locFlip = flipFound[1];
             locFlip = locFlip.replace(/complement\(/g, "");
             locFlip = locFlip.replace(/\)/g, "");
             var locOrder = locFlip.split(",");
@@ -1136,48 +1355,61 @@ function wdeProcessGenebank(feat) {
             var noteArr = wdeGenebankExtractNote(feat[k][8]);
             var qNote = noteArr[0];
             feat[k][8] = noteArr[1];
-            if (/forCol\(([^\)]+)\)\s*/g.test(qNote)) {
-                feat[k][4] = RegExp.$1;
+            const forColFound = /forCol\(([^\)]+)\)\s*/.exec(qNote);
+            if (forColFound) {
+                feat[k][4] = forColFound[1];
                 qNote = qNote.replace(/forCol\(([^\)]+)\)\s*/g, "");
             }
-            if (/revCol\(([^\)]+)\)\s*/g.test(qNote)) {
-                feat[k][5] = RegExp.$1;
+            const revColFound = /revCol\(([^\)]+)\)\s*/.exec(qNote);
+            if (revColFound) {
+                feat[k][5] = revColFound[1];
                 qNote = qNote.replace(/revCol\(([^\)]+)\)\s*/g, "");
             }
-            if (/drawShape\(([^\)]+)\)\s*/g.test(qNote)) {
-                feat[k][6] = RegExp.$1;
+            const shapeFound = /drawShape\(([^\)]+)\)\s*/.exec(qNote);
+            if (shapeFound) {
+                feat[k][6] = shapeFound[1];
                 qNote = qNote.replace(/drawShape\(([^\)]+)\)\s*/g, "");
             }
             // In tag() a \ protects ) and \, see wdeTagText()
-            if (/tag\(((?:\\[\\)]|[^)])+)\)\s*/.test(qNote)) {
-                feat[k][2] = RegExp.$1.replace(/\\([\\)])/g, "$1");
+            const tagFound = /tag\(((?:\\[\\)]|[^)])+)\)\s*/.exec(qNote);
+            if (tagFound) {
+                feat[k][2] = tagFound[1].replace(/\\([\\)])/g, "$1");
                 feat[k][3] = "U";
                 qNote = qNote.replace(/tag\((?:\\[\\)]|[^)])+\)\s*/g, "");
             }
             feat[k][7] = qNote;
             if (feat[k][3] != "U") {
-                /\/note="([\s\S]+?)"/g.test(qNote);
-                feat[k][2] = RegExp.$1;
+                const noteFound = /\/note="([\s\S]+?)"/.exec(qNote);
+                if (noteFound) {
+                    feat[k][2] = noteFound[1];
+                }
             }
         }
         if (feat[k][3] != "U") {
-                if (/\/ApEinfo_label="*([^"]+?)"*\n/g.test(feat[k][8])) {
-                      feat[k][2] = RegExp.$1;
-                }
-            if (/\/allele="([^"]+?)"\s*/g.test(feat[k][8])) {
-                  feat[k][2] = RegExp.$1;
+            // The last one found gives the name
+            let found = /\/ApEinfo_label="*([^"]+?)"*\n/.exec(feat[k][8]);
+            if (found) {
+                feat[k][2] = found[1];
             }
-            if (/\/standard_name="([^"]+?)"\s*/g.test(feat[k][8])) {
-                  feat[k][2] = RegExp.$1;
+            found = /\/allele="([^"]+?)"\s*/.exec(feat[k][8]);
+            if (found) {
+                feat[k][2] = found[1];
             }
-                if (/\/label="*([^"]+?)"*\n/g.test(feat[k][8])) {
-                      feat[k][2] = RegExp.$1;
-                }
-            if (/\/product="([^"]+?)"\s*/g.test(feat[k][8])) {
-                  feat[k][2] = RegExp.$1;
+            found = /\/standard_name="([^"]+?)"\s*/.exec(feat[k][8]);
+            if (found) {
+                feat[k][2] = found[1];
             }
-            if (/\/gene="([^"]+?)"\s*/g.test(feat[k][8])) {
-                  feat[k][2] = RegExp.$1;
+            found = /\/label="*([^"]+?)"*\n/.exec(feat[k][8]);
+            if (found) {
+                feat[k][2] = found[1];
+            }
+            found = /\/product="([^"]+?)"\s*/.exec(feat[k][8]);
+            if (found) {
+                feat[k][2] = found[1];
+            }
+            found = /\/gene="([^"]+?)"\s*/.exec(feat[k][8]);
+            if (found) {
+                feat[k][2] = found[1];
             }
         }
         // A name over two lines of the file is one name with a space
@@ -1250,7 +1482,7 @@ function wdeLoadLibFile(f){
                 alert("The GenBank file has no sequence!\n\nNothing was loaded.");
                 return;
             }
-            wdeReadLibFile(txt, file.name);
+            wdeReadLibFile(txt);
         }
         reader.readAsText(file);
     } else {
@@ -1259,63 +1491,12 @@ function wdeLoadLibFile(f){
 }
 
 window.wdeReadLibFile = wdeReadLibFile;
-function wdeReadLibFile(seq, file) {
-    var wdeLibFeatures = [];
-    // Genebank file format
-    if (/^LOCUS/.test(seq)) {
-        seq = wdeFirstEntry(seq, "LOCUS", "GenBank");
-        var gbLin = seq.split("\n");
-        var curFeat = -1;
-        var curSeq = -1;
-        var curFeatCount = -1;
-        var stillPos = 1;
-        var endFound = 0;
-        for (var k = 1; k < gbLin.length; k++) {
-            if (/^FEATURES/.test(gbLin[k])) {
-                curFeat = "";
-                continue;
-            }
-            if (/^ORIGIN/.test(gbLin[k])) {
-                curFeat = -1;
-                curSeq = "";
-                continue;
-            }
-            if (/^\/\//.test(gbLin[k])) {
-                wdeProcessGenebank(wdeLibFeatures);
-                endFound = 1;
-            }
-            if (curFeat != -1) {
-                var featKey = gbLin[k].substring(5,21);
-                var featVal = gbLin[k].substring(21);
-                if (/[A-Za-z]/g.test(featKey)) {
-                    curFeatCount++;
-                    featKey = featKey.replace(/\s+/g, "");
-                    wdeLibFeatures[curFeatCount] = [featKey,featVal,"","E","D","D","D","","",1];
-                    stillPos = 1;
-                } else {
-                    if (/^\//g.test(featVal)) {
-                        stillPos = 0;
-                    }
-                    if (stillPos == 1) {
-                        wdeLibFeatures[curFeatCount][1] += featVal;
-                    } else {
-                        wdeLibFeatures[curFeatCount][8] += featVal + "\n";
-                    }
-                }
-            }
-            if (curSeq != -1) {
-                curSeq += gbLin[k];
-            }
-        }
-        // End of file reached, but the end mark // was missing
-        if ((curSeq != -1) && (endFound == 0)) {
-            alert("The GenBank file has no // at the end!\n\nThe sequence may be incomplete.");
-            wdeProcessGenebank(wdeLibFeatures);
-        }
-    }
-    curSeq = wdeCleanSeq(curSeq);
-    for (var k = 0; k < wdeLibFeatures.length; k++) {
-        wdeLibExtractFeature(wdeLibFeatures[k], curSeq);
+function wdeReadLibFile(text) {
+    // Adds the features of a GenBank file to the library
+    const entry = wdeReadGenBank(text);
+    const seq = wdeCleanSeq(entry.origin);
+    for (let k = 0; k < entry.features.length; k++) {
+        wdeLibExtractFeature(entry.features[k], seq);
     }
     wdeFeatureLib.sort(wdeLibListSort);
     localStorage.setItem("wde_FeatureLibData", JSON.stringify(wdeFeatureLib));
@@ -1329,276 +1510,209 @@ function wdeTagText(name) {
     return name.replace(/\\/g, "\\\\").replace(/\)/g, "\\)").replace(/"/g, '""');
 }
 
-window.wdeSaveGenBank = wdeSaveGenBank;
-function wdeSaveGenBank() {
-    var seq = wdeGetSeq();
-    var title = document.getElementById('SEQUENCE_ID').value;
-    var content = "LOCUS       ";
-    content += wdeVGBAcc;
-    // The molecule type of the loaded file, with at least one space behind it
-    var molType = wdeVGBMolType + " ";
-    while (molType.length < 8) {
-        molType += " ";
+window.wdeGenBankNote = wdeGenBankNote;
+function wdeGenBankNote(feature) {
+    // The note of a feature for a GenBank file: colors, shape and name set by the user in front,
+    // wdeProcessGenebank() reads them back
+    let note = '/note="';
+    let hasSettings = false;
+    // A wrong color is left out, it could break the note
+    if ((feature[4] != "D") && wdeIsHexColor(feature[4])) {
+        note += "forCol(" + feature[4] + ") ";
+        hasSettings = true;
     }
-    content += "" + seq.length + " bp    " + molType;
-    if (wdeCircular) {
+    if ((feature[5] != "D") && wdeIsHexColor(feature[5])) {
+        note += "revCol(" + feature[5] + ") ";
+        hasSettings = true;
+    }
+    if (feature[6] != "D") {
+        note += "drawShape(" + feature[6] + ") ";
+        hasSettings = true;
+    }
+    if (feature[3] == "U") {
+        note = note.replace(/ $/g, "");
+        note += "\ntag(" + wdeTagText(feature[2]) + ")";
+        hasSettings = true;
+    }
+    if ((feature[7] != "") && (feature[7] != '/note=""')) {
+        if (hasSettings) {
+            note += "\n";
+        }
+        let userNote = feature[7].replace(/\/note=\"\s*/g, "");
+        userNote = userNote.replace(/"$/, "");
+        userNote = userNote.replace(/"/g, "\"\"");
+        note += userNote;
+    }
+    note = note.replace(/ +$/, "");
+    return note + '"';
+}
+
+window.wdeGenBankFeature = wdeGenBankFeature;
+function wdeGenBankFeature(feature, location) {
+    // One feature as text for a GenBank file. The location is given separately,
+    // because the library writes its features one behind the other
+    let content = "     " + feature[0];
+    while (content.length < 21) {
+        content += " ";
+    }
+    const parts = location.split(",");
+    let line = "";
+    for (let i = 0; i < parts.length; i++) {
+        if (line.length + parts[i].length + 1 > 58) {
+            content += line + "\n                     ";
+            line = "";
+        }
+        if (i < parts.length - 1) {
+            line += parts[i] + ",";
+        } else {
+            content += line + parts[i] + "\n";
+        }
+    }
+    const note = wdeGenBankNote(feature);
+    let qualifiers = feature[8];
+    if (/note="/.test(qualifiers)) {
+        if (note != '/note=""') {
+            // The note through a function: in a text, replace() would read $& or $' as patterns
+            qualifiers = qualifiers.replace(/\/note="[^"]+"/g, function() {
+                return note;
+            });
+        } else {
+            qualifiers = qualifiers.replace(/\/note="[^"]+"\s*/g, "");
+        }
+    } else {
+        if (note != '/note=""') {
+            qualifiers = note + "\n" + qualifiers;
+        }
+    }
+    const lines = qualifiers.split("\n");
+    for (let i = 0; i < lines.length - 1; i++) {
+        content += "                     " + lines[i] + "\n";
+    }
+    return content;
+}
+
+window.wdeGenBankDate = wdeGenBankDate;
+function wdeGenBankDate(day) {
+    // A date like in the LOCUS line of a GenBank file: 22-JUL-2017
+    const months = [ "JAN", "FEB", "MAR", "APR", "MAY", "JUN",
+                     "JUL", "AUG", "SEP", "OCT", "NOV", "DEC" ];
+    return day.getDate() + "-" + months[day.getMonth()] + "-" + day.getFullYear();
+}
+
+window.wdeGenBankOrigin = wdeGenBankOrigin;
+function wdeGenBankOrigin(seq) {
+    // The sequence as text for a GenBank file: numbered lines of 60 bases, then the end mark
+    let content = "ORIGIN      \n";
+    for (let i = 0; i < seq.length; i++) {
+        if (i % 60 == 0) {
+            if (i != 0) {
+                content += "\n";
+            }
+            const number = (i + 1).toString();
+            for (let j = number.length; j < 9; j++) {
+                content += " ";
+            }
+            content += number + " ";
+        } else {
+            if (i % 10 == 0) {
+                content += " ";
+            }
+        }
+        content += seq.charAt(i);
+    }
+    return content + "\n//\n\n";
+}
+
+window.wdeGenBankText = wdeGenBankText;
+function wdeGenBankText({ name, molType, circular, date, title, header, features, seq }) {
+    // The text of a GenBank file, header are all lines between DEFINITION and FEATURES
+    let content = "LOCUS       " + name;
+    // At least one space behind the molecule type
+    let typeColumn = molType + " ";
+    while (typeColumn.length < 8) {
+        typeColumn += " ";
+    }
+    content += seq.length + " bp    " + typeColumn;
+    if (circular) {
         content += "circular ";
     } else {
         content += "linear ";
     }
-    if (wdeVGBDBDate != "") {
-        content += wdeVGBDBDate;
-    } else {
-        var months = [ "JAN", "FEB", "MAR", "APR", "MAY", "JUN",
-                       "JUL", "AUG", "SEP", "OCT", "NOV", "DEC" ];
-        var today = new Date();
-        var dd = today.getDate();
-        var mm = today.getMonth();
-        var yy = today.getFullYear();
-        content += "      " + dd + "-" + months[mm] + "-" + yy;        
-    }
-    content += "\n";
+    content += date + "\n";
     content += "DEFINITION  " + title + "\n";
-    content += wdeVGBHeader;
+    content += header;
     content += "FEATURES             Location/Qualifiers\n";
-    for (var k = 0; k < wdeFeatures.length; k++) {
-        var myKey = "     " + wdeFeatures[k][0];
-        for (var i = myKey.length ; i < 21 ; i++) {
-            myKey += " ";
-        }
-        content += myKey;
-        var myPos = wdeFeatures[k][1].split(",");
-        myKey = "";
-        for (var i = 0 ; i < myPos.length ; i++) {
-            if (myKey.length + myPos[i].length + 1 > 58) {
-                content += myKey + "\n                     ";
-                myKey = "";
-            }
-            if (i < myPos.length - 1) {
-                myKey += myPos[i] + ",";
-            } else {
-                if (myKey != "") {
-                    content += myKey;
-                }
-                content += myPos[i] + "\n";
-            }
-        }
-        var finNote = '/note="';
-        var myPara = 0;
-        // A wrong color is left out, it could break the note
-        if ((wdeFeatures[k][4] != "D") && wdeIsHexColor(wdeFeatures[k][4])) {
-            finNote +="forCol(" + wdeFeatures[k][4] + ") ";
-            myPara = 1;
-        }
-        if ((wdeFeatures[k][5] != "D") && wdeIsHexColor(wdeFeatures[k][5])) {
-            finNote +="revCol(" + wdeFeatures[k][5] + ") ";
-            myPara = 1;
-        }
-        if (wdeFeatures[k][6] != "D") {
-            finNote +="drawShape(" + wdeFeatures[k][6] + ") ";
-            myPara = 1;
-        }
-        if (wdeFeatures[k][3] == "U") {
-            finNote = finNote.replace(/ $/g, "");
-            finNote +="\ntag(" + wdeTagText(wdeFeatures[k][2]) + ")";
-            myPara = 1;
-        }
-        if ((wdeFeatures[k][7] != "") && (wdeFeatures[k][7] != '/note=""')) {
-            if (myPara == 1) {
-                finNote += "\n";
-            }
-            var noteEdit = wdeFeatures[k][7].replace(/\/note=\"\s*/g, "");
-            noteEdit = noteEdit.replace(/"$/, "");
-            noteEdit = noteEdit.replace(/"/g, "\"\"");
-            finNote += noteEdit;
-        }
-        finNote = finNote.replace(/ +$/, "");
-        finNote += '"';
-        var qualifiers = wdeFeatures[k][8];
-        if (/note="/g.test(qualifiers)) {            
-            if (finNote != '/note=""') {
-                // The note through a function: in a text, replace() would read $& or $' as patterns
-                qualifiers = qualifiers.replace(/\/note="[^"]+"/g, function() {
-                    return finNote;
-                });
-            } else {
-                qualifiers = qualifiers.replace(/\/note="[^"]+"\s*/g, "");
-            }
- //     } else if (/gene=""\n/g.test(qualifiers)) {
- //         qualifiers = qualifiers.replace(/\/note=""/g, finNote);
-        } else {
-            if (finNote != '/note=""') {
-                qualifiers = finNote + "\n" + qualifiers;
-            }
-        }
-        var qualArr = qualifiers.split("\n");
-        for (var i = 0 ; i < qualArr.length - 1 ; i++) {
-            content += "                     " + qualArr[i] + "\n";
-        }
+    for (let k = 0; k < features.length; k++) {
+        content += wdeGenBankFeature(features[k], features[k][1]);
     }
-    content += "ORIGIN      \n";
-    for (var i = 0; i < seq.length ; i++) {
-        if (i % 60 == 0) {
-            if (i != 0) {
-                content += "\n";
-            }
-            var pIco = i + 1;
-            var iStr = pIco.toString();
-            for (var j = iStr.length; j < 9 ; j++) {
-                content += " ";
-            }
-            content += iStr + " ";
-        } else {
-            if (i % 10 == 0) {
-                content += " ";
-            }
-        }
-        content += seq.charAt(i);
-    }
-    content += "\n//\n\n";
-    var fileName = title + ".gb";
-    return wdeSaveFile(fileName, content, "text");
+    return content + wdeGenBankOrigin(seq);
 }
 
-window.wdeSaveLibFile = wdeSaveLibFile;
-function wdeSaveLibFile() {
-    var seq = "NN";
-    var modLocStr = [];
-    for (var k = 0; k < wdeFeatureLib.length; k++) {
-        var tempArr = wdeLibShiftByFirst(wdeFeatureLib[k][1],seq.length);
-        modLocStr[k] = tempArr[0];
-        seq += wdeCleanSeq(wdeFeatureLib[k][10]) + "NN";
+window.wdeSaveGenBank = wdeSaveGenBank;
+function wdeSaveGenBank() {
+    const title = document.getElementById('SEQUENCE_ID').value;
+    // The date of the loaded file or the one of today
+    let date = wdeVGBDBDate;
+    if (date == "") {
+        date = "      " + wdeGenBankDate(new Date());
     }
-    var content = "LOCUS       LIBRARY    ";
-    content += "" + seq.length + " bp    DNA            ";
-    var months = [ "JAN", "FEB", "MAR", "APR", "MAY", "JUN",
-                   "JUL", "AUG", "SEP", "OCT", "NOV", "DEC" ];
-    var today = new Date();
-    var dd = today.getDate();
-    var mm = today.getMonth();
-    var yy = today.getFullYear();
-    content += "      " + dd + "-" + months[mm] + "-" + yy + "\n";
+    const content = wdeGenBankText({
+        name: wdeVGBAcc,
+        molType: wdeVGBMolType,
+        circular: wdeCircular,
+        date: date,
+        title: title,
+        header: wdeVGBHeader,
+        features: wdeFeatures,
+        seq: wdeGetSeq()
+    });
+    return wdeSaveFile(title + ".gb", content, "text");
+}
+
+window.wdeLibText = wdeLibText;
+function wdeLibText(library, date) {
+    // The text of a library file: a GenBank file with the sequences of all features
+    // one behind the other, NN between them
+    let seq = "NN";
+    let features = "";
+    for (let k = 0; k < library.length; k++) {
+        const location = wdeLibShiftByFirst(library[k][1], seq.length)[0];
+        features += wdeGenBankFeature(library[k], location);
+        seq += wdeCleanSeq(library[k][10]) + "NN";
+    }
+    let content = "LOCUS       LIBRARY    " + seq.length + " bp    DNA                  " + date + "\n";
     content += "DEFINITION  Feature Library - Feature collection, not a real sequence\n";
     content += "VERSION     .\n";
     content += "KEYWORDS    .\n";
     content += "FEATURES             Location/Qualifiers\n";
-    for (var k = 0; k < wdeFeatureLib.length; k++) {
-        var myKey = "     " + wdeFeatureLib[k][0];
-        for (var i = myKey.length ; i < 21 ; i++) {
-            myKey += " ";
-        }
-        content += myKey;
-        var myPos = modLocStr[k].split(",");
-        myKey = "";
-        for (var i = 0 ; i < myPos.length ; i++) {
-            if (myKey.length + myPos[i].length + 1 > 58) {
-                content += myKey + "\n                     ";
-                myKey = "";
-            }
-            if (i < myPos.length - 1) {
-                myKey += myPos[i] + ",";
-            } else {
-                if (myKey != "") {
-                    content += myKey;
-                }
-                content += myPos[i] + "\n";
-            }
-        }
-        var finNote = '/note="';
-        var myPara = 0;
-        // A wrong color is left out, it could break the note
-        if ((wdeFeatureLib[k][4] != "D") && wdeIsHexColor(wdeFeatureLib[k][4])) {
-            finNote +="forCol(" + wdeFeatureLib[k][4] + ") ";
-            myPara = 1;
-        }
-        if ((wdeFeatureLib[k][5] != "D") && wdeIsHexColor(wdeFeatureLib[k][5])) {
-            finNote +="revCol(" + wdeFeatureLib[k][5] + ") ";
-            myPara = 1;
-        }
-        if (wdeFeatureLib[k][6] != "D") {
-            finNote +="drawShape(" + wdeFeatureLib[k][6] + ") ";
-            myPara = 1;
-        }
-        if (wdeFeatureLib[k][3] == "U") {
-            finNote = finNote.replace(/ $/g, "");
-            finNote +="\ntag(" + wdeTagText(wdeFeatureLib[k][2]) + ")";
-            myPara = 1;
-        }
-        if ((wdeFeatureLib[k][7] != "") && (wdeFeatureLib[k][7] != '/note=""')) {
-            if (myPara == 1) {
-                finNote += "\n";
-            }
-            var noteEdit = wdeFeatureLib[k][7].replace(/\/note=\"\s*/g, "");
-            noteEdit = noteEdit.replace(/"$/, "");
-            noteEdit = noteEdit.replace(/"/g, "\"\"");
-            finNote += noteEdit;
-        }
-        finNote = finNote.replace(/ +$/, "");
-        finNote += '"';
-        var qualifiers = wdeFeatureLib[k][8];
-        if (/note="/g.test(qualifiers)) {            
-            if (finNote != '/note=""') {
-                // The note through a function: in a text, replace() would read $& or $' as patterns
-                qualifiers = qualifiers.replace(/\/note="[^"]+"/g, function() {
-                    return finNote;
-                });
-            } else {
-                qualifiers = qualifiers.replace(/\/note="[^"]+"\s*/g, "");
-            }
- //     } else if (/gene=""\n/g.test(qualifiers)) {
- //         qualifiers = qualifiers.replace(/\/note=""/g, finNote);
-        } else {
-            if (finNote != '/note=""') {
-                qualifiers = finNote + "\n" + qualifiers;
-            }
-        }
-        var qualArr = qualifiers.split("\n");
-        for (var i = 0 ; i < qualArr.length - 1 ; i++) {
-            content += "                     " + qualArr[i] + "\n";
-        }
-    }
-    content += "ORIGIN      \n";
-    for (var i = 0; i < seq.length ; i++) {
-        if (i % 60 == 0) {
-            if (i != 0) {
-                content += "\n";
-            }
-            var pIco = i + 1;
-            var iStr = pIco.toString();
-            for (var j = iStr.length; j < 9 ; j++) {
-                content += " ";
-            }
-            content += iStr + " ";
-        } else {
-            if (i % 10 == 0) {
-                content += " ";
-            }
+    return content + features + wdeGenBankOrigin(seq);
+}
+
+window.wdeSaveLibFile = wdeSaveLibFile;
+function wdeSaveLibFile() {
+    const content = wdeLibText(wdeFeatureLib, wdeGenBankDate(new Date()));
+    return wdeSaveFile("Feature_Library.gb", content, "text");
+}
+
+window.wdeFastaText = wdeFastaText;
+function wdeFastaText(title, seq) {
+    // The text of a FASTA file with 70 bases in a line
+    let content = ">" + title + "\n";
+    for (let i = 0; i < seq.length; i++) {
+        if ((i % 70 == 0) && (i != 0)) {
+            content += "\n";
         }
         content += seq.charAt(i);
     }
-    content += "\n//\n\n";
-    var fileName = "Feature_Library.gb";
-    return wdeSaveFile(fileName, content, "text");
+    return content + "\n";
 }
 
 window.wdeSaveFasta = wdeSaveFasta;
 function wdeSaveFasta() {
-    var content = ">";
-    content += document.getElementById('SEQUENCE_ID').value;
-    content += "\n";
-    var seq = wdeGetSeq();
-        for (var i = 0; i < seq.length ; i++) {
-            if (i % 70 == 0) {
-                if (i != 0) {
-                    content += "\n";
-                }
-            }
-            content += seq.charAt(i);
-        }
-    content += "\n";
-    var fileName = document.getElementById('SEQUENCE_ID').value + ".fa";
-    return wdeSaveFile(fileName, content, "text");
-};
+    const title = document.getElementById('SEQUENCE_ID').value;
+    const content = wdeFastaText(title, wdeGetSeq());
+    return wdeSaveFile(title + ".fa", content, "text");
+}
 
 window.wdeSaveFile = wdeSaveFile;
 function wdeSaveFile(fileName,content,type) {
@@ -1734,13 +1848,16 @@ function wdeRComp(){
 window.wdeFeatModifyBetween = wdeFeatModifyBetween;
 function wdeFeatModifyBetween(a,b,mod){
     for (var k = 0; k < wdeFeatures.length; k++) {
-        if (/^(\d+)\..*?(\d+)$\s*/.test(wdeFECleanPos(wdeFeatures[k][1]))) {
-            var firstA = RegExp.$1;
-            var lastA = RegExp.$2;
-        } else {
-            /^(\d+)\s*/.test(wdeFeatures[k][1]);
-            var firstA = RegExp.$1;
-            var lastA = RegExp.$1;
+        let firstA = "";
+        let lastA = "";
+        const rangeFound = /^(\d+)\..*?(\d+)$\s*/.exec(wdeFECleanPos(wdeFeatures[k][1]));
+        const baseFound = /^(\d+)\s*/.exec(wdeFeatures[k][1]);
+        if (rangeFound) {
+            firstA = rangeFound[1];
+            lastA = rangeFound[2];
+        } else if (baseFound) {
+            firstA = baseFound[1];
+            lastA = baseFound[1];
         }
         if ((firstA >= a) && (firstA <= b) && (lastA >= a) && (lastA <= b)) {
             if (mod == "R") {
@@ -1813,24 +1930,27 @@ function wdeFeatSplitAtLoc(split){
         var retValR = "";
         var isRev = 0;
         var loc = wdeFeatures[k][1];
-        if (/complement\((.+)\)\s*$/g.test(loc)) {
+        const compFound = /complement\((.+)\)\s*$/.exec(loc);
+        if (compFound) {
             isRev = 1;
-            loc = RegExp.$1;
+            loc = compFound[1];
         }
-        if (/join\((.+)\)\s*$/g.test(loc)) {
-            loc = RegExp.$1;
+        const joinFound = /join\((.+)\)\s*$/.exec(loc);
+        if (joinFound) {
+            loc = joinFound[1];
         }
         var singLoc = loc.split(",");
         for (var i = 0; i < singLoc.length; i++) {
             if (/:/g.test(singLoc[i])) {
                 continue;
             }
-            if (/^(\D*)(\d+)([\^\.]+)(\D*)(\d+)$/g.test(singLoc[i])) {
-                var aSig = RegExp.$1;
-                var aVal = parseInt(RegExp.$2);
-                var sep  = RegExp.$3;
-                var bSig = RegExp.$4;
-                var bVal = parseInt(RegExp.$5);
+            const rangeFound = /^(\D*)(\d+)([\^\.]+)(\D*)(\d+)$/.exec(singLoc[i]);
+            if (rangeFound) {
+                var aSig = rangeFound[1];
+                var aVal = parseInt(rangeFound[2]);
+                var sep  = rangeFound[3];
+                var bSig = rangeFound[4];
+                var bVal = parseInt(rangeFound[5]);
                 if (bVal == 1) {
                     bVal = aVal + 1;
                 }
@@ -1849,10 +1969,8 @@ function wdeFeatSplitAtLoc(split){
                     }
                 } 
             } else {
-                /^(\D*)(\d+).*/g.test(singLoc[i]);
-                var aSig = RegExp.$1;
-                var aVal = parseInt(RegExp.$2);
-                if (aVal > split) {
+                const baseFound = /^(\D*)(\d+).*/.exec(singLoc[i]);
+                if (baseFound && (parseInt(baseFound[2]) > split)) {
                     retValR += singLoc[i] + ",";
                 } else {
                     retValL += singLoc[i] + ",";                
@@ -1875,8 +1993,9 @@ function wdeFeatSplitAtLoc(split){
             }
             wdeFeatures[k][1] = retValL;
             var noteEdit = "";
-            if (/\/note="([\s\S]+)"\s*$/g.test(wdeFeatures[k][7])) {
-                noteEdit = RegExp.$1;
+            const noteFound = /\/note="([\s\S]+)"\s*$/.exec(wdeFeatures[k][7]);
+            if (noteFound) {
+                noteEdit = noteFound[1];
             }
             noteEdit = noteEdit.replace(/partial\s*$/g, "");
             noteEdit = noteEdit.replace(/\s*\-\s*$/g, "");
@@ -1905,13 +2024,15 @@ function wdeFeatRevCompLoc(loc,lastPos,offset){
     var sepFound = 0;
     var isRev = 0;
     var isJoin = 0;
-    if (/complement\((.+)\)\s*$/g.test(loc)) {
+    const compFound = /complement\((.+)\)\s*$/.exec(loc);
+    if (compFound) {
         isRev = 1;
-        loc = RegExp.$1;
+        loc = compFound[1];
     }
-    if (/join\((.+)\)\s*$/g.test(loc)) {
+    const joinFound = /join\((.+)\)\s*$/.exec(loc);
+    if (joinFound) {
         isJoin = 1;
-        loc = RegExp.$1;
+        loc = joinFound[1];
     }
     for (var i = 0; i < loc.length ; i++) {
         if (loc.charAt(i) == "<") {
@@ -2131,7 +2252,7 @@ function wdeFormatSeq(seq, wdeZeroOne, wdeNumbers){
                 var infoCount = wdeFeatInfo.length;
                 wdeFeatInfo[infoCount] = [featColor[1],featColor[2]] ;
                 outSeq += closeFeat;
-                openFeat = '<a onclick="parent.wdeFeatInfoUpdate(' + infoCount + ')" style="background-color:' + featColor[0] + '">';
+                openFeat = '<a data-info="' + infoCount + '" style="background-color:' + featColor[0] + '">';
                 if (openMark == "") {           
                     outSeq += openFeat;
                     closeFeat = "</a>";
@@ -2149,7 +2270,7 @@ function wdeFormatSeq(seq, wdeZeroOne, wdeNumbers){
                 wdeFeatInfo[infoCount2] = [wdeDigSeqNote[i], -2] ;
                 outSeq += closeFeat;
                 outSeq += closeMark; // in case the Feature Update has to change            
-                openMark = '<a onclick="parent.wdeFeatInfoUpdate(' + infoCount2 + ')" style="background-color:#FF0000">';//'<span style="background-color:red">';
+                openMark = '<a data-info="' + infoCount2 + '" style="background-color:#FF0000">';//'<span style="background-color:red">';
                 closeMark = "</a>";
                 outSeq += openMark;
                 lastRsAnnotation =  wdeDigSeqNote[i];
@@ -2513,14 +2634,14 @@ function wdeFinFeatureColor(arr, feat){
             return ["#" + arr[feat][4], arr[feat][0] + featName + " (Forward)", feat];
         }
     }
-    return ["#FF0000","No matching feature type found!", -1];
 }
 
 window.wdeFinFeatColSeg = wdeFinFeatColSeg;
 function wdeFinFeatColSeg(feat){
     if (feat[0] == "regulatory") {
-        if (/\/regulatory_class="([^"]+)"/g.test(feat[8])) {
-            var regClass = RegExp.$1;
+        const classFound = /\/regulatory_class="([^"]+)"/.exec(feat[8]);
+        if (classFound) {
+            var regClass = classFound[1];
             for (var k = 0; k < wdeFeatRegColor.length; k++) {
                 if (wdeFeatRegColor[k][0] == regClass) {
                     return [wdeFeatRegColor[k][0], wdeFeatRegColor[k][1], wdeFeatRegColor[k][2]];
@@ -2587,7 +2708,7 @@ function wdeFeatFocRepaint() {
     content += "</tr>\n";
     for (var k = 0; k < wdeFeatures.length; k++) {
         var checkBoxStr = '<input type="checkbox" id="WDE_FEA_' + k;
-        checkBoxStr += '" onclick="parent.wdeSelFeatures(this, ' + k + ')"';
+        checkBoxStr += '" data-show="' + k + '"';
         if (wdeFeatures[k][9] != 0) {
             checkBoxStr += ' checked=""';
         }
@@ -2596,7 +2717,7 @@ function wdeFeatFocRepaint() {
             selFeatHigh = "font-weight:bold;";
         }
         checkBoxStr += '>';
-        var funCl = ' onclick="parent.wdeFeatFocUpdate(' + k + ')"';
+        var funCl = ' data-feature="' + k + '"';
         content += '<tr>\n';
         var colAr = wdeFinFeatColSeg(wdeFeatures[k]);
         var colFin = wdeFinFeatureColor(wdeFeatures, k);
@@ -2633,10 +2754,11 @@ function wdeFeatFocRepaint() {
         select.add(option);
     }
     select = document.getElementById('WDE_FEAT_REG_TYPE');
+    const classFound = /\/regulatory_class="([^"]+)"/.exec(wdeFeatSelFeat[8]);
     if (wdeFeatSelFeat[0] == "regulatory") {
         var regClass = "promoter";
-        if (/\/regulatory_class="([^"]+)"/g.test(wdeFeatSelFeat[8])) {
-            regClass = RegExp.$1;
+        if (classFound) {
+            regClass = classFound[1];
         }
         for(var i = select.options.length - 1 ; i >= 0 ; i--) {
             select.remove(i);
@@ -2668,8 +2790,8 @@ function wdeFeatFocRepaint() {
     }
     if (wdeFeatSelFeat[4] == "D") {
         var col = "#000000";
-        if ((wdeFeatSelFeat[0] == "regulatory") && (/\/regulatory_class="([^"]+)"/g.test(wdeFeatSelFeat[8]))) {
-            var regClass = RegExp.$1;
+        if ((wdeFeatSelFeat[0] == "regulatory") && classFound) {
+            var regClass = classFound[1];
             for (var k = 0; k < wdeFeatRegColor.length; k++) {
                 if (wdeFeatRegColor[k][0] == regClass) {
                     col = wdeFeatRegColor[k][1];
@@ -2688,8 +2810,8 @@ function wdeFeatFocRepaint() {
     }
     if (wdeFeatSelFeat[5] == "D") {
         var col = "#000000";
-        if ((wdeFeatSelFeat[0] == "regulatory") && (/\/regulatory_class="([^"]+)"/g.test(wdeFeatSelFeat[8]))) {
-            var regClass = RegExp.$1;
+        if ((wdeFeatSelFeat[0] == "regulatory") && classFound) {
+            var regClass = classFound[1];
             for (var k = 0; k < wdeFeatRegColor.length; k++) {
                 if (wdeFeatRegColor[k][0] == regClass) {
                     col = wdeFeatRegColor[k][2];
@@ -2733,8 +2855,9 @@ function wdeFeatFocRepaint() {
         }
         select.add(option);
     }
-    if (/\/note="([\s\S]+)"\s*$/g.test(wdeFeatSelFeat[7])) {
-        document.getElementById('WDE_FEAT_NOTE').value = RegExp.$1;
+    const noteFound = /\/note="([\s\S]+)"\s*$/.exec(wdeFeatSelFeat[7]);
+    if (noteFound) {
+        document.getElementById('WDE_FEAT_NOTE').value = noteFound[1];
     } else if (/\/note="\s*"\s*$/g.test(wdeFeatSelFeat[7])) {
         document.getElementById('WDE_FEAT_NOTE').value = "";
     } else {
@@ -2784,7 +2907,8 @@ function wdeLibFocRepaint() {
         var selLibFeHi = "";
         if (k == wdeLibSelNum) {
             selLibFeHi = "font-weight:bold;";
-        }        var funCl = ' onclick="parent.wdeLibFocUpdate(' + k + ')"';
+        }
+        var funCl = ' data-library="' + k + '"';
         content += '<tr>\n';
         var colFin = wdeFinFeatureColor(wdeFeatureLib, k);
         var basePairs = wdeCleanSeq(wdeFeatureLib[k][10]);
@@ -2811,10 +2935,11 @@ function wdeLibFocRepaint() {
         select.add(option);
     }
     select = document.getElementById('WDE_LIB_REG_TYPE');
+    const classFound = /\/regulatory_class="([^"]+)"/.exec(wdeLibSelFeat[8]);
     if (wdeLibSelFeat[0] == "regulatory") {
         var regClass = "promoter";
-        if (/\/regulatory_class="([^"]+)"/g.test(wdeLibSelFeat[8])) {
-            regClass = RegExp.$1;
+        if (classFound) {
+            regClass = classFound[1];
         }
         for(var i = select.options.length - 1 ; i >= 0 ; i--) {
             select.remove(i);
@@ -2841,8 +2966,8 @@ function wdeLibFocRepaint() {
     document.getElementById('WDE_LIB_LOC').value = wdeLibSelFeat[1];
     if (wdeLibSelFeat[4] == "D") {
         var col = "#000000";
-        if ((wdeLibSelFeat[0] == "regulatory") && (/\/regulatory_class="([^"]+)"/g.test(wdeLibSelFeat[8]))) {
-            var regClass = RegExp.$1;
+        if ((wdeLibSelFeat[0] == "regulatory") && classFound) {
+            var regClass = classFound[1];
             for (var k = 0; k < wdeFeatRegColor.length; k++) {
                 if (wdeFeatRegColor[k][0] == regClass) {
                     col = wdeFeatRegColor[k][1];
@@ -2861,8 +2986,8 @@ function wdeLibFocRepaint() {
     }
     if (wdeLibSelFeat[5] == "D") {
         var col = "#000000";
-        if ((wdeLibSelFeat[0] == "regulatory") && (/\/regulatory_class="([^"]+)"/g.test(wdeLibSelFeat[8]))) {
-            var regClass = RegExp.$1;
+        if ((wdeLibSelFeat[0] == "regulatory") && classFound) {
+            var regClass = classFound[1];
             for (var k = 0; k < wdeFeatRegColor.length; k++) {
                 if (wdeFeatRegColor[k][0] == regClass) {
                     col = wdeFeatRegColor[k][2];
@@ -2907,8 +3032,9 @@ function wdeLibFocRepaint() {
         select.add(option);
     }
     document.getElementById('WDE_LIB_SEQ').value = wdeLibSelFeat[10];
-    if (/\/note="([\s\S]+)"\s*$/g.test(wdeLibSelFeat[7])) {
-        document.getElementById('WDE_LIB_NOTE').value = RegExp.$1;
+    const noteFound = /\/note="([\s\S]+)"\s*$/.exec(wdeLibSelFeat[7]);
+    if (noteFound) {
+        document.getElementById('WDE_LIB_NOTE').value = noteFound[1];
     } else if (/\/note="\s*"\s*$/g.test(wdeLibSelFeat[7])) {
         document.getElementById('WDE_LIB_NOTE').value = "";
     } else {
@@ -3187,8 +3313,9 @@ function wdeSetFFeatSetRev(sel) {
         return;
     }
     if (sel == -1) {
-        if(/complement\((.*)\)\s*$/.test(loc)) {
-            loc = RegExp.$1;
+        const compFound = /complement\((.*)\)\s*$/.exec(loc);
+        if (compFound) {
+            loc = compFound[1];
             sel = 1;
         } else {
             loc = "complement(" + loc + ")";
@@ -3399,21 +3526,29 @@ function wdeSetFLibSave() {
 
 window.wdeFeatListSort = wdeFeatListSort;
 function wdeFeatListSort(a, b) {
-    if (/^(\d+)\..*?(\d+)$\s*/.test(wdeFECleanPos(a[1]))) {
-        var firstA = RegExp.$1;
-        var lastA = RegExp.$2;
-    } else {
-        /^(\d+)\s*/.test(wdeFECleanPos(a[1]));
-        var firstA = RegExp.$1;
-        var lastA = RegExp.$1 + 1;
+    const posA = wdeFECleanPos(a[1]);
+    const rangeA = /^(\d+)\..*?(\d+)$\s*/.exec(posA);
+    const baseA = /^(\d+)\s*/.exec(posA);
+    let firstA = "";
+    let lastA = "";
+    if (rangeA) {
+        firstA = rangeA[1];
+        lastA = rangeA[2];
+    } else if (baseA) {
+        firstA = baseA[1];
+        lastA = baseA[1] + 1;
     }
-    if (/^(\d+)\..*?(\d+)$\s*/.test(wdeFECleanPos(b[1]))) {
-        var firstB = RegExp.$1;
-        var lastB = RegExp.$2;
-    } else {
-        /^(\d+)\s*/.test(wdeFECleanPos(b[1]));
-        var firstB = RegExp.$1;
-        var lastB = RegExp.$1 + 1;
+    const posB = wdeFECleanPos(b[1]);
+    const rangeB = /^(\d+)\..*?(\d+)$\s*/.exec(posB);
+    const baseB = /^(\d+)\s*/.exec(posB);
+    let firstB = "";
+    let lastB = "";
+    if (rangeB) {
+        firstB = rangeB[1];
+        lastB = rangeB[2];
+    } else if (baseB) {
+        firstB = baseB[1];
+        lastB = baseB[1] + 1;
     }
     if (firstA != firstB) {
         return firstA - firstB;
@@ -3931,14 +4066,14 @@ function wdeDrawEnzymes() {
             chBx2 = ' checked=""';
         } 
         content += "<td" + bgRed1 + ">" + '<input type="checkbox" id="WDE_' + i;
-        content += '" onclick="wdeSelEnzymes(this, ' + i + ')"' + chBx1 + '></td>';
+        content += '" data-enzyme="' + i + '"' + chBx1 + '></td>';
         content += '<td style="text-align:right"' + bgRed1 + ">" + wdeEnzy[i][3] + " &nbsp;</td>";
         content += "<td" + bgRed1 + ">" + wdeEnzy[i][0] + "</td>";
         content += "<td" + bgRed1 + ">&nbsp;" + wdeEnzy[i][1] + "</td>";
         content += "<td>&nbsp;&nbsp;&nbsp;</td>";
         
         content += "<td" + bgRed2 + ">" + '<input type="checkbox" id="WDE_' + (i + row);
-        content += '" onclick="wdeSelEnzymes(this, ' + (i + row) + ')"' + chBx2 + '></td>';
+        content += '" data-enzyme="' + (i + row) + '"' + chBx2 + '></td>';
         content += '<td style="text-align:right"' + bgRed2 + ">" + wdeEnzy[i + row][3] + " &nbsp;</td>";
         content += "<td" + bgRed2 + ">" + wdeEnzy[i + row][0] + "</td>";
         content += "<td" + bgRed2 + ">&nbsp;" + wdeEnzy[i + row][1] + "</td>";
@@ -3950,7 +4085,7 @@ function wdeDrawEnzymes() {
                 chBx3 = ' checked=""';
             } 
             content += "<td" + bgRed3 + ">" + '<input type="checkbox" id="WDE_' + (i + 2 * row);
-            content += '" onclick="wdeSelEnzymes(this, ' + (i + 2 * row) + ')"' + chBx3 + '></td>';
+            content += '" data-enzyme="' + (i + 2 * row) + '"' + chBx3 + '></td>';
             content += '<td style="text-align:right"' + bgRed3 + ">" + wdeEnzy[i + 2 * row][3] + " &nbsp;</td>";
             content += "<td" + bgRed3 + ">" + wdeEnzy[i + 2 * row][0] + "</td>";
             content += "<td" + bgRed3 + ">&nbsp;" + wdeEnzy[i + 2 * row][1] + "</td>";
@@ -4000,7 +4135,6 @@ function wdeDigList() {
     wdeDigUserChoice = "L";
     var digArr = wdeDigCleanDigList(wdeCircular);
     var retVal = "";
-    var lastCut = 0;
     retVal += '<table border="0">';
     retVal += "<tr>";
     retVal += "<th>Fragment Length&nbsp;&nbsp;</th>";

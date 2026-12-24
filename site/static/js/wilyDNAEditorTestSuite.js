@@ -37,6 +37,7 @@ var wdeTestOutput;
 var wdeTestFailed;
 var wdeTestPRString = "";
 var wdeTestLastTime;
+var wdeFeatureLibTestBu; // The library of the user, as long as wdeTestAll() runs
 
 window.wdeTestForLargeGB = wdeTestForLargeGB;
 function wdeTestForLargeGB() {
@@ -411,6 +412,10 @@ function wdeTestAll() {
     wdeTestAddToOutput(testName + " - ");
     wdeTestOutComp(wdeTestDataString_088(), wdeTestDollarNames(), "No", testName, downloadDiff);
 
+    testName = "Clicks in the lists";
+    wdeTestAddToOutput(testName + " - ");
+    wdeTestOutComp(wdeTestDataString_089(), wdeTestListClicks(), "No", testName, downloadDiff);
+
     wdeSelREdeselect();
     wdeTGUserSel(0);
 
@@ -504,7 +509,7 @@ function wdeTestAll() {
     wdeTestAddToOutput(testName + " - ");
     wdeDeleteLib();
     var test42 = wdeTestDataString_042();
-    wdeReadLibFile(test42, "testlib.gb");
+    wdeReadLibFile(test42);
     currentTestOut = wdeSaveLibFile();
     wdeTestOutComp(wdeTestDataString_042(), currentTestOut[1], "GB_No_Date", testName, downloadDiff);
     
@@ -1618,7 +1623,7 @@ function wdeTestReadLibrary(text) {
     // The messages, then name and sequence of every library feature
     wdeFeatureLib = [];
     var out = wdeTestCatchAlerts(function() {
-        wdeReadLibFile(text, "mini.gb");
+        wdeReadLibFile(text);
     });
     for (var k = 0; k < wdeFeatureLib.length; k++) {
         out += wdeFeatureLib[k][2] + ": " + wdeCleanSeq(wdeFeatureLib[k][10]) + "\n";
@@ -2505,6 +2510,66 @@ function wdeTestDollarNames() {
     return out;
 }
 
+window.wdeTestShowChosen = wdeTestShowChosen;
+function wdeTestShowChosen() {
+    // What is selected in the lists of the features, the library and the enzymes
+    const shown = [];
+    for (let k = 0; k < wdeFeatures.length; k++) {
+        if (wdeFeatures[k][9] == 1) {
+            shown.push(wdeFeatures[k][2]);
+        }
+    }
+    const enzymes = [];
+    for (let k = 0; k < wdeEnzy.length; k++) {
+        if (wdeEnzy[k][2] == 1) {
+            enzymes.push(wdeEnzy[k][0]);
+        }
+    }
+    return "feature [" + wdeFeatSelFeat[2] + "], shown [" + shown.join(" ") + "], library [" + wdeLibSelFeat[2] +
+           "], enzymes [" + enzymes.join(" ") + "]\n";
+}
+
+window.wdeTestListClicks = wdeTestListClicks;
+function wdeTestListClicks() {
+    // Clicks into the lists themselves, other tests call the functions behind them. Every click writes
+    // its list new, getElementsByTagName() always gives the current rows
+    const library = wdeFeatureLib;
+    wdeFeatureLib = [["gene","1..6","first","U","D","D","D","","",1,"TTTACA"],
+                     ["CDS","1..7","second","U","D","D","D","","",1,"TTTACAG"]];
+    wdeTestLoadEditSeq();
+    wdeLibFocUpdate(-1);
+    wdeSelREdeselect();
+    let out = "Start: " + wdeTestShowChosen();
+    // Row 0 is the head, the cells are check box, type, tag, orientation and location
+    const features = window.frames['WDE_FEAT_L'].document.getElementsByTagName("tr");
+    features[2].cells[2].click();
+    out += "Tag of feature two: " + wdeTestShowChosen();
+    features[1].cells[4].click();
+    out += "Location of feature one: " + wdeTestShowChosen();
+    features[2].getElementsByTagName("input")[0].click();
+    out += "Check box of feature two: " + wdeTestShowChosen();
+    features[0].cells[2].click();
+    out += "Head of the list: " + wdeTestShowChosen();
+    // The cells are tag, size and type
+    const entries = window.frames['WDE_LIB_L'].document.getElementsByTagName("tr");
+    entries[2].cells[0].click();
+    out += "Tag of library entry second: " + wdeTestShowChosen();
+    entries[1].cells[2].click();
+    out += "Type of library entry first: " + wdeTestShowChosen();
+    // The first check box of every column and the last one of the table, then one of them again
+    const boxes = document.getElementById("WDE_enzymes_spacer").getElementsByTagName("input");
+    const clicks = [0, 1, 2, boxes.length - 1, 1];
+    for (let i = 0; i < clicks.length; i++) {
+        const hits = boxes[clicks[i]].closest("td").nextElementSibling;
+        out += "Check box of " + hits.nextElementSibling.textContent + ": ";
+        boxes[clicks[i]].click();
+        out += wdeTestShowChosen();
+    }
+    wdeFeatureLib = library;
+    wdeLibFocUpdate(-1);
+    return out;
+}
+
 ////////////////////////////////////////////////////////
 /// The remaining functions only return test strings ///
 ////////////////////////////////////////////////////////
@@ -3165,747 +3230,747 @@ function wdeTestDataString_011() {
     'p;&nbsp;</th><th>Sel</th><th>&nbsp;&nbsp;Hits</th><th>Name</' +
     'th><th>Sequence</th><th>&nbsp;&nbsp;&nbsp;</th><th>Sel</th><' +
     'th>&nbsp;&nbsp;Hits</th><th>Name</th><th>Sequence</th></tr>\n' +
-    '<tr><td><input id="WDE_0" onclick="wdeSelEnzymes(this, 0)" t' +
+    '<tr><td><input id="WDE_0" data-enzyme="0" t' +
     'ype="checkbox"></td><td style="text-align:right">- &nbsp;</t' +
     'd><td>AatII</td><td>&nbsp;GACGT^C</td><td>&nbsp;&nbsp;&nbsp;' +
-    '</td><td><input id="WDE_83" onclick="wdeSelEnzymes(this, 83)' +
-    '" type="checkbox"></td><td style="text-align:right">- &nbsp;' +
+    '</td><td><input id="WDE_83" data-enzyme="83"' +
+    ' type="checkbox"></td><td style="text-align:right">- &nbsp;' +
     '</td><td>BsrFI</td><td>&nbsp;R^CCGGY</td><td>&nbsp;&nbsp;&nb' +
-    'sp;</td><td><input id="WDE_166" onclick="wdeSelEnzymes(this,' +
-    ' 166)" type="checkbox"></td><td style="text-align:right">- &' +
+    'sp;</td><td><input id="WDE_166" data-enzyme="166"' +
+    ' type="checkbox"></td><td style="text-align:right">- &' +
     'nbsp;</td><td>MseI</td><td>&nbsp;T^TAA</td></tr>\n<tr><td><i' +
-    'nput id="WDE_1" onclick="wdeSelEnzymes(this, 1)" type="check' +
+    'nput id="WDE_1" data-enzyme="1" type="check' +
     'box"></td><td style="text-align:right">- &nbsp;</td><td>AccI' +
     '</td><td>&nbsp;GT^MKAC</td><td>&nbsp;&nbsp;&nbsp;</td><td><i' +
-    'nput id="WDE_84" onclick="wdeSelEnzymes(this, 84)" type="che' +
+    'nput id="WDE_84" data-enzyme="84" type="che' +
     'ckbox"></td><td style="text-align:right">- &nbsp;</td><td>Bs' +
     'rGI</td><td>&nbsp;T^GTACA</td><td>&nbsp;&nbsp;&nbsp;</td><td' +
-    '><input id="WDE_167" onclick="wdeSelEnzymes(this, 167)" type' +
+    '><input id="WDE_167" data-enzyme="167" type' +
     '="checkbox"></td><td style="text-align:right">- &nbsp;</td><' +
     'td>MslI</td><td>&nbsp;CAYNN^NNRTG</td></tr>\n<tr><td><input ' +
-    'id="WDE_2" onclick="wdeSelEnzymes(this, 2)" type="checkbox">' +
+    'id="WDE_2" data-enzyme="2" type="checkbox">' +
     '</td><td style="text-align:right">- &nbsp;</td><td>Acc65I</t' +
     'd><td>&nbsp;G^GTACC</td><td>&nbsp;&nbsp;&nbsp;</td><td><inpu' +
-    't id="WDE_85" onclick="wdeSelEnzymes(this, 85)" type="checkb' +
+    't id="WDE_85" data-enzyme="85" type="checkb' +
     'ox"></td><td style="text-align:right">- &nbsp;</td><td>BssHI' +
     'I</td><td>&nbsp;G^CGCGC</td><td>&nbsp;&nbsp;&nbsp;</td><td><' +
-    'input id="WDE_168" onclick="wdeSelEnzymes(this, 168)" type="' +
+    'input id="WDE_168" data-enzyme="168" type="' +
     'checkbox"></td><td style="text-align:right">- &nbsp;</td><td' +
     '>MspI</td><td>&nbsp;C^CGG</td></tr>\n<tr><td><input id="WDE_' +
-    '3" onclick="wdeSelEnzymes(this, 3)" type="checkbox"></td><td' +
+    '3" data-enzyme="3" type="checkbox"></td><td' +
     ' style="text-align:right">- &nbsp;</td><td>AciI</td><td>&nbs' +
     'p;CCGC(-3/-1)</td><td>&nbsp;&nbsp;&nbsp;</td><td><input id="' +
-    'WDE_86" onclick="wdeSelEnzymes(this, 86)" type="checkbox"></' +
+    'WDE_86" data-enzyme="86" type="checkbox"></' +
     'td><td style="text-align:right">- &nbsp;</td><td>BssSI</td><' +
     'td>&nbsp;CACGAG(-5/-1)</td><td>&nbsp;&nbsp;&nbsp;</td><td><i' +
-    'nput id="WDE_169" onclick="wdeSelEnzymes(this, 169)" type="c' +
+    'nput id="WDE_169" data-enzyme="169" type="c' +
     'heckbox"></td><td style="text-align:right">- &nbsp;</td><td>' +
     'MspA1I</td><td>&nbsp;CMG^CKG</td></tr>\n<tr><td><input id="W' +
-    'DE_4" onclick="wdeSelEnzymes(this, 4)" type="checkbox"></td>' +
+    'DE_4" data-enzyme="4" type="checkbox"></td>' +
     '<td style="text-align:right">- &nbsp;</td><td>AclI</td><td>&' +
     'nbsp;AA^CGTT</td><td>&nbsp;&nbsp;&nbsp;</td><td><input id="W' +
-    'DE_87" onclick="wdeSelEnzymes(this, 87)" type="checkbox"></t' +
+    'DE_87" data-enzyme="87" type="checkbox"></t' +
     'd><td style="text-align:right">- &nbsp;</td><td>BstAPI</td><' +
     'td>&nbsp;GCANNNN^NTGC</td><td>&nbsp;&nbsp;&nbsp;</td><td><in' +
-    'put id="WDE_170" onclick="wdeSelEnzymes(this, 170)" type="ch' +
+    'put id="WDE_170" data-enzyme="170" type="ch' +
     'eckbox"></td><td style="text-align:right">- &nbsp;</td><td>M' +
     'unI</td><td>&nbsp;C^AATTG</td></tr>\n<tr><td><input id="WDE_' +
-    '5" onclick="wdeSelEnzymes(this, 5)" type="checkbox"></td><td' +
+    '5" data-enzyme="5" type="checkbox"></td><td' +
     ' style="text-align:right">- &nbsp;</td><td>AcuI</td><td>&nbs' +
     'p;CTGAAG(16/14)</td><td>&nbsp;&nbsp;&nbsp;</td><td><input id' +
-    '="WDE_88" onclick="wdeSelEnzymes(this, 88)" type="checkbox">' +
+    '="WDE_88" data-enzyme="88" type="checkbox">' +
     '</td><td style="text-align:right">- &nbsp;</td><td>BstBI</td' +
     '><td>&nbsp;TT^CGAA</td><td>&nbsp;&nbsp;&nbsp;</td><td><input' +
-    ' id="WDE_171" onclick="wdeSelEnzymes(this, 171)" type="check' +
+    ' id="WDE_171" data-enzyme="171" type="check' +
     'box"></td><td style="text-align:right">- &nbsp;</td><td>MvaI' +
-    '</td><td>&nbsp;CC^WGG</td></tr>\n<tr><td><input id="WDE_6" o' +
-    'nclick="wdeSelEnzymes(this, 6)" type="checkbox"></td><td sty' +
+    '</td><td>&nbsp;CC^WGG</td></tr>\n<tr><td><input id="WDE_6" data-enzyme="6"' +
+    ' type="checkbox"></td><td sty' +
     'le="text-align:right">- &nbsp;</td><td>AfeI</td><td>&nbsp;AG' +
     'C^GCT</td><td>&nbsp;&nbsp;&nbsp;</td><td><input id="WDE_89" ' +
-    'onclick="wdeSelEnzymes(this, 89)" type="checkbox"></td><td s' +
+    'data-enzyme="89" type="checkbox"></td><td s' +
     'tyle="text-align:right">- &nbsp;</td><td>BstEII</td><td>&nbs' +
     'p;G^GTNACC</td><td>&nbsp;&nbsp;&nbsp;</td><td><input id="WDE' +
-    '_172" onclick="wdeSelEnzymes(this, 172)" type="checkbox"></t' +
+    '_172" data-enzyme="172" type="checkbox"></t' +
     'd><td style="text-align:right">- &nbsp;</td><td>MvnI</td><td' +
-    '>&nbsp;CG^CG</td></tr>\n<tr><td><input id="WDE_7" onclick="w' +
-    'deSelEnzymes(this, 7)" type="checkbox"></td><td style="text-' +
+    '>&nbsp;CG^CG</td></tr>\n<tr><td><input id="WDE_7" data-enzyme="7"' +
+    ' type="checkbox"></td><td style="text-' +
     'align:right">- &nbsp;</td><td>AflII</td><td>&nbsp;C^TTAAG</t' +
-    'd><td>&nbsp;&nbsp;&nbsp;</td><td><input id="WDE_90" onclick=' +
-    '"wdeSelEnzymes(this, 90)" type="checkbox"></td><td style="te' +
+    'd><td>&nbsp;&nbsp;&nbsp;</td><td><input id="WDE_90" data-enzyme="90"' +
+    ' type="checkbox"></td><td style="te' +
     'xt-align:right">- &nbsp;</td><td>BstNI</td><td>&nbsp;CC^WGG<' +
-    '/td><td>&nbsp;&nbsp;&nbsp;</td><td><input id="WDE_173" oncli' +
-    'ck="wdeSelEnzymes(this, 173)" type="checkbox"></td><td style' +
+    '/td><td>&nbsp;&nbsp;&nbsp;</td><td><input id="WDE_173" data-enzyme="173"' +
+    ' type="checkbox"></td><td style' +
     '="text-align:right">- &nbsp;</td><td>MwoI</td><td>&nbsp;GCNN' +
-    'NNN^NNGC</td></tr>\n<tr><td><input id="WDE_8" onclick="wdeSe' +
-    'lEnzymes(this, 8)" type="checkbox"></td><td style="text-alig' +
+    'NNN^NNGC</td></tr>\n<tr><td><input id="WDE_8" data-enzyme="8"' +
+    ' type="checkbox"></td><td style="text-alig' +
     'n:right">- &nbsp;</td><td>AflIII</td><td>&nbsp;A^CRYGT</td><' +
-    'td>&nbsp;&nbsp;&nbsp;</td><td><input id="WDE_91" onclick="wd' +
-    'eSelEnzymes(this, 91)" type="checkbox"></td><td style="text-' +
+    'td>&nbsp;&nbsp;&nbsp;</td><td><input id="WDE_91" data-enzyme="91"' +
+    ' type="checkbox"></td><td style="text-' +
     'align:right">- &nbsp;</td><td>BstUI</td><td>&nbsp;CG^CG</td>' +
-    '<td>&nbsp;&nbsp;&nbsp;</td><td><input id="WDE_174" onclick="' +
-    'wdeSelEnzymes(this, 174)" type="checkbox"></td><td style="te' +
+    '<td>&nbsp;&nbsp;&nbsp;</td><td><input id="WDE_174" data-enzyme="174"' +
+    ' type="checkbox"></td><td style="te' +
     'xt-align:right">- &nbsp;</td><td>NaeI</td><td>&nbsp;GCC^GGC<' +
-    '/td></tr>\n<tr><td><input id="WDE_9" onclick="wdeSelEnzymes(' +
-    'this, 9)" type="checkbox"></td><td style="text-align:right">' +
+    '/td></tr>\n<tr><td><input id="WDE_9" data-enzyme="9"' +
+    ' type="checkbox"></td><td style="text-align:right">' +
     '- &nbsp;</td><td>AgeI</td><td>&nbsp;A^CCGGT</td><td>&nbsp;&n' +
-    'bsp;&nbsp;</td><td><input id="WDE_92" onclick="wdeSelEnzymes' +
-    '(this, 92)" type="checkbox"></td><td style="text-align:right' +
+    'bsp;&nbsp;</td><td><input id="WDE_92" data-enzyme="92"' +
+    ' type="checkbox"></td><td style="text-align:right' +
     '">- &nbsp;</td><td>BstXI</td><td>&nbsp;CCANNNNN^NTGG</td><td' +
-    '>&nbsp;&nbsp;&nbsp;</td><td><input id="WDE_175" onclick="wde' +
-    'SelEnzymes(this, 175)" type="checkbox"></td><td style="text-' +
+    '>&nbsp;&nbsp;&nbsp;</td><td><input id="WDE_175" data-enzyme="175"' +
+    ' type="checkbox"></td><td style="text-' +
     'align:right">- &nbsp;</td><td>NarI</td><td>&nbsp;GG^CGCC</td' +
-    '></tr>\n<tr><td><input id="WDE_10" onclick="wdeSelEnzymes(th' +
-    'is, 10)" type="checkbox"></td><td style="text-align:right">-' +
+    '></tr>\n<tr><td><input id="WDE_10" data-enzyme="10"' +
+    ' type="checkbox"></td><td style="text-align:right">-' +
     ' &nbsp;</td><td>AhdI</td><td>&nbsp;GACNNN^NNGTC</td><td>&nbs' +
-    'p;&nbsp;&nbsp;</td><td><input id="WDE_93" onclick="wdeSelEnz' +
-    'ymes(this, 93)" type="checkbox"></td><td style="text-align:r' +
+    'p;&nbsp;&nbsp;</td><td><input id="WDE_93" data-enzyme="93"' +
+    ' type="checkbox"></td><td style="text-align:r' +
     'ight">- &nbsp;</td><td>BstYI</td><td>&nbsp;R^GATCY</td><td>&' +
-    'nbsp;&nbsp;&nbsp;</td><td><input id="WDE_176" onclick="wdeSe' +
-    'lEnzymes(this, 176)" type="checkbox"></td><td style="text-al' +
+    'nbsp;&nbsp;&nbsp;</td><td><input id="WDE_176" data-enzyme="176"' +
+    ' type="checkbox"></td><td style="text-al' +
     'ign:right">- &nbsp;</td><td>NciI</td><td>&nbsp;CC^SGG</td></' +
-    'tr>\n<tr><td><input id="WDE_11" onclick="wdeSelEnzymes(this,' +
-    ' 11)" type="checkbox"></td><td style="text-align:right">- &n' +
+    'tr>\n<tr><td><input id="WDE_11" data-enzyme="11"' +
+    ' type="checkbox"></td><td style="text-align:right">- &n' +
     'bsp;</td><td>AleI</td><td>&nbsp;CACNN^NNGTG</td><td>&nbsp;&n' +
-    'bsp;&nbsp;</td><td><input id="WDE_94" onclick="wdeSelEnzymes' +
-    '(this, 94)" type="checkbox"></td><td style="text-align:right' +
+    'bsp;&nbsp;</td><td><input id="WDE_94" data-enzyme="94"' +
+    ' type="checkbox"></td><td style="text-align:right' +
     '">- &nbsp;</td><td>BstZ17I</td><td>&nbsp;GTA^TAC</td><td>&nb' +
-    'sp;&nbsp;&nbsp;</td><td><input id="WDE_177" onclick="wdeSelE' +
-    'nzymes(this, 177)" type="checkbox"></td><td style="text-alig' +
+    'sp;&nbsp;&nbsp;</td><td><input id="WDE_177" data-enzyme="177"' +
+    ' type="checkbox"></td><td style="text-alig' +
     'n:right">- &nbsp;</td><td>NcoI</td><td>&nbsp;C^CATGG</td></t' +
-    'r>\n<tr><td><input id="WDE_12" onclick="wdeSelEnzymes(this, ' +
-    '12)" type="checkbox"></td><td style="text-align:right">- &nb' +
+    'r>\n<tr><td><input id="WDE_12" data-enzyme="12"' +
+    ' type="checkbox"></td><td style="text-align:right">- &nb' +
     'sp;</td><td>AluI</td><td>&nbsp;AG^CT</td><td>&nbsp;&nbsp;&nb' +
-    'sp;</td><td><input id="WDE_95" onclick="wdeSelEnzymes(this, ' +
-    '95)" type="checkbox"></td><td style="text-align:right">- &nb' +
+    'sp;</td><td><input id="WDE_95" data-enzyme="95"' +
+    ' type="checkbox"></td><td style="text-align:right">- &nb' +
     'sp;</td><td>Bsu36I</td><td>&nbsp;CC^TNAGG</td><td>&nbsp;&nbs' +
-    'p;&nbsp;</td><td><input id="WDE_178" onclick="wdeSelEnzymes(' +
-    'this, 178)" type="checkbox"></td><td style="text-align:right' +
+    'p;&nbsp;</td><td><input id="WDE_178" data-enzyme="178"' +
+    ' type="checkbox"></td><td style="text-align:right' +
     '">- &nbsp;</td><td>NdeI</td><td>&nbsp;CA^TATG</td></tr>\n<tr' +
-    '><td><input id="WDE_13" onclick="wdeSelEnzymes(this, 13)" ty' +
+    '><td><input id="WDE_13" data-enzyme="13" ty' +
     'pe="checkbox"></td><td style="text-align:right">- &nbsp;</td' +
     '><td>AlwI</td><td>&nbsp;GGATC(4/5)</td><td>&nbsp;&nbsp;&nbsp' +
-    ';</td><td><input id="WDE_96" onclick="wdeSelEnzymes(this, 96' +
-    ')" type="checkbox"></td><td style="text-align:right">- &nbsp' +
+    ';</td><td><input id="WDE_96" data-enzyme="96"' +
+    ' type="checkbox"></td><td style="text-align:right">- &nbsp' +
     ';</td><td>BtgI</td><td>&nbsp;C^CRYGG</td><td>&nbsp;&nbsp;&nb' +
-    'sp;</td><td><input id="WDE_179" onclick="wdeSelEnzymes(this,' +
-    ' 179)" type="checkbox"></td><td style="text-align:right">- &' +
+    'sp;</td><td><input id="WDE_179" data-enzyme="179"' +
+    ' type="checkbox"></td><td style="text-align:right">- &' +
     'nbsp;</td><td>NdeII</td><td>&nbsp;^GATC</td></tr>\n<tr><td><' +
-    'input id="WDE_14" onclick="wdeSelEnzymes(this, 14)" type="ch' +
+    'input id="WDE_14" data-enzyme="14" type="ch' +
     'eckbox"></td><td style="text-align:right">- &nbsp;</td><td>A' +
     'lwNI</td><td>&nbsp;CAGNNN^CTG</td><td>&nbsp;&nbsp;&nbsp;</td' +
-    '><td><input id="WDE_97" onclick="wdeSelEnzymes(this, 97)" ty' +
+    '><td><input id="WDE_97" data-enzyme="97" ty' +
     'pe="checkbox"></td><td style="text-align:right">- &nbsp;</td' +
     '><td>BtgZI</td><td>&nbsp;GCGATG(10/14)</td><td>&nbsp;&nbsp;&' +
-    'nbsp;</td><td><input id="WDE_180" onclick="wdeSelEnzymes(thi' +
-    's, 180)" type="checkbox"></td><td style="text-align:right">-' +
+    'nbsp;</td><td><input id="WDE_180" data-enzyme="180"' +
+    ' type="checkbox"></td><td style="text-align:right">-' +
     ' &nbsp;</td><td>NgoMIV</td><td>&nbsp;G^CCGGC</td></tr>\n<tr>' +
-    '<td><input id="WDE_15" onclick="wdeSelEnzymes(this, 15)" typ' +
+    '<td><input id="WDE_15" data-enzyme="15" typ' +
     'e="checkbox"></td><td style="text-align:right">- &nbsp;</td>' +
     '<td>ApaI</td><td>&nbsp;GGGCC^C</td><td>&nbsp;&nbsp;&nbsp;</t' +
-    'd><td><input id="WDE_98" onclick="wdeSelEnzymes(this, 98)" t' +
+    'd><td><input id="WDE_98" data-enzyme="98" t' +
     'ype="checkbox"></td><td style="text-align:right">- &nbsp;</t' +
     'd><td>BtsI</td><td>&nbsp;GCAGTG(2/0)</td><td>&nbsp;&nbsp;&nb' +
-    'sp;</td><td><input id="WDE_181" onclick="wdeSelEnzymes(this,' +
-    ' 181)" type="checkbox"></td><td style="text-align:right">- &' +
+    'sp;</td><td><input id="WDE_181" data-enzyme="181"' +
+    ' type="checkbox"></td><td style="text-align:right">- &' +
     'nbsp;</td><td>NheI</td><td>&nbsp;G^CTAGC</td></tr>\n<tr><td>' +
-    '<input id="WDE_16" onclick="wdeSelEnzymes(this, 16)" type="c' +
+    '<input id="WDE_16" data-enzyme="16" type="c' +
     'heckbox"></td><td style="text-align:right">- &nbsp;</td><td>' +
     'ApaLI</td><td>&nbsp;G^TGCAC</td><td>&nbsp;&nbsp;&nbsp;</td><' +
-    'td><input id="WDE_99" onclick="wdeSelEnzymes(this, 99)" type' +
+    'td><input id="WDE_99" data-enzyme="99" type' +
     '="checkbox"></td><td style="text-align:right">- &nbsp;</td><' +
     'td>BtsIMutI</td><td>&nbsp;CAGTG(2/0)</td><td>&nbsp;&nbsp;&nb' +
-    'sp;</td><td><input id="WDE_182" onclick="wdeSelEnzymes(this,' +
-    ' 182)" type="checkbox"></td><td style="text-align:right">- &' +
+    'sp;</td><td><input id="WDE_182" data-enzyme="182"' +
+    ' type="checkbox"></td><td style="text-align:right">- &' +
     'nbsp;</td><td>NlaIII</td><td>&nbsp;CATG^</td></tr>\n<tr><td>' +
-    '<input id="WDE_17" onclick="wdeSelEnzymes(this, 17)" type="c' +
+    '<input id="WDE_17" data-enzyme="17" type="c' +
     'heckbox"></td><td style="text-align:right">- &nbsp;</td><td>' +
     'ApeKI</td><td>&nbsp;G^CWGC</td><td>&nbsp;&nbsp;&nbsp;</td><t' +
-    'd><input id="WDE_100" onclick="wdeSelEnzymes(this, 100)" typ' +
+    'd><input id="WDE_100" data-enzyme="100" typ' +
     'e="checkbox"></td><td style="text-align:right">- &nbsp;</td>' +
     '<td>BtsCI</td><td>&nbsp;GGATG(2/0)</td><td>&nbsp;&nbsp;&nbsp' +
-    ';</td><td><input id="WDE_183" onclick="wdeSelEnzymes(this, 1' +
-    '83)" type="checkbox"></td><td style="text-align:right">- &nb' +
+    ';</td><td><input id="WDE_183" data-enzyme="183"' +
+    ' type="checkbox"></td><td style="text-align:right">- &nb' +
     'sp;</td><td>NlaIV</td><td>&nbsp;GGN^NCC</td></tr>\n<tr><td><' +
-    'input id="WDE_18" onclick="wdeSelEnzymes(this, 18)" type="ch' +
+    'input id="WDE_18" data-enzyme="18" type="ch' +
     'eckbox"></td><td style="text-align:right">- &nbsp;</td><td>A' +
     'poI</td><td>&nbsp;R^AATTY</td><td>&nbsp;&nbsp;&nbsp;</td><td' +
-    '><input id="WDE_101" onclick="wdeSelEnzymes(this, 101)" type' +
+    '><input id="WDE_101" data-enzyme="101" type' +
     '="checkbox"></td><td style="text-align:right">- &nbsp;</td><' +
     'td>Cac8I</td><td>&nbsp;GCN^NGC</td><td>&nbsp;&nbsp;&nbsp;</t' +
-    'd><td><input id="WDE_184" onclick="wdeSelEnzymes(this, 184)"' +
+    'd><td><input id="WDE_184" data-enzyme="184"' +
     ' type="checkbox"></td><td style="text-align:right">- &nbsp;<' +
     '/td><td>NmeAIII</td><td>&nbsp;GCCGAG(21/19)</td></tr>\n<tr><' +
-    'td><input id="WDE_19" onclick="wdeSelEnzymes(this, 19)" type' +
+    'td><input id="WDE_19" data-enzyme="19" type' +
     '="checkbox"></td><td style="text-align:right">- &nbsp;</td><' +
     'td>AscI</td><td>&nbsp;GG^CGCGCC</td><td>&nbsp;&nbsp;&nbsp;</' +
-    'td><td><input id="WDE_102" onclick="wdeSelEnzymes(this, 102)' +
-    '" type="checkbox"></td><td style="text-align:right">- &nbsp;' +
+    'td><td><input id="WDE_102" data-enzyme="102"' +
+    ' type="checkbox"></td><td style="text-align:right">- &nbsp;' +
     '</td><td>CfoI</td><td>&nbsp;GCG^C</td><td>&nbsp;&nbsp;&nbsp;' +
-    '</td><td><input id="WDE_185" onclick="wdeSelEnzymes(this, 18' +
-    '5)" type="checkbox"></td><td style="text-align:right">- &nbs' +
+    '</td><td><input id="WDE_185" data-enzyme="185"' +
+    ' type="checkbox"></td><td style="text-align:right">- &nbs' +
     'p;</td><td>NotI</td><td>&nbsp;GC^GGCCGC</td></tr>\n<tr><td><' +
-    'input id="WDE_20" onclick="wdeSelEnzymes(this, 20)" type="ch' +
+    'input id="WDE_20" data-enzyme="20" type="ch' +
     'eckbox"></td><td style="text-align:right">- &nbsp;</td><td>A' +
     'seI</td><td>&nbsp;AT^TAAT</td><td>&nbsp;&nbsp;&nbsp;</td><td' +
-    '><input id="WDE_103" onclick="wdeSelEnzymes(this, 103)" type' +
+    '><input id="WDE_103" data-enzyme="103" type' +
     '="checkbox"></td><td style="text-align:right">- &nbsp;</td><' +
     'td>ClaI</td><td>&nbsp;AT^CGAT</td><td>&nbsp;&nbsp;&nbsp;</td' +
-    '><td><input id="WDE_186" onclick="wdeSelEnzymes(this, 186)" ' +
+    '><td><input id="WDE_186" data-enzyme="186" ' +
     'type="checkbox"></td><td style="text-align:right">- &nbsp;</' +
     'td><td>NruI</td><td>&nbsp;TCG^CGA</td></tr>\n<tr><td><input ' +
-    'id="WDE_21" onclick="wdeSelEnzymes(this, 21)" type="checkbox' +
+    'id="WDE_21" data-enzyme="21" type="checkbox' +
     '"></td><td style="text-align:right">- &nbsp;</td><td>AsiSI</' +
     'td><td>&nbsp;GCGAT^CGC</td><td>&nbsp;&nbsp;&nbsp;</td><td><i' +
-    'nput id="WDE_104" onclick="wdeSelEnzymes(this, 104)" type="c' +
+    'nput id="WDE_104" data-enzyme="104" type="c' +
     'heckbox"></td><td style="text-align:right">- &nbsp;</td><td>' +
     'CviAII</td><td>&nbsp;C^ATG</td><td>&nbsp;&nbsp;&nbsp;</td><t' +
-    'd><input id="WDE_187" onclick="wdeSelEnzymes(this, 187)" typ' +
+    'd><input id="WDE_187" data-enzyme="187" typ' +
     'e="checkbox"></td><td style="text-align:right">- &nbsp;</td>' +
     '<td>NsiI</td><td>&nbsp;ATGCA^T</td></tr>\n<tr><td><input id=' +
-    '"WDE_22" onclick="wdeSelEnzymes(this, 22)" type="checkbox"><' +
+    '"WDE_22" data-enzyme="22" type="checkbox"><' +
     '/td><td style="text-align:right">- &nbsp;</td><td>Asp700I</t' +
     'd><td>&nbsp;GAANN^NNTTC</td><td>&nbsp;&nbsp;&nbsp;</td><td><' +
-    'input id="WDE_105" onclick="wdeSelEnzymes(this, 105)" type="' +
+    'input id="WDE_105" data-enzyme="105" type="' +
     'checkbox"></td><td style="text-align:right">- &nbsp;</td><td' +
     '>CviQI</td><td>&nbsp;G^TAC</td><td>&nbsp;&nbsp;&nbsp;</td><t' +
-    'd><input id="WDE_188" onclick="wdeSelEnzymes(this, 188)" typ' +
+    'd><input id="WDE_188" data-enzyme="188" typ' +
     'e="checkbox"></td><td style="text-align:right">- &nbsp;</td>' +
     '<td>NspI</td><td>&nbsp;RCATG^Y</td></tr>\n<tr><td><input id=' +
-    '"WDE_23" onclick="wdeSelEnzymes(this, 23)" type="checkbox"><' +
+    '"WDE_23" data-enzyme="23" type="checkbox"><' +
     '/td><td style="text-align:right">- &nbsp;</td><td>Asp718I</t' +
     'd><td>&nbsp;G^GTACC</td><td>&nbsp;&nbsp;&nbsp;</td><td><inpu' +
-    't id="WDE_106" onclick="wdeSelEnzymes(this, 106)" type="chec' +
+    't id="WDE_106" data-enzyme="106" type="chec' +
     'kbox"></td><td style="text-align:right">- &nbsp;</td><td>Dde' +
     'I</td><td>&nbsp;C^TNAG</td><td>&nbsp;&nbsp;&nbsp;</td><td><i' +
-    'nput id="WDE_189" onclick="wdeSelEnzymes(this, 189)" type="c' +
+    'nput id="WDE_189" data-enzyme="189" type="c' +
     'heckbox"></td><td style="text-align:right">- &nbsp;</td><td>' +
     'PacI</td><td>&nbsp;TTAAT^TAA</td></tr>\n<tr><td><input id="W' +
-    'DE_24" onclick="wdeSelEnzymes(this, 24)" type="checkbox"></t' +
+    'DE_24" data-enzyme="24" type="checkbox"></t' +
     'd><td style="text-align:right">- &nbsp;</td><td>AvaI</td><td' +
     '>&nbsp;C^YCGRG</td><td>&nbsp;&nbsp;&nbsp;</td><td><input id=' +
-    '"WDE_107" onclick="wdeSelEnzymes(this, 107)" type="checkbox"' +
+    '"WDE_107" data-enzyme="107" type="checkbox"' +
     '></td><td style="text-align:right">- &nbsp;</td><td>DpnI</td' +
     '><td>&nbsp;GA^TC</td><td>&nbsp;&nbsp;&nbsp;</td><td><input i' +
-    'd="WDE_190" onclick="wdeSelEnzymes(this, 190)" type="checkbo' +
+    'd="WDE_190" data-enzyme="190" type="checkbo' +
     'x"></td><td style="text-align:right">- &nbsp;</td><td>PaeR7I' +
     '</td><td>&nbsp;C^TCGAG</td></tr>\n<tr><td><input id="WDE_25"' +
-    ' onclick="wdeSelEnzymes(this, 25)" type="checkbox"></td><td ' +
+    ' data-enzyme="25" type="checkbox"></td><td ' +
     'style="text-align:right">- &nbsp;</td><td>AvaII</td><td>&nbs' +
     'p;G^GWCC</td><td>&nbsp;&nbsp;&nbsp;</td><td><input id="WDE_1' +
-    '08" onclick="wdeSelEnzymes(this, 108)" type="checkbox"></td>' +
+    '08" data-enzyme="108" type="checkbox"></td>' +
     '<td style="text-align:right">- &nbsp;</td><td>DpnII</td><td>' +
     '&nbsp;^GATC</td><td>&nbsp;&nbsp;&nbsp;</td><td><input id="WD' +
-    'E_191" onclick="wdeSelEnzymes(this, 191)" type="checkbox"></' +
+    'E_191" data-enzyme="191" type="checkbox"></' +
     'td><td style="text-align:right">- &nbsp;</td><td>PciI</td><t' +
-    'd>&nbsp;A^CATGT</td></tr>\n<tr><td><input id="WDE_26" onclic' +
-    'k="wdeSelEnzymes(this, 26)" type="checkbox"></td><td style="' +
+    'd>&nbsp;A^CATGT</td></tr>\n<tr><td><input id="WDE_26" data-enzyme="26"' +
+    ' type="checkbox"></td><td style="' +
     'text-align:right">- &nbsp;</td><td>AvrII</td><td>&nbsp;C^CTA' +
-    'GG</td><td>&nbsp;&nbsp;&nbsp;</td><td><input id="WDE_109" on' +
-    'click="wdeSelEnzymes(this, 109)" type="checkbox"></td><td st' +
+    'GG</td><td>&nbsp;&nbsp;&nbsp;</td><td><input id="WDE_109" data-enzyme="109"' +
+    ' type="checkbox"></td><td st' +
     'yle="text-align:right">- &nbsp;</td><td>DraI</td><td>&nbsp;T' +
     'TT^AAA</td><td>&nbsp;&nbsp;&nbsp;</td><td><input id="WDE_192' +
-    '" onclick="wdeSelEnzymes(this, 192)" type="checkbox"></td><t' +
+    '" data-enzyme="192" type="checkbox"></td><t' +
     'd style="text-align:right">- &nbsp;</td><td>PflFI</td><td>&n' +
-    'bsp;GACN^NNGTC</td></tr>\n<tr><td><input id="WDE_27" onclick' +
-    '="wdeSelEnzymes(this, 27)" type="checkbox"></td><td style="t' +
+    'bsp;GACN^NNGTC</td></tr>\n<tr><td><input id="WDE_27" data-enzyme="27"' +
+    ' type="checkbox"></td><td style="t' +
     'ext-align:right">- &nbsp;</td><td>BaeGI</td><td>&nbsp;GKGCM^' +
-    'C</td><td>&nbsp;&nbsp;&nbsp;</td><td><input id="WDE_110" onc' +
-    'lick="wdeSelEnzymes(this, 110)" type="checkbox"></td><td sty' +
+    'C</td><td>&nbsp;&nbsp;&nbsp;</td><td><input id="WDE_110" data-enzyme="110"' +
+    ' type="checkbox"></td><td sty' +
     'le="text-align:right">- &nbsp;</td><td>DraIII</td><td>&nbsp;' +
     'CACNNN^GTG</td><td>&nbsp;&nbsp;&nbsp;</td><td><input id="WDE' +
-    '_193" onclick="wdeSelEnzymes(this, 193)" type="checkbox"></t' +
+    '_193" data-enzyme="193" type="checkbox"></t' +
     'd><td style="text-align:right">- &nbsp;</td><td>PflMI</td><t' +
-    'd>&nbsp;CCANNNN^NTGG</td></tr>\n<tr><td><input id="WDE_28" o' +
-    'nclick="wdeSelEnzymes(this, 28)" type="checkbox"></td><td st' +
+    'd>&nbsp;CCANNNN^NTGG</td></tr>\n<tr><td><input id="WDE_28" data-enzyme="28"' +
+    ' type="checkbox"></td><td st' +
     'yle="text-align:right">- &nbsp;</td><td>BamHI</td><td>&nbsp;' +
     'G^GATCC</td><td>&nbsp;&nbsp;&nbsp;</td><td><input id="WDE_11' +
-    '1" onclick="wdeSelEnzymes(this, 111)" type="checkbox"></td><' +
+    '1" data-enzyme="111" type="checkbox"></td><' +
     'td style="text-align:right">- &nbsp;</td><td>DrdI</td><td>&n' +
     'bsp;GACNNNN^NNGTC</td><td>&nbsp;&nbsp;&nbsp;</td><td><input ' +
-    'id="WDE_194" onclick="wdeSelEnzymes(this, 194)" type="checkb' +
+    'id="WDE_194" data-enzyme="194" type="checkb' +
     'ox"></td><td style="text-align:right">- &nbsp;</td><td>PleI<' +
     '/td><td>&nbsp;GAGTC(4/5)</td></tr>\n<tr><td><input id="WDE_2' +
-    '9" onclick="wdeSelEnzymes(this, 29)" type="checkbox"></td><t' +
+    '9" data-enzyme="29" type="checkbox"></td><t' +
     'd style="text-align:right">- &nbsp;</td><td>BanI</td><td>&nb' +
     'sp;G^GYRCC</td><td>&nbsp;&nbsp;&nbsp;</td><td><input id="WDE' +
-    '_112" onclick="wdeSelEnzymes(this, 112)" type="checkbox"></t' +
+    '_112" data-enzyme="112" type="checkbox"></t' +
     'd><td style="text-align:right">- &nbsp;</td><td>EaeI</td><td' +
     '>&nbsp;Y^GGCCR</td><td>&nbsp;&nbsp;&nbsp;</td><td><input id=' +
-    '"WDE_195" onclick="wdeSelEnzymes(this, 195)" type="checkbox"' +
+    '"WDE_195" data-enzyme="195" type="checkbox"' +
     '></td><td style="text-align:right">- &nbsp;</td><td>PluTI</t' +
-    'd><td>&nbsp;GGCGC^C</td></tr>\n<tr><td><input id="WDE_30" on' +
-    'click="wdeSelEnzymes(this, 30)" type="checkbox"></td><td sty' +
+    'd><td>&nbsp;GGCGC^C</td></tr>\n<tr><td><input id="WDE_30" data-enzyme="30"' +
+    ' type="checkbox"></td><td sty' +
     'le="text-align:right">- &nbsp;</td><td>BanII</td><td>&nbsp;G' +
     'RGCY^C</td><td>&nbsp;&nbsp;&nbsp;</td><td><input id="WDE_113' +
-    '" onclick="wdeSelEnzymes(this, 113)" type="checkbox"></td><t' +
+    '" data-enzyme="113" type="checkbox"></td><t' +
     'd style="text-align:right">- &nbsp;</td><td>EagI</td><td>&nb' +
     'sp;C^GGCCG</td><td>&nbsp;&nbsp;&nbsp;</td><td><input id="WDE' +
-    '_196" onclick="wdeSelEnzymes(this, 196)" type="checkbox"></t' +
+    '_196" data-enzyme="196" type="checkbox"></t' +
     'd><td style="text-align:right">- &nbsp;</td><td>PmeI</td><td' +
-    '>&nbsp;GTTT^AAAC</td></tr>\n<tr><td><input id="WDE_31" oncli' +
-    'ck="wdeSelEnzymes(this, 31)" type="checkbox"></td><td style=' +
+    '>&nbsp;GTTT^AAAC</td></tr>\n<tr><td><input id="WDE_31" data-enzyme="31"' +
+    ' type="checkbox"></td><td style=' +
     '"text-align:right">- &nbsp;</td><td>BbrPI</td><td>&nbsp;CAC^' +
-    'GTG</td><td>&nbsp;&nbsp;&nbsp;</td><td><input id="WDE_114" o' +
-    'nclick="wdeSelEnzymes(this, 114)" type="checkbox"></td><td s' +
+    'GTG</td><td>&nbsp;&nbsp;&nbsp;</td><td><input id="WDE_114" data-enzyme="114"' +
+    ' type="checkbox"></td><td s' +
     'tyle="text-align:right">- &nbsp;</td><td>EarI</td><td>&nbsp;' +
     'CTCTTC(1/4)</td><td>&nbsp;&nbsp;&nbsp;</td><td><input id="WD' +
-    'E_197" onclick="wdeSelEnzymes(this, 197)" type="checkbox"></' +
+    'E_197" data-enzyme="197" type="checkbox"></' +
     'td><td style="text-align:right">- &nbsp;</td><td>PmlI</td><t' +
-    'd>&nbsp;CAC^GTG</td></tr>\n<tr><td><input id="WDE_32" onclic' +
-    'k="wdeSelEnzymes(this, 32)" type="checkbox"></td><td style="' +
+    'd>&nbsp;CAC^GTG</td></tr>\n<tr><td><input id="WDE_32" data-enzyme="32"' +
+    ' type="checkbox"></td><td style="' +
     'text-align:right">- &nbsp;</td><td>BbsI</td><td>&nbsp;GAAGAC' +
     '(2/6)</td><td>&nbsp;&nbsp;&nbsp;</td><td><input id="WDE_115"' +
-    ' onclick="wdeSelEnzymes(this, 115)" type="checkbox"></td><td' +
+    ' data-enzyme="115" type="checkbox"></td><td' +
     ' style="text-align:right">- &nbsp;</td><td>EciI</td><td>&nbs' +
     'p;GGCGGA(11/9)</td><td>&nbsp;&nbsp;&nbsp;</td><td><input id=' +
-    '"WDE_198" onclick="wdeSelEnzymes(this, 198)" type="checkbox"' +
+    '"WDE_198" data-enzyme="198" type="checkbox"' +
     '></td><td style="text-align:right">- &nbsp;</td><td>PpuMI</t' +
-    'd><td>&nbsp;RG^GWCCY</td></tr>\n<tr><td><input id="WDE_33" o' +
-    'nclick="wdeSelEnzymes(this, 33)" type="checkbox"></td><td st' +
+    'd><td>&nbsp;RG^GWCCY</td></tr>\n<tr><td><input id="WDE_33" data-enzyme="33"' +
+    ' type="checkbox"></td><td st' +
     'yle="text-align:right">- &nbsp;</td><td>BbvI</td><td>&nbsp;G' +
     'CAGC(8/12)</td><td>&nbsp;&nbsp;&nbsp;</td><td><input id="WDE' +
-    '_116" onclick="wdeSelEnzymes(this, 116)" type="checkbox"></t' +
+    '_116" data-enzyme="116" type="checkbox"></t' +
     'd><td style="text-align:right">- &nbsp;</td><td>Eco47III</td' +
     '><td>&nbsp;AGC^GCT</td><td>&nbsp;&nbsp;&nbsp;</td><td><input' +
-    ' id="WDE_199" onclick="wdeSelEnzymes(this, 199)" type="check' +
+    ' id="WDE_199" data-enzyme="199" type="check' +
     'box"></td><td style="text-align:right">- &nbsp;</td><td>PshA' +
     'I</td><td>&nbsp;GACNN^NNGTC</td></tr>\n<tr><td><input id="WD' +
-    'E_34" onclick="wdeSelEnzymes(this, 34)" type="checkbox"></td' +
+    'E_34" data-enzyme="34" type="checkbox"></td' +
     '><td style="text-align:right">- &nbsp;</td><td>BbvCI</td><td' +
     '>&nbsp;CCTCAGC(-5/-2)</td><td>&nbsp;&nbsp;&nbsp;</td><td><in' +
-    'put id="WDE_117" onclick="wdeSelEnzymes(this, 117)" type="ch' +
+    'put id="WDE_117" data-enzyme="117" type="ch' +
     'eckbox"></td><td style="text-align:right">- &nbsp;</td><td>E' +
     'coNI</td><td>&nbsp;CCTNN^NNNAGG</td><td>&nbsp;&nbsp;&nbsp;</' +
-    'td><td><input id="WDE_200" onclick="wdeSelEnzymes(this, 200)' +
-    '" type="checkbox"></td><td style="text-align:right">- &nbsp;' +
+    'td><td><input id="WDE_200" data-enzyme="200"' +
+    ' type="checkbox"></td><td style="text-align:right">- &nbsp;' +
     '</td><td>PsiI</td><td>&nbsp;TTA^TAA</td></tr>\n<tr><td><inpu' +
-    't id="WDE_35" onclick="wdeSelEnzymes(this, 35)" type="checkb' +
+    't id="WDE_35" data-enzyme="35" type="checkb' +
     'ox"></td><td style="text-align:right">- &nbsp;</td><td>BccI<' +
     '/td><td>&nbsp;CCATC(4/5)</td><td>&nbsp;&nbsp;&nbsp;</td><td>' +
-    '<input id="WDE_118" onclick="wdeSelEnzymes(this, 118)" type=' +
+    '<input id="WDE_118" data-enzyme="118" type=' +
     '"checkbox"></td><td style="text-align:right">- &nbsp;</td><t' +
     'd>EcoO109I</td><td>&nbsp;RG^GNCCY</td><td>&nbsp;&nbsp;&nbsp;' +
-    '</td><td><input id="WDE_201" onclick="wdeSelEnzymes(this, 20' +
-    '1)" type="checkbox"></td><td style="text-align:right">- &nbs' +
+    '</td><td><input id="WDE_201" data-enzyme="201"' +
+    ' type="checkbox"></td><td style="text-align:right">- &nbs' +
     'p;</td><td>PspGI</td><td>&nbsp;^CCWGG</td></tr>\n<tr><td><in' +
-    'put id="WDE_36" onclick="wdeSelEnzymes(this, 36)" type="chec' +
+    'put id="WDE_36" data-enzyme="36" type="chec' +
     'kbox"></td><td style="text-align:right">- &nbsp;</td><td>Bce' +
     'AI</td><td>&nbsp;ACGGC(12/14)</td><td>&nbsp;&nbsp;&nbsp;</td' +
-    '><td><input id="WDE_119" onclick="wdeSelEnzymes(this, 119)" ' +
+    '><td><input id="WDE_119" data-enzyme="119" ' +
     'type="checkbox"></td><td style="text-align:right">- &nbsp;</' +
     'td><td>EcoP15I</td><td>&nbsp;CAGCAG(25/27)</td><td>&nbsp;&nb' +
-    'sp;&nbsp;</td><td><input id="WDE_202" onclick="wdeSelEnzymes' +
-    '(this, 202)" type="checkbox"></td><td style="text-align:righ' +
+    'sp;&nbsp;</td><td><input id="WDE_202" data-enzyme="202"' +
+    ' type="checkbox"></td><td style="text-align:righ' +
     't">- &nbsp;</td><td>PspOMI</td><td>&nbsp;G^GGCCC</td></tr>\n' +
-    '<tr><td><input id="WDE_37" onclick="wdeSelEnzymes(this, 37)"' +
+    '<tr><td><input id="WDE_37" data-enzyme="37"' +
     ' type="checkbox"></td><td style="text-align:right">- &nbsp;<' +
     '/td><td>BciVI</td><td>&nbsp;GTATCC(6/5)</td><td>&nbsp;&nbsp;' +
-    '&nbsp;</td><td><input id="WDE_120" onclick="wdeSelEnzymes(th' +
-    'is, 120)" type="checkbox"></td><td style="text-align:right">' +
+    '&nbsp;</td><td><input id="WDE_120" data-enzyme="120"' +
+    ' type="checkbox"></td><td style="text-align:right">' +
     '- &nbsp;</td><td>EcoRI</td><td>&nbsp;G^AATTC</td><td>&nbsp;&' +
-    'nbsp;&nbsp;</td><td><input id="WDE_203" onclick="wdeSelEnzym' +
-    'es(this, 203)" type="checkbox"></td><td style="text-align:ri' +
+    'nbsp;&nbsp;</td><td><input id="WDE_203" data-enzyme="203"' +
+    ' type="checkbox"></td><td style="text-align:ri' +
     'ght">- &nbsp;</td><td>PspXI</td><td>&nbsp;VC^TCGAGB</td></tr' +
-    '>\n<tr><td><input id="WDE_38" onclick="wdeSelEnzymes(this, 3' +
-    '8)" type="checkbox"></td><td style="text-align:right">- &nbs' +
+    '>\n<tr><td><input id="WDE_38" data-enzyme="38"' +
+    ' type="checkbox"></td><td style="text-align:right">- &nbs' +
     'p;</td><td>BclI</td><td>&nbsp;T^GATCA</td><td>&nbsp;&nbsp;&n' +
-    'bsp;</td><td><input id="WDE_121" onclick="wdeSelEnzymes(this' +
-    ', 121)" type="checkbox"></td><td style="text-align:right">- ' +
+    'bsp;</td><td><input id="WDE_121" data-enzyme="121"' +
+    ' type="checkbox"></td><td style="text-align:right">- ' +
     '&nbsp;</td><td>EcoRV</td><td>&nbsp;GAT^ATC</td><td>&nbsp;&nb' +
-    'sp;&nbsp;</td><td><input id="WDE_204" onclick="wdeSelEnzymes' +
-    '(this, 204)" type="checkbox"></td><td style="text-align:righ' +
+    'sp;&nbsp;</td><td><input id="WDE_204" data-enzyme="204"' +
+    ' type="checkbox"></td><td style="text-align:righ' +
     't">- &nbsp;</td><td>PstI</td><td>&nbsp;CTGCA^G</td></tr>\n<t' +
-    'r><td><input id="WDE_39" onclick="wdeSelEnzymes(this, 39)" t' +
+    'r><td><input id="WDE_39" data-enzyme="39" t' +
     'ype="checkbox"></td><td style="text-align:right">- &nbsp;</t' +
     'd><td>BcoDI</td><td>&nbsp;GTCTC(1/5)</td><td>&nbsp;&nbsp;&nb' +
-    'sp;</td><td><input id="WDE_122" onclick="wdeSelEnzymes(this,' +
-    ' 122)" type="checkbox"></td><td style="text-align:right">- &' +
+    'sp;</td><td><input id="WDE_122" data-enzyme="122"' +
+    ' type="checkbox"></td><td style="text-align:right">- &' +
     'nbsp;</td><td>Eco53kI</td><td>&nbsp;GAG^CTC</td><td>&nbsp;&n' +
-    'bsp;&nbsp;</td><td><input id="WDE_205" onclick="wdeSelEnzyme' +
-    's(this, 205)" type="checkbox"></td><td style="text-align:rig' +
+    'bsp;&nbsp;</td><td><input id="WDE_205" data-enzyme="205"' +
+    ' type="checkbox"></td><td style="text-align:rig' +
     'ht">- &nbsp;</td><td>PvuI</td><td>&nbsp;CGAT^CG</td></tr>\n<' +
-    'tr><td><input id="WDE_40" onclick="wdeSelEnzymes(this, 40)" ' +
+    'tr><td><input id="WDE_40" data-enzyme="40" ' +
     'type="checkbox"></td><td style="text-align:right">- &nbsp;</' +
     'td><td>BfaI</td><td>&nbsp;C^TAG</td><td>&nbsp;&nbsp;&nbsp;</' +
-    'td><td><input id="WDE_123" onclick="wdeSelEnzymes(this, 123)' +
-    '" type="checkbox"></td><td style="text-align:right">- &nbsp;' +
+    'td><td><input id="WDE_123" data-enzyme="123"' +
+    ' type="checkbox"></td><td style="text-align:right">- &nbsp;' +
     '</td><td>FatI</td><td>&nbsp;^CATG</td><td>&nbsp;&nbsp;&nbsp;' +
-    '</td><td><input id="WDE_206" onclick="wdeSelEnzymes(this, 20' +
-    '6)" type="checkbox"></td><td style="text-align:right">- &nbs' +
+    '</td><td><input id="WDE_206" data-enzyme="206"' +
+    ' type="checkbox"></td><td style="text-align:right">- &nbs' +
     'p;</td><td>PvuII</td><td>&nbsp;CAG^CTG</td></tr>\n<tr><td><i' +
-    'nput id="WDE_41" onclick="wdeSelEnzymes(this, 41)" type="che' +
+    'nput id="WDE_41" data-enzyme="41" type="che' +
     'ckbox"></td><td style="text-align:right">- &nbsp;</td><td>Bf' +
     'rI</td><td>&nbsp;C^TTAAG</td><td>&nbsp;&nbsp;&nbsp;</td><td>' +
-    '<input id="WDE_124" onclick="wdeSelEnzymes(this, 124)" type=' +
+    '<input id="WDE_124" data-enzyme="124" type=' +
     '"checkbox"></td><td style="text-align:right">- &nbsp;</td><t' +
     'd>FauI</td><td>&nbsp;CCCGC(4/6)</td><td>&nbsp;&nbsp;&nbsp;</' +
-    'td><td><input id="WDE_207" onclick="wdeSelEnzymes(this, 207)' +
-    '" type="checkbox"></td><td style="text-align:right">- &nbsp;' +
+    'td><td><input id="WDE_207" data-enzyme="207"' +
+    ' type="checkbox"></td><td style="text-align:right">- &nbsp;' +
     '</td><td>RsaI</td><td>&nbsp;GT^AC</td></tr>\n<tr><td><input ' +
-    'id="WDE_42" onclick="wdeSelEnzymes(this, 42)" type="checkbox' +
+    'id="WDE_42" data-enzyme="42" type="checkbox' +
     '"></td><td style="text-align:right">- &nbsp;</td><td>BfuAI</' +
     'td><td>&nbsp;ACCTGC(4/8)</td><td>&nbsp;&nbsp;&nbsp;</td><td>' +
-    '<input id="WDE_125" onclick="wdeSelEnzymes(this, 125)" type=' +
+    '<input id="WDE_125" data-enzyme="125" type=' +
     '"checkbox"></td><td style="text-align:right">- &nbsp;</td><t' +
     'd>Fnu4HI</td><td>&nbsp;GC^NGC</td><td>&nbsp;&nbsp;&nbsp;</td' +
-    '><td><input id="WDE_208" onclick="wdeSelEnzymes(this, 208)" ' +
+    '><td><input id="WDE_208" data-enzyme="208" ' +
     'type="checkbox"></td><td style="text-align:right">- &nbsp;</' +
     'td><td>RsrII</td><td>&nbsp;CG^GWCCG</td></tr>\n<tr><td><inpu' +
-    't id="WDE_43" onclick="wdeSelEnzymes(this, 43)" type="checkb' +
+    't id="WDE_43" data-enzyme="43" type="checkb' +
     'ox"></td><td style="text-align:right">- &nbsp;</td><td>BfuCI' +
     '</td><td>&nbsp;^GATC</td><td>&nbsp;&nbsp;&nbsp;</td><td><inp' +
-    'ut id="WDE_126" onclick="wdeSelEnzymes(this, 126)" type="che' +
+    'ut id="WDE_126" data-enzyme="126" type="che' +
     'ckbox"></td><td style="text-align:right">- &nbsp;</td><td>Fo' +
     'kI</td><td>&nbsp;GGATG(9/13)</td><td>&nbsp;&nbsp;&nbsp;</td>' +
-    '<td><input id="WDE_209" onclick="wdeSelEnzymes(this, 209)" t' +
+    '<td><input id="WDE_209" data-enzyme="209" t' +
     'ype="checkbox"></td><td style="text-align:right">- &nbsp;</t' +
     'd><td>SacI</td><td>&nbsp;GAGCT^C</td></tr>\n<tr><td><input i' +
-    'd="WDE_44" onclick="wdeSelEnzymes(this, 44)" type="checkbox"' +
+    'd="WDE_44" data-enzyme="44" type="checkbox"' +
     '></td><td style="text-align:right">- &nbsp;</td><td>BglI</td' +
     '><td>&nbsp;GCCNNNN^NGGC</td><td>&nbsp;&nbsp;&nbsp;</td><td><' +
-    'input id="WDE_127" onclick="wdeSelEnzymes(this, 127)" type="' +
+    'input id="WDE_127" data-enzyme="127" type="' +
     'checkbox"></td><td style="text-align:right">- &nbsp;</td><td' +
     '>FseI</td><td>&nbsp;GGCCGG^CC</td><td>&nbsp;&nbsp;&nbsp;</td' +
-    '><td><input id="WDE_210" onclick="wdeSelEnzymes(this, 210)" ' +
+    '><td><input id="WDE_210" data-enzyme="210" ' +
     'type="checkbox"></td><td style="text-align:right">- &nbsp;</' +
     'td><td>SacII</td><td>&nbsp;CCGC^GG</td></tr>\n<tr><td><input' +
-    ' id="WDE_45" onclick="wdeSelEnzymes(this, 45)" type="checkbo' +
+    ' id="WDE_45" data-enzyme="45" type="checkbo' +
     'x"></td><td style="text-align:right">- &nbsp;</td><td>BglII<' +
     '/td><td>&nbsp;A^GATCT</td><td>&nbsp;&nbsp;&nbsp;</td><td><in' +
-    'put id="WDE_128" onclick="wdeSelEnzymes(this, 128)" type="ch' +
+    'put id="WDE_128" data-enzyme="128" type="ch' +
     'eckbox"></td><td style="text-align:right">- &nbsp;</td><td>F' +
     'spI</td><td>&nbsp;TGC^GCA</td><td>&nbsp;&nbsp;&nbsp;</td><td' +
-    '><input id="WDE_211" onclick="wdeSelEnzymes(this, 211)" type' +
+    '><input id="WDE_211" data-enzyme="211" type' +
     '="checkbox"></td><td style="text-align:right">- &nbsp;</td><' +
     'td>SalI</td><td>&nbsp;G^TCGAC</td></tr>\n<tr><td><input id="' +
-    'WDE_46" onclick="wdeSelEnzymes(this, 46)" type="checkbox"></' +
+    'WDE_46" data-enzyme="46" type="checkbox"></' +
     'td><td style="text-align:right">- &nbsp;</td><td>BlnI</td><t' +
     'd>&nbsp;C^CTAGG</td><td>&nbsp;&nbsp;&nbsp;</td><td><input id' +
-    '="WDE_129" onclick="wdeSelEnzymes(this, 129)" type="checkbox' +
+    '="WDE_129" data-enzyme="129" type="checkbox' +
     '"></td><td style="text-align:right">- &nbsp;</td><td>HaeII</' +
     'td><td>&nbsp;RGCGC^Y</td><td>&nbsp;&nbsp;&nbsp;</td><td><inp' +
-    'ut id="WDE_212" onclick="wdeSelEnzymes(this, 212)" type="che' +
+    'ut id="WDE_212" data-enzyme="212" type="che' +
     'ckbox"></td><td style="text-align:right">- &nbsp;</td><td>Sa' +
     'pI</td><td>&nbsp;GCTCTTC(1/4)</td></tr>\n<tr><td><input id="' +
-    'WDE_47" onclick="wdeSelEnzymes(this, 47)" type="checkbox"></' +
+    'WDE_47" data-enzyme="47" type="checkbox"></' +
     'td><td style="text-align:right">- &nbsp;</td><td>BlpI</td><t' +
     'd>&nbsp;GC^TNAGC</td><td>&nbsp;&nbsp;&nbsp;</td><td><input i' +
-    'd="WDE_130" onclick="wdeSelEnzymes(this, 130)" type="checkbo' +
+    'd="WDE_130" data-enzyme="130" type="checkbo' +
     'x"></td><td style="text-align:right">- &nbsp;</td><td>HaeIII' +
     '</td><td>&nbsp;GG^CC</td><td>&nbsp;&nbsp;&nbsp;</td><td><inp' +
-    'ut id="WDE_213" onclick="wdeSelEnzymes(this, 213)" type="che' +
+    'ut id="WDE_213" data-enzyme="213" type="che' +
     'ckbox"></td><td style="text-align:right">- &nbsp;</td><td>Sa' +
     'u96I</td><td>&nbsp;G^GNCC</td></tr>\n<tr><td><input id="WDE_' +
-    '48" onclick="wdeSelEnzymes(this, 48)" type="checkbox"></td><' +
+    '48" data-enzyme="48" type="checkbox"></td><' +
     'td style="text-align:right">- &nbsp;</td><td>BmgBI</td><td>&' +
     'nbsp;CACGTC(-3/-3)</td><td>&nbsp;&nbsp;&nbsp;</td><td><input' +
-    ' id="WDE_131" onclick="wdeSelEnzymes(this, 131)" type="check' +
+    ' id="WDE_131" data-enzyme="131" type="check' +
     'box"></td><td style="text-align:right">- &nbsp;</td><td>HgaI' +
     '</td><td>&nbsp;GACGC(5/10)</td><td>&nbsp;&nbsp;&nbsp;</td><t' +
-    'd><input id="WDE_214" onclick="wdeSelEnzymes(this, 214)" typ' +
+    'd><input id="WDE_214" data-enzyme="214" typ' +
     'e="checkbox"></td><td style="text-align:right">- &nbsp;</td>' +
     '<td>Sau3AI</td><td>&nbsp;^GATC</td></tr>\n<tr><td><input id=' +
-    '"WDE_49" onclick="wdeSelEnzymes(this, 49)" type="checkbox"><' +
+    '"WDE_49" data-enzyme="49" type="checkbox"><' +
     '/td><td style="text-align:right">- &nbsp;</td><td>BmrI</td><' +
     'td>&nbsp;ACTGGG(5/4)</td><td>&nbsp;&nbsp;&nbsp;</td><td><inp' +
-    'ut id="WDE_132" onclick="wdeSelEnzymes(this, 132)" type="che' +
+    'ut id="WDE_132" data-enzyme="132" type="che' +
     'ckbox"></td><td style="text-align:right">- &nbsp;</td><td>Hh' +
     'aI</td><td>&nbsp;GCG^C</td><td>&nbsp;&nbsp;&nbsp;</td><td><i' +
-    'nput id="WDE_215" onclick="wdeSelEnzymes(this, 215)" type="c' +
+    'nput id="WDE_215" data-enzyme="215" type="c' +
     'heckbox"></td><td style="text-align:right">- &nbsp;</td><td>' +
     'SbfI</td><td>&nbsp;CCTGCA^GG</td></tr>\n<tr><td><input id="W' +
-    'DE_50" onclick="wdeSelEnzymes(this, 50)" type="checkbox"></t' +
+    'DE_50" data-enzyme="50" type="checkbox"></t' +
     'd><td style="text-align:right">- &nbsp;</td><td>BmtI</td><td' +
     '>&nbsp;GCTAG^C</td><td>&nbsp;&nbsp;&nbsp;</td><td><input id=' +
-    '"WDE_133" onclick="wdeSelEnzymes(this, 133)" type="checkbox"' +
+    '"WDE_133" data-enzyme="133" type="checkbox"' +
     '></td><td style="text-align:right">- &nbsp;</td><td>HinP1I</' +
     'td><td>&nbsp;G^CGC</td><td>&nbsp;&nbsp;&nbsp;</td><td><input' +
-    ' id="WDE_216" onclick="wdeSelEnzymes(this, 216)" type="check' +
+    ' id="WDE_216" data-enzyme="216" type="check' +
     'box"></td><td style="text-align:right">- &nbsp;</td><td>ScaI' +
     '</td><td>&nbsp;AGT^ACT</td></tr>\n<tr><td><input id="WDE_51"' +
-    ' onclick="wdeSelEnzymes(this, 51)" type="checkbox"></td><td ' +
+    ' data-enzyme="51" type="checkbox"></td><td ' +
     'style="text-align:right">- &nbsp;</td><td>BpmI</td><td>&nbsp' +
     ';CTGGAG(16/14)</td><td>&nbsp;&nbsp;&nbsp;</td><td><input id=' +
-    '"WDE_134" onclick="wdeSelEnzymes(this, 134)" type="checkbox"' +
+    '"WDE_134" data-enzyme="134" type="checkbox"' +
     '></td><td style="text-align:right">- &nbsp;</td><td>HincII</' +
     'td><td>&nbsp;GTY^RAC</td><td>&nbsp;&nbsp;&nbsp;</td><td><inp' +
-    'ut id="WDE_217" onclick="wdeSelEnzymes(this, 217)" type="che' +
+    'ut id="WDE_217" data-enzyme="217" type="che' +
     'ckbox"></td><td style="text-align:right">- &nbsp;</td><td>Sc' +
     'rFI</td><td>&nbsp;CC^NGG</td></tr>\n<tr><td><input id="WDE_5' +
-    '2" onclick="wdeSelEnzymes(this, 52)" type="checkbox"></td><t' +
+    '2" data-enzyme="52" type="checkbox"></td><t' +
     'd style="text-align:right">- &nbsp;</td><td>Bpu10I</td><td>&' +
     'nbsp;CCTNAGC(-5/-2)</td><td>&nbsp;&nbsp;&nbsp;</td><td><inpu' +
-    't id="WDE_135" onclick="wdeSelEnzymes(this, 135)" type="chec' +
+    't id="WDE_135" data-enzyme="135" type="chec' +
     'kbox"></td><td style="text-align:right">- &nbsp;</td><td>Hin' +
     'dII</td><td>&nbsp;GTY^RAC</td><td>&nbsp;&nbsp;&nbsp;</td><td' +
-    '><input id="WDE_218" onclick="wdeSelEnzymes(this, 218)" type' +
+    '><input id="WDE_218" data-enzyme="218" type' +
     '="checkbox"></td><td style="text-align:right">- &nbsp;</td><' +
     'td>SexAI</td><td>&nbsp;A^CCWGGT</td></tr>\n<tr><td><input id' +
-    '="WDE_53" onclick="wdeSelEnzymes(this, 53)" type="checkbox">' +
+    '="WDE_53" data-enzyme="53" type="checkbox">' +
     '</td><td style="text-align:right">- &nbsp;</td><td>BpuEI</td' +
     '><td>&nbsp;CTTGAG(16/14)</td><td>&nbsp;&nbsp;&nbsp;</td><td>' +
-    '<input id="WDE_136" onclick="wdeSelEnzymes(this, 136)" type=' +
+    '<input id="WDE_136" data-enzyme="136" type=' +
     '"checkbox"></td><td style="text-align:right">- &nbsp;</td><t' +
     'd>HindIII</td><td>&nbsp;A^AGCTT</td><td>&nbsp;&nbsp;&nbsp;</' +
-    'td><td><input id="WDE_219" onclick="wdeSelEnzymes(this, 219)' +
-    '" type="checkbox"></td><td style="text-align:right">- &nbsp;' +
+    'td><td><input id="WDE_219" data-enzyme="219"' +
+    ' type="checkbox"></td><td style="text-align:right">- &nbsp;' +
     '</td><td>SfaNI</td><td>&nbsp;GCATC(5/9)</td></tr>\n<tr><td><' +
-    'input id="WDE_54" onclick="wdeSelEnzymes(this, 54)" type="ch' +
+    'input id="WDE_54" data-enzyme="54" type="ch' +
     'eckbox"></td><td style="text-align:right">- &nbsp;</td><td>B' +
     'saI</td><td>&nbsp;GGTCTC(1/5)</td><td>&nbsp;&nbsp;&nbsp;</td' +
-    '><td><input id="WDE_137" onclick="wdeSelEnzymes(this, 137)" ' +
+    '><td><input id="WDE_137" data-enzyme="137" ' +
     'type="checkbox"></td><td style="text-align:right">- &nbsp;</' +
     'td><td>HinfI</td><td>&nbsp;G^ANTC</td><td>&nbsp;&nbsp;&nbsp;' +
-    '</td><td><input id="WDE_220" onclick="wdeSelEnzymes(this, 22' +
-    '0)" type="checkbox"></td><td style="text-align:right">- &nbs' +
+    '</td><td><input id="WDE_220" data-enzyme="220"' +
+    ' type="checkbox"></td><td style="text-align:right">- &nbs' +
     'p;</td><td>SfcI</td><td>&nbsp;C^TRYAG</td></tr>\n<tr><td><in' +
-    'put id="WDE_55" onclick="wdeSelEnzymes(this, 55)" type="chec' +
+    'put id="WDE_55" data-enzyme="55" type="chec' +
     'kbox"></td><td style="text-align:right">- &nbsp;</td><td>Bsa' +
     'AI</td><td>&nbsp;YAC^GTR</td><td>&nbsp;&nbsp;&nbsp;</td><td>' +
-    '<input id="WDE_138" onclick="wdeSelEnzymes(this, 138)" type=' +
+    '<input id="WDE_138" data-enzyme="138" type=' +
     '"checkbox"></td><td style="text-align:right">- &nbsp;</td><t' +
     'd>HpaI</td><td>&nbsp;GTT^AAC</td><td>&nbsp;&nbsp;&nbsp;</td>' +
-    '<td><input id="WDE_221" onclick="wdeSelEnzymes(this, 221)" t' +
+    '<td><input id="WDE_221" data-enzyme="221" t' +
     'ype="checkbox"></td><td style="text-align:right">- &nbsp;</t' +
     'd><td>SfoI</td><td>&nbsp;GGC^GCC</td></tr>\n<tr><td><input i' +
-    'd="WDE_56" onclick="wdeSelEnzymes(this, 56)" type="checkbox"' +
+    'd="WDE_56" data-enzyme="56" type="checkbox"' +
     '></td><td style="text-align:right">- &nbsp;</td><td>BsaBI</t' +
     'd><td>&nbsp;GATNN^NNATC</td><td>&nbsp;&nbsp;&nbsp;</td><td><' +
-    'input id="WDE_139" onclick="wdeSelEnzymes(this, 139)" type="' +
+    'input id="WDE_139" data-enzyme="139" type="' +
     'checkbox"></td><td style="text-align:right">- &nbsp;</td><td' +
     '>HpaII</td><td>&nbsp;C^CGG</td><td>&nbsp;&nbsp;&nbsp;</td><t' +
-    'd><input id="WDE_222" onclick="wdeSelEnzymes(this, 222)" typ' +
+    'd><input id="WDE_222" data-enzyme="222" typ' +
     'e="checkbox"></td><td style="text-align:right">- &nbsp;</td>' +
     '<td>SfuI</td><td>&nbsp;TT^CGAA</td></tr>\n<tr><td><input id=' +
-    '"WDE_57" onclick="wdeSelEnzymes(this, 57)" type="checkbox"><' +
+    '"WDE_57" data-enzyme="57" type="checkbox"><' +
     '/td><td style="text-align:right">- &nbsp;</td><td>BsaHI</td>' +
     '<td>&nbsp;GR^CGYC</td><td>&nbsp;&nbsp;&nbsp;</td><td><input ' +
-    'id="WDE_140" onclick="wdeSelEnzymes(this, 140)" type="checkb' +
+    'id="WDE_140" data-enzyme="140" type="checkb' +
     'ox"></td><td style="text-align:right">- &nbsp;</td><td>HphI<' +
     '/td><td>&nbsp;GGTGA(8/7)</td><td>&nbsp;&nbsp;&nbsp;</td><td>' +
-    '<input id="WDE_223" onclick="wdeSelEnzymes(this, 223)" type=' +
+    '<input id="WDE_223" data-enzyme="223" type=' +
     '"checkbox"></td><td style="text-align:right">- &nbsp;</td><t' +
     'd>SgrAI</td><td>&nbsp;CR^CCGGYG</td></tr>\n<tr><td><input id' +
-    '="WDE_58" onclick="wdeSelEnzymes(this, 58)" type="checkbox">' +
+    '="WDE_58" data-enzyme="58" type="checkbox">' +
     '</td><td style="text-align:right">- &nbsp;</td><td>BsaJI</td' +
     '><td>&nbsp;C^CNNGG</td><td>&nbsp;&nbsp;&nbsp;</td><td><input' +
-    ' id="WDE_141" onclick="wdeSelEnzymes(this, 141)" type="check' +
+    ' id="WDE_141" data-enzyme="141" type="check' +
     'box"></td><td style="text-align:right">- &nbsp;</td><td>Hpy9' +
     '9I</td><td>&nbsp;CGWCG^</td><td>&nbsp;&nbsp;&nbsp;</td><td><' +
-    'input id="WDE_224" onclick="wdeSelEnzymes(this, 224)" type="' +
+    'input id="WDE_224" data-enzyme="224" type="' +
     'checkbox"></td><td style="text-align:right">- &nbsp;</td><td' +
     '>SmaI</td><td>&nbsp;CCC^GGG</td></tr>\n<tr><td><input id="WD' +
-    'E_59" onclick="wdeSelEnzymes(this, 59)" type="checkbox"></td' +
+    'E_59" data-enzyme="59" type="checkbox"></td' +
     '><td style="text-align:right">- &nbsp;</td><td>BsaWI</td><td' +
     '>&nbsp;W^CCGGW</td><td>&nbsp;&nbsp;&nbsp;</td><td><input id=' +
-    '"WDE_142" onclick="wdeSelEnzymes(this, 142)" type="checkbox"' +
+    '"WDE_142" data-enzyme="142" type="checkbox"' +
     '></td><td style="text-align:right">- &nbsp;</td><td>Hpy166II' +
     '</td><td>&nbsp;GTN^NAC</td><td>&nbsp;&nbsp;&nbsp;</td><td><i' +
-    'nput id="WDE_225" onclick="wdeSelEnzymes(this, 225)" type="c' +
+    'nput id="WDE_225" data-enzyme="225" type="c' +
     'heckbox"></td><td style="text-align:right">- &nbsp;</td><td>' +
     'SmlI</td><td>&nbsp;C^TYRAG</td></tr>\n<tr><td><input id="WDE' +
-    '_60" onclick="wdeSelEnzymes(this, 60)" type="checkbox"></td>' +
+    '_60" data-enzyme="60" type="checkbox"></td>' +
     '<td style="text-align:right">- &nbsp;</td><td>BsaXI</td><td>' +
     '&nbsp;(9/12)ACNNNNNCTCC(10/7)</td><td>&nbsp;&nbsp;&nbsp;</td' +
-    '><td><input id="WDE_143" onclick="wdeSelEnzymes(this, 143)" ' +
+    '><td><input id="WDE_143" data-enzyme="143" ' +
     'type="checkbox"></td><td style="text-align:right">- &nbsp;</' +
     'td><td>Hpy188I</td><td>&nbsp;TCN^GA</td><td>&nbsp;&nbsp;&nbs' +
-    'p;</td><td><input id="WDE_226" onclick="wdeSelEnzymes(this, ' +
-    '226)" type="checkbox"></td><td style="text-align:right">- &n' +
+    'p;</td><td><input id="WDE_226" data-enzyme="226"' +
+    ' type="checkbox"></td><td style="text-align:right">- &n' +
     'bsp;</td><td>SnaBI</td><td>&nbsp;TAC^GTA</td></tr>\n<tr><td>' +
-    '<input id="WDE_61" onclick="wdeSelEnzymes(this, 61)" type="c' +
+    '<input id="WDE_61" data-enzyme="61" type="c' +
     'heckbox"></td><td style="text-align:right">- &nbsp;</td><td>' +
     'BseRI</td><td>&nbsp;GAGGAG(10/8)</td><td>&nbsp;&nbsp;&nbsp;<' +
-    '/td><td><input id="WDE_144" onclick="wdeSelEnzymes(this, 144' +
-    ')" type="checkbox"></td><td style="text-align:right">- &nbsp' +
+    '/td><td><input id="WDE_144" data-enzyme="144"' +
+    ' type="checkbox"></td><td style="text-align:right">- &nbsp' +
     ';</td><td>Hpy188III</td><td>&nbsp;TC^NNGA</td><td>&nbsp;&nbs' +
-    'p;&nbsp;</td><td><input id="WDE_227" onclick="wdeSelEnzymes(' +
-    'this, 227)" type="checkbox"></td><td style="text-align:right' +
+    'p;&nbsp;</td><td><input id="WDE_227" data-enzyme="227"' +
+    ' type="checkbox"></td><td style="text-align:right' +
     '">- &nbsp;</td><td>SpeI</td><td>&nbsp;A^CTAGT</td></tr>\n<tr' +
-    '><td><input id="WDE_62" onclick="wdeSelEnzymes(this, 62)" ty' +
+    '><td><input id="WDE_62" data-enzyme="62" ty' +
     'pe="checkbox"></td><td style="text-align:right">- &nbsp;</td' +
     '><td>BseYI</td><td>&nbsp;CCCAGC(-5/-1)</td><td>&nbsp;&nbsp;&' +
-    'nbsp;</td><td><input id="WDE_145" onclick="wdeSelEnzymes(thi' +
-    's, 145)" type="checkbox"></td><td style="text-align:right">-' +
+    'nbsp;</td><td><input id="WDE_145" data-enzyme="145"' +
+    ' type="checkbox"></td><td style="text-align:right">-' +
     ' &nbsp;</td><td>HpyAV</td><td>&nbsp;CCTTC(6/5)</td><td>&nbsp' +
-    ';&nbsp;&nbsp;</td><td><input id="WDE_228" onclick="wdeSelEnz' +
-    'ymes(this, 228)" type="checkbox"></td><td style="text-align:' +
+    ';&nbsp;&nbsp;</td><td><input id="WDE_228" data-enzyme="228"' +
+    ' type="checkbox"></td><td style="text-align:' +
     'right">- &nbsp;</td><td>SphI</td><td>&nbsp;GCATG^C</td></tr>' +
-    '\n<tr><td><input id="WDE_63" onclick="wdeSelEnzymes(this, 63' +
-    ')" type="checkbox"></td><td style="text-align:right">- &nbsp' +
+    '\n<tr><td><input id="WDE_63" data-enzyme="63"' +
+    ' type="checkbox"></td><td style="text-align:right">- &nbsp' +
     ';</td><td>BsgI</td><td>&nbsp;GTGCAG(16/14)</td><td>&nbsp;&nb' +
-    'sp;&nbsp;</td><td><input id="WDE_146" onclick="wdeSelEnzymes' +
-    '(this, 146)" type="checkbox"></td><td style="text-align:righ' +
+    'sp;&nbsp;</td><td><input id="WDE_146" data-enzyme="146"' +
+    ' type="checkbox"></td><td style="text-align:righ' +
     't">- &nbsp;</td><td>HpyCH4III</td><td>&nbsp;ACN^GT</td><td>&' +
-    'nbsp;&nbsp;&nbsp;</td><td><input id="WDE_229" onclick="wdeSe' +
-    'lEnzymes(this, 229)" type="checkbox"></td><td style="text-al' +
+    'nbsp;&nbsp;&nbsp;</td><td><input id="WDE_229" data-enzyme="229"' +
+    ' type="checkbox"></td><td style="text-al' +
     'ign:right">- &nbsp;</td><td>SrfI</td><td>&nbsp;GCCC^GGGC</td' +
-    '></tr>\n<tr><td><input id="WDE_64" onclick="wdeSelEnzymes(th' +
-    'is, 64)" type="checkbox"></td><td style="text-align:right">-' +
+    '></tr>\n<tr><td><input id="WDE_64" data-enzyme="64"' +
+    ' type="checkbox"></td><td style="text-align:right">-' +
     ' &nbsp;</td><td>BsiEI</td><td>&nbsp;CGRY^CG</td><td>&nbsp;&n' +
-    'bsp;&nbsp;</td><td><input id="WDE_147" onclick="wdeSelEnzyme' +
-    's(this, 147)" type="checkbox"></td><td style="text-align:rig' +
+    'bsp;&nbsp;</td><td><input id="WDE_147" data-enzyme="147"' +
+    ' type="checkbox"></td><td style="text-align:rig' +
     'ht">- &nbsp;</td><td>HpyCH4IV</td><td>&nbsp;A^CGT</td><td>&n' +
-    'bsp;&nbsp;&nbsp;</td><td><input id="WDE_230" onclick="wdeSel' +
-    'Enzymes(this, 230)" type="checkbox"></td><td style="text-ali' +
+    'bsp;&nbsp;&nbsp;</td><td><input id="WDE_230" data-enzyme="230"' +
+    ' type="checkbox"></td><td style="text-ali' +
     'gn:right">- &nbsp;</td><td>SspI</td><td>&nbsp;AAT^ATT</td></' +
-    'tr>\n<tr><td><input id="WDE_65" onclick="wdeSelEnzymes(this,' +
-    ' 65)" type="checkbox"></td><td style="text-align:right">- &n' +
+    'tr>\n<tr><td><input id="WDE_65" data-enzyme="65"' +
+    ' type="checkbox"></td><td style="text-align:right">- &n' +
     'bsp;</td><td>BsiHKAI</td><td>&nbsp;GWGCW^C</td><td>&nbsp;&nb' +
-    'sp;&nbsp;</td><td><input id="WDE_148" onclick="wdeSelEnzymes' +
-    '(this, 148)" type="checkbox"></td><td style="text-align:righ' +
+    'sp;&nbsp;</td><td><input id="WDE_148" data-enzyme="148"' +
+    ' type="checkbox"></td><td style="text-align:righ' +
     't">- &nbsp;</td><td>HpyCH4V</td><td>&nbsp;TG^CA</td><td>&nbs' +
-    'p;&nbsp;&nbsp;</td><td><input id="WDE_231" onclick="wdeSelEn' +
-    'zymes(this, 231)" type="checkbox"></td><td style="text-align' +
+    'p;&nbsp;&nbsp;</td><td><input id="WDE_231" data-enzyme="231"' +
+    ' type="checkbox"></td><td style="text-align' +
     ':right">- &nbsp;</td><td>StuI</td><td>&nbsp;AGG^CCT</td></tr' +
-    '>\n<tr><td><input id="WDE_66" onclick="wdeSelEnzymes(this, 6' +
-    '6)" type="checkbox"></td><td style="text-align:right">- &nbs' +
+    '>\n<tr><td><input id="WDE_66" data-enzyme="66"' +
+    ' type="checkbox"></td><td style="text-align:right">- &nbs' +
     'p;</td><td>BsiWI</td><td>&nbsp;C^GTACG</td><td>&nbsp;&nbsp;&' +
-    'nbsp;</td><td><input id="WDE_149" onclick="wdeSelEnzymes(thi' +
-    's, 149)" type="checkbox"></td><td style="text-align:right">-' +
+    'nbsp;</td><td><input id="WDE_149" data-enzyme="149"' +
+    ' type="checkbox"></td><td style="text-align:right">-' +
     ' &nbsp;</td><td>KasI</td><td>&nbsp;G^GCGCC</td><td>&nbsp;&nb' +
-    'sp;&nbsp;</td><td><input id="WDE_232" onclick="wdeSelEnzymes' +
-    '(this, 232)" type="checkbox"></td><td style="text-align:righ' +
+    'sp;&nbsp;</td><td><input id="WDE_232" data-enzyme="232"' +
+    ' type="checkbox"></td><td style="text-align:righ' +
     't">- &nbsp;</td><td>StyI</td><td>&nbsp;C^CWWGG</td></tr>\n<t' +
-    'r><td><input id="WDE_67" onclick="wdeSelEnzymes(this, 67)" t' +
+    'r><td><input id="WDE_67" data-enzyme="67" t' +
     'ype="checkbox"></td><td style="text-align:right">- &nbsp;</t' +
     'd><td>BslI</td><td>&nbsp;CCNNNNN^NNGG</td><td>&nbsp;&nbsp;&n' +
-    'bsp;</td><td><input id="WDE_150" onclick="wdeSelEnzymes(this' +
-    ', 150)" type="checkbox"></td><td style="text-align:right">- ' +
+    'bsp;</td><td><input id="WDE_150" data-enzyme="150"' +
+    ' type="checkbox"></td><td style="text-align:right">- ' +
     '&nbsp;</td><td>KpnI</td><td>&nbsp;GGTAC^C</td><td>&nbsp;&nbs' +
-    'p;&nbsp;</td><td><input id="WDE_233" onclick="wdeSelEnzymes(' +
-    'this, 233)" type="checkbox"></td><td style="text-align:right' +
+    'p;&nbsp;</td><td><input id="WDE_233" data-enzyme="233"' +
+    ' type="checkbox"></td><td style="text-align:right' +
     '">- &nbsp;</td><td>StyD4I</td><td>&nbsp;^CCNGG</td></tr>\n<t' +
-    'r><td><input id="WDE_68" onclick="wdeSelEnzymes(this, 68)" t' +
+    'r><td><input id="WDE_68" data-enzyme="68" t' +
     'ype="checkbox"></td><td style="text-align:right">- &nbsp;</t' +
     'd><td>BsmI</td><td>&nbsp;GAATGC(1/-1)</td><td>&nbsp;&nbsp;&n' +
-    'bsp;</td><td><input id="WDE_151" onclick="wdeSelEnzymes(this' +
-    ', 151)" type="checkbox"></td><td style="text-align:right">- ' +
+    'bsp;</td><td><input id="WDE_151" data-enzyme="151"' +
+    ' type="checkbox"></td><td style="text-align:right">- ' +
     '&nbsp;</td><td>KspI</td><td>&nbsp;CCGC^GG</td><td>&nbsp;&nbs' +
-    'p;&nbsp;</td><td><input id="WDE_234" onclick="wdeSelEnzymes(' +
-    'this, 234)" type="checkbox"></td><td style="text-align:right' +
+    'p;&nbsp;</td><td><input id="WDE_234" data-enzyme="234"' +
+    ' type="checkbox"></td><td style="text-align:right' +
     '">- &nbsp;</td><td>SwaI</td><td>&nbsp;ATTT^AAAT</td></tr>\n<' +
-    'tr><td><input id="WDE_69" onclick="wdeSelEnzymes(this, 69)" ' +
+    'tr><td><input id="WDE_69" data-enzyme="69" ' +
     'type="checkbox"></td><td style="text-align:right">- &nbsp;</' +
     'td><td>BsmAI</td><td>&nbsp;GTCTC(1/5)</td><td>&nbsp;&nbsp;&n' +
-    'bsp;</td><td><input id="WDE_152" onclick="wdeSelEnzymes(this' +
-    ', 152)" type="checkbox"></td><td style="text-align:right">- ' +
+    'bsp;</td><td><input id="WDE_152" data-enzyme="152"' +
+    ' type="checkbox"></td><td style="text-align:right">- ' +
     '&nbsp;</td><td>MaeI</td><td>&nbsp;C^TAG</td><td>&nbsp;&nbsp;' +
-    '&nbsp;</td><td><input id="WDE_235" onclick="wdeSelEnzymes(th' +
-    'is, 235)" type="checkbox"></td><td style="text-align:right">' +
+    '&nbsp;</td><td><input id="WDE_235" data-enzyme="235"' +
+    ' type="checkbox"></td><td style="text-align:right">' +
     '- &nbsp;</td><td>TaqI</td><td>&nbsp;T^CGA</td></tr>\n<tr><td' +
-    '><input id="WDE_70" onclick="wdeSelEnzymes(this, 70)" type="' +
+    '><input id="WDE_70" data-enzyme="70" type="' +
     'checkbox"></td><td style="text-align:right">- &nbsp;</td><td' +
     '>BsmBI</td><td>&nbsp;CGTCTC(1/5)</td><td>&nbsp;&nbsp;&nbsp;<' +
-    '/td><td><input id="WDE_153" onclick="wdeSelEnzymes(this, 153' +
-    ')" type="checkbox"></td><td style="text-align:right">- &nbsp' +
+    '/td><td><input id="WDE_153" data-enzyme="153"' +
+    ' type="checkbox"></td><td style="text-align:right">- &nbsp' +
     ';</td><td>MaeII</td><td>&nbsp;A^CGT</td><td>&nbsp;&nbsp;&nbs' +
-    'p;</td><td><input id="WDE_236" onclick="wdeSelEnzymes(this, ' +
-    '236)" type="checkbox"></td><td style="text-align:right">- &n' +
+    'p;</td><td><input id="WDE_236" data-enzyme="236"' +
+    ' type="checkbox"></td><td style="text-align:right">- &n' +
     'bsp;</td><td>TfiI</td><td>&nbsp;G^AWTC</td></tr>\n<tr><td><i' +
-    'nput id="WDE_71" onclick="wdeSelEnzymes(this, 71)" type="che' +
+    'nput id="WDE_71" data-enzyme="71" type="che' +
     'ckbox"></td><td style="text-align:right">- &nbsp;</td><td>Bs' +
     'mFI</td><td>&nbsp;GGGAC(10/14)</td><td>&nbsp;&nbsp;&nbsp;</t' +
-    'd><td><input id="WDE_154" onclick="wdeSelEnzymes(this, 154)"' +
+    'd><td><input id="WDE_154" data-enzyme="154"' +
     ' type="checkbox"></td><td style="text-align:right">- &nbsp;<' +
     '/td><td>MaeIII</td><td>&nbsp;^GTNAC</td><td>&nbsp;&nbsp;&nbs' +
-    'p;</td><td><input id="WDE_237" onclick="wdeSelEnzymes(this, ' +
-    '237)" type="checkbox"></td><td style="text-align:right">- &n' +
+    'p;</td><td><input id="WDE_237" data-enzyme="237"' +
+    ' type="checkbox"></td><td style="text-align:right">- &n' +
     'bsp;</td><td>Tru9I</td><td>&nbsp;T^TAA</td></tr>\n<tr><td><i' +
-    'nput id="WDE_72" onclick="wdeSelEnzymes(this, 72)" type="che' +
+    'nput id="WDE_72" data-enzyme="72" type="che' +
     'ckbox"></td><td style="text-align:right">- &nbsp;</td><td>Bs' +
     'oBI</td><td>&nbsp;C^YCGRG</td><td>&nbsp;&nbsp;&nbsp;</td><td' +
-    '><input id="WDE_155" onclick="wdeSelEnzymes(this, 155)" type' +
+    '><input id="WDE_155" data-enzyme="155" type' +
     '="checkbox"></td><td style="text-align:right">- &nbsp;</td><' +
     'td>MboI</td><td>&nbsp;^GATC</td><td>&nbsp;&nbsp;&nbsp;</td><' +
-    'td><input id="WDE_238" onclick="wdeSelEnzymes(this, 238)" ty' +
+    'td><input id="WDE_238" data-enzyme="238" ty' +
     'pe="checkbox"></td><td style="text-align:right">- &nbsp;</td' +
     '><td>TseI</td><td>&nbsp;G^CWGC</td></tr>\n<tr><td><input id=' +
-    '"WDE_73" onclick="wdeSelEnzymes(this, 73)" type="checkbox"><' +
+    '"WDE_73" data-enzyme="73" type="checkbox"><' +
     '/td><td style="text-align:right">- &nbsp;</td><td>Bsp1286I</' +
     'td><td>&nbsp;GDGCH^C</td><td>&nbsp;&nbsp;&nbsp;</td><td><inp' +
-    'ut id="WDE_156" onclick="wdeSelEnzymes(this, 156)" type="che' +
+    'ut id="WDE_156" data-enzyme="156" type="che' +
     'ckbox"></td><td style="text-align:right">- &nbsp;</td><td>Mb' +
     'oII</td><td>&nbsp;GAAGA(8/7)</td><td>&nbsp;&nbsp;&nbsp;</td>' +
-    '<td><input id="WDE_239" onclick="wdeSelEnzymes(this, 239)" t' +
+    '<td><input id="WDE_239" data-enzyme="239" t' +
     'ype="checkbox"></td><td style="text-align:right">- &nbsp;</t' +
     'd><td>Tsp45I</td><td>&nbsp;^GTSAC</td></tr>\n<tr><td><input ' +
-    'id="WDE_74" onclick="wdeSelEnzymes(this, 74)" type="checkbox' +
+    'id="WDE_74" data-enzyme="74" type="checkbox' +
     '"></td><td style="text-align:right">- &nbsp;</td><td>BspCNI<' +
     '/td><td>&nbsp;CTCAG(9/7)</td><td>&nbsp;&nbsp;&nbsp;</td><td>' +
-    '<input id="WDE_157" onclick="wdeSelEnzymes(this, 157)" type=' +
+    '<input id="WDE_157" data-enzyme="157" type=' +
     '"checkbox"></td><td style="text-align:right">- &nbsp;</td><t' +
     'd>MfeI</td><td>&nbsp;C^AATTG</td><td>&nbsp;&nbsp;&nbsp;</td>' +
-    '<td><input id="WDE_240" onclick="wdeSelEnzymes(this, 240)" t' +
+    '<td><input id="WDE_240" data-enzyme="240" t' +
     'ype="checkbox"></td><td style="text-align:right">- &nbsp;</t' +
     'd><td>TspMI</td><td>&nbsp;C^CCGGG</td></tr>\n<tr><td><input ' +
-    'id="WDE_75" onclick="wdeSelEnzymes(this, 75)" type="checkbox' +
+    'id="WDE_75" data-enzyme="75" type="checkbox' +
     '"></td><td style="text-align:right">- &nbsp;</td><td>BspDI</' +
     'td><td>&nbsp;AT^CGAT</td><td>&nbsp;&nbsp;&nbsp;</td><td><inp' +
-    'ut id="WDE_158" onclick="wdeSelEnzymes(this, 158)" type="che' +
+    'ut id="WDE_158" data-enzyme="158" type="che' +
     'ckbox"></td><td style="text-align:right">- &nbsp;</td><td>Ml' +
     'uI</td><td>&nbsp;A^CGCGT</td><td>&nbsp;&nbsp;&nbsp;</td><td>' +
-    '<input id="WDE_241" onclick="wdeSelEnzymes(this, 241)" type=' +
+    '<input id="WDE_241" data-enzyme="241" type=' +
     '"checkbox"></td><td style="text-align:right">- &nbsp;</td><t' +
     'd>TspRI</td><td>&nbsp;CASTGNN^</td></tr>\n<tr><td><input id=' +
-    '"WDE_76" onclick="wdeSelEnzymes(this, 76)" type="checkbox"><' +
+    '"WDE_76" data-enzyme="76" type="checkbox"><' +
     '/td><td style="text-align:right">- &nbsp;</td><td>BspEI</td>' +
     '<td>&nbsp;T^CCGGA</td><td>&nbsp;&nbsp;&nbsp;</td><td><input ' +
-    'id="WDE_159" onclick="wdeSelEnzymes(this, 159)" type="checkb' +
+    'id="WDE_159" data-enzyme="159" type="checkb' +
     'ox"></td><td style="text-align:right">- &nbsp;</td><td>MluCI' +
     '</td><td>&nbsp;^AATT</td><td>&nbsp;&nbsp;&nbsp;</td><td><inp' +
-    'ut id="WDE_242" onclick="wdeSelEnzymes(this, 242)" type="che' +
+    'ut id="WDE_242" data-enzyme="242" type="che' +
     'ckbox"></td><td style="text-align:right">- &nbsp;</td><td>Tt' +
     'h111I</td><td>&nbsp;GACN^NNGTC</td></tr>\n<tr><td><input id=' +
-    '"WDE_77" onclick="wdeSelEnzymes(this, 77)" type="checkbox"><' +
+    '"WDE_77" data-enzyme="77" type="checkbox"><' +
     '/td><td style="text-align:right">- &nbsp;</td><td>BspHI</td>' +
     '<td>&nbsp;T^CATGA</td><td>&nbsp;&nbsp;&nbsp;</td><td><input ' +
-    'id="WDE_160" onclick="wdeSelEnzymes(this, 160)" type="checkb' +
+    'id="WDE_160" data-enzyme="160" type="checkb' +
     'ox"></td><td style="text-align:right">- &nbsp;</td><td>MluNI' +
     '</td><td>&nbsp;TGG^CCA</td><td>&nbsp;&nbsp;&nbsp;</td><td><i' +
-    'nput id="WDE_243" onclick="wdeSelEnzymes(this, 243)" type="c' +
+    'nput id="WDE_243" data-enzyme="243" type="c' +
     'heckbox"></td><td style="text-align:right">- &nbsp;</td><td>' +
     'XbaI</td><td>&nbsp;T^CTAGA</td></tr>\n<tr><td><input id="WDE' +
-    '_78" onclick="wdeSelEnzymes(this, 78)" type="checkbox"></td>' +
+    '_78" data-enzyme="78" type="checkbox"></td>' +
     '<td style="text-align:right">- &nbsp;</td><td>BspMI</td><td>' +
     '&nbsp;ACCTGC(4/8)</td><td>&nbsp;&nbsp;&nbsp;</td><td><input ' +
-    'id="WDE_161" onclick="wdeSelEnzymes(this, 161)" type="checkb' +
+    'id="WDE_161" data-enzyme="161" type="checkb' +
     'ox"></td><td style="text-align:right">- &nbsp;</td><td>MlyI<' +
     '/td><td>&nbsp;GAGTC(5/5)</td><td>&nbsp;&nbsp;&nbsp;</td><td>' +
-    '<input id="WDE_244" onclick="wdeSelEnzymes(this, 244)" type=' +
+    '<input id="WDE_244" data-enzyme="244" type=' +
     '"checkbox"></td><td style="text-align:right">- &nbsp;</td><t' +
     'd>XhoI</td><td>&nbsp;C^TCGAG</td></tr>\n<tr><td><input id="W' +
-    'DE_79" onclick="wdeSelEnzymes(this, 79)" type="checkbox"></t' +
+    'DE_79" data-enzyme="79" type="checkbox"></t' +
     'd><td style="text-align:right">- &nbsp;</td><td>BspQI</td><t' +
     'd>&nbsp;GCTCTTC(1/4)</td><td>&nbsp;&nbsp;&nbsp;</td><td><inp' +
-    'ut id="WDE_162" onclick="wdeSelEnzymes(this, 162)" type="che' +
+    'ut id="WDE_162" data-enzyme="162" type="che' +
     'ckbox"></td><td style="text-align:right">- &nbsp;</td><td>Mm' +
     'eI</td><td>&nbsp;TCCRAC(20/18)</td><td>&nbsp;&nbsp;&nbsp;</t' +
-    'd><td><input id="WDE_245" onclick="wdeSelEnzymes(this, 245)"' +
+    'd><td><input id="WDE_245" data-enzyme="245"' +
     ' type="checkbox"></td><td style="text-align:right">- &nbsp;<' +
     '/td><td>XmaI</td><td>&nbsp;C^CCGGG</td></tr>\n<tr><td><input' +
-    ' id="WDE_80" onclick="wdeSelEnzymes(this, 80)" type="checkbo' +
+    ' id="WDE_80" data-enzyme="80" type="checkbo' +
     'x"></td><td style="text-align:right">- &nbsp;</td><td>BsrI</' +
     'td><td>&nbsp;ACTGG(1/-1)</td><td>&nbsp;&nbsp;&nbsp;</td><td>' +
-    '<input id="WDE_163" onclick="wdeSelEnzymes(this, 163)" type=' +
+    '<input id="WDE_163" data-enzyme="163" type=' +
     '"checkbox"></td><td style="text-align:right">- &nbsp;</td><t' +
     'd>MnlI</td><td>&nbsp;CCTC(7/6)</td><td>&nbsp;&nbsp;&nbsp;</t' +
-    'd><td><input id="WDE_246" onclick="wdeSelEnzymes(this, 246)"' +
+    'd><td><input id="WDE_246" data-enzyme="246"' +
     ' type="checkbox"></td><td style="text-align:right">- &nbsp;<' +
     '/td><td>XmnI</td><td>&nbsp;GAANN^NNTTC</td></tr>\n<tr><td><i' +
-    'nput id="WDE_81" onclick="wdeSelEnzymes(this, 81)" type="che' +
+    'nput id="WDE_81" data-enzyme="81" type="che' +
     'ckbox"></td><td style="text-align:right">- &nbsp;</td><td>Bs' +
     'rBI</td><td>&nbsp;CCGCTC(-3/-3)</td><td>&nbsp;&nbsp;&nbsp;</' +
-    'td><td><input id="WDE_164" onclick="wdeSelEnzymes(this, 164)' +
-    '" type="checkbox"></td><td style="text-align:right">- &nbsp;' +
+    'td><td><input id="WDE_164" data-enzyme="164"' +
+    ' type="checkbox"></td><td style="text-align:right">- &nbsp;' +
     '</td><td>MroI</td><td>&nbsp;T^CCGGA</td><td>&nbsp;&nbsp;&nbs' +
-    'p;</td><td><input id="WDE_247" onclick="wdeSelEnzymes(this, ' +
-    '247)" type="checkbox"></td><td style="text-align:right">- &n' +
+    'p;</td><td><input id="WDE_247" data-enzyme="247"' +
+    ' type="checkbox"></td><td style="text-align:right">- &n' +
     'bsp;</td><td>ZraI</td><td>&nbsp;GAC^GTC</td></tr>\n<tr><td><' +
-    'input id="WDE_82" onclick="wdeSelEnzymes(this, 82)" type="ch' +
+    'input id="WDE_82" data-enzyme="82" type="ch' +
     'eckbox"></td><td style="text-align:right">- &nbsp;</td><td>B' +
     'srDI</td><td>&nbsp;GCAATG(2/0)</td><td>&nbsp;&nbsp;&nbsp;</t' +
-    'd><td><input id="WDE_165" onclick="wdeSelEnzymes(this, 165)"' +
+    'd><td><input id="WDE_165" data-enzyme="165"' +
     ' type="checkbox"></td><td style="text-align:right">- &nbsp;<' +
     '/td><td>MscI</td><td>&nbsp;TGG^CCA</td><td>&nbsp;&nbsp;&nbsp' +
     ';</td><td></td><td></td><td></td><td></td></tr>\n</tbody></t' +
@@ -12198,113 +12263,113 @@ function wdeTestDataString_020() {
 window.wdeTestDataString_021 = wdeTestDataString_021;
 function wdeTestDataString_021() {
     var str = '<pre id="wdeStartNode"> \n    1  ATGGACATCG ACCC<a' +
-    ' onclick="parent.wdeFeatInfoUpdate(0)" style="background-col' +
+    ' data-info="0" style="background-col' +
     'or:#FF0000">TTATAA </a>AGAATTTGGA GCTACTGTGG AGTTACTCTC GTTT' +
     'TTGCCT TCTGACTTCT TTCCTTCAGT\n   81  ACGAGATCTT CTAGATACCG C' +
     'CTCAGCTCT GTATCGGGAA GCCTTAGAGT CTCCTGAGCA TTGTTCACCT CACCAT' +
     'ACTG\n  161  CACTCAGGCA AGCAATTCTT TGCTGGGGGG AACTAATGAC TCT' +
     'AGCTACC TGGGTGGGTG TTAATTTGGA AGATCCAGCG\n  241  TCTAGAGACC ' +
-    'TAGTAGTCAG TTATGTCAA<a onclick="parent.wdeFeatInfoUpdate(1)"' +
+    'TAGTAGTCAG TTATGTCAA<a data-info="1"' +
     ' style="background-color:#FF0000">C ACTAATATG</a>G GCCTAAAGT' +
     'T CAGGCAACTC TTGTGGTTTC ACATTTCTTG\n  321  TCTCACTTTT GGAAGA' +
     'GAAA CAGTTATAGA GTATTTGGTG TCTTTCGGAG TGTGGATTCG CACTCCTCCA ' +
-    'GCTTATAGAC\n  401  CACCAAATGC CCCTATCCTA TCAACACT<a onclick=' +
-    '"parent.wdeFeatInfoUpdate(2)" style="background-color:#FF000' +
+    'GCTTATAGAC\n  401  CACCAAATGC CCCTATCCTA TCAACACT<a data-info="2"' +
+    ' style="background-color:#FF000' +
     '0">TC CGGA</a>GACTAC TGTTGTTAGA CGACGAGGCA GGTCCCCTAG AAGAAG' +
-    'AACT\n  481  CCCTCGCCTC GCA<a onclick="parent.wdeFeatInfoUpd' +
-    'ate(3)" style="background-color:#FF0000">GACGAAG GTC</a>TCAA' +
+    'AACT\n  481  CCCTCGCCTC GCA<a data-info="3"' +
+    ' style="background-color:#FF0000">GACGAAG GTC</a>TCAA' +
     'TCG CCGCGTCGCA GAAGATCTCA ATCTCGGGAA TCTCAATGTT AGTATTCCTT\n' +
     '  561  GGACTCATAA GGTGGGGAAC TTTACTGGGC TTTATTCTTC TACTGTACC' +
     'T GTCTTTAATC CTCATTGGAA AACACCATCT\n  641  TTTCCTAATA TACATT' +
     'TACA CCAAGACATT ATCAAAAAAT GTGAACAGTT TGTAGGCCCA CTCACAGTTA ' +
-    'ATGAGAAAAG\n  721  AAGATTG<a onclick="parent.wdeFeatInfoUpda' +
-    'te(4)" style="background-color:#FF0000">CAA TTG</a>ATTATGC C' +
+    'ATGAGAAAAG\n  721  AAGATTG<a data-info="4"' +
+    ' style="background-color:#FF0000">CAA TTG</a>ATTATGC C' +
     'TGCCAGGTT TTATCCAAAG GTTACCAAAT ATTTACCATT GGATAAGGGT ATTAAA' +
     'CCTT\n  801  ATTATCCAGA ACATCTAGTT AATCATTACT TCCAAACTAG ACA' +
     'CTATTTA CACACTCTAT GGAAGGCGGG TATATTATAT\n  881  AAGAGAGAAA ' +
-    'CAACACATAG CGCCTCATTT TGTGG<a onclick="parent.wdeFeatInfoUpd' +
-    'ate(5)" style="background-color:#FF0000">GTCAC </a>CATATTCTT' +
+    'CAACACATAG CGCCTCATTT TGTGG<a data-info="5"' +
+    ' style="background-color:#FF0000">GTCAC </a>CATATTCTT' +
     'G GGAACAAGAT CTACAGCATG GGGCAGAATC\n  961  TTTCCACCAG CAATCC' +
     'TCTG GGATTCTTTC CCGACCACCA GTTGGATCCA GCCTTCAGAG CAAACACCGC ' +
     'AAATCCAGAT\n 1041  TGGGACTTCA ATCCCAACAA GGACACCTGG CCAGACGC' +
-    'CA ACAAGGTAGG AGCTGGA<a onclick="parent.wdeFeatInfoUpdate(6)' +
-    '" style="background-color:#FF0000">GCA TTC</a>GGGCTGG GTTTCA' +
-    'CCCC\n 1121  ACCGCACGGA GGCCTTTTGG GGTG<a onclick="parent.wd' +
-    'eFeatInfoUpdate(7)" style="background-color:#FF0000">GAGCCC ' +
-    '</a>TCAGGCTCAG GGCATACTAC AAACTTTGCC AGCAAA<a onclick="paren' +
-    't.wdeFeatInfoUpdate(8)" style="background-color:#FF0000">TCC' +
+    'CA ACAAGGTAGG AGCTGGA<a data-info="6"' +
+    ' style="background-color:#FF0000">GCA TTC</a>GGGCTGG GTTTCA' +
+    'CCCC\n 1121  ACCGCACGGA GGCCTTTTGG GGTG<a data-info="7"' +
+    ' style="background-color:#FF0000">GAGCCC ' +
+    '</a>TCAGGCTCAG GGCATACTAC AAACTTTGCC AGCAAA<a data-info="8"' +
+    ' style="background-color:#FF0000">TCC' +
     'G CC</a>TCCTGCCT\n 1201  CCACCAATCG CCAGTCAGGA AGGCAGCCTA CC' +
-    'CCGCTGTC TCCACCTTTG AGAAACACTC ATCCTCAGGC CAT<a onclick="par' +
-    'ent.wdeFeatInfoUpdate(9)" style="background-color:#FF0000">G' +
-    'CAGTG</a><a onclick="parent.wdeFeatInfoUpdate(10)" style="ba' +
-    'ckground-color:#FF0000">G</a>\n 1281  <a onclick="parent.wde' +
-    'FeatInfoUpdate(10)" style="background-color:#FF0000">AATTC</' +
+    'CCGCTGTC TCCACCTTTG AGAAACACTC ATCCTCAGGC CAT<a data-info="9"' +
+    ' style="background-color:#FF0000">G' +
+    'CAGTG</a><a data-info="10" style="ba' +
+    'ckground-color:#FF0000">G</a>\n 1281  <a data-info="10"' +
+    ' style="background-color:#FF0000">AATTC</' +
     'a>CACAA CCTTCCACCA AACTCTGCAA GATCCCAGAG TGAGAGGCCT GTATTTCC' +
     'CT GCTGGTGGCT CCAGTTCAGG\n 1361  AACAGTAAAC CCTGTTCTGA CTACT' +
-    'GCCTC TCCCTTATCG TCAATCTT<a onclick="parent.wdeFeatInfoUpdat' +
-    'e(11)" style="background-color:#FF0000">CT CGAG</a>GATTGG GG' +
-    'ACCCTGCG CTGAACATGG\n 1441  AGAACATCAC ATCAGGATT<a onclick="' +
-    'parent.wdeFeatInfoUpdate(12)" style="background-color:#FF000' +
+    'GCCTC TCCCTTATCG TCAATCTT<a data-info="11"' +
+    ' style="background-color:#FF0000">CT CGAG</a>GATTGG GG' +
+    'ACCCTGCG CTGAACATGG\n 1441  AGAACATCAC ATCAGGATT<a data-info="12"' +
+    ' style="background-color:#FF000' +
     '0">C CTAGG</a>ACCCC TTCTCGTGTT ACAGGCGGGG TTTTTCTTGT TGACAAG' +
     'AAT CCTCACAATA\n 1521  CCGCAGAGTC TAGACTCGTG GTGGACTTCT CTCA' +
-    'ATTTTC TAGGGGGAAC TACCGTGTGT CT<a onclick="parent.wdeFeatInf' +
-    'oUpdate(13)" style="background-color:#FF0000">TGGCCA</a>AA A' +
+    'ATTTTC TAGGGGGAAC TACCGTGTGT CT<a data-info="13"' +
+    ' style="background-color:#FF0000">TGGCCA</a>AA A' +
     'TTCGCAGTC\n 1601  CCCAACCTCC AATCACTCAC CAACCTCTTG TCCTCCAAC' +
     'T TGTCCTGGTT ATCGCTGGAT GTGTCTGCGG CGTTTTATCA\n 1681  TCTTCC' +
     'TCTT CATCCTGCTG CTATGCCTCA TCTTCTTGTT GGTTCTTCTG GACTATCAAG ' +
     'GTATGTTGCC CGTTTGTCCT\n 1761  CTAATTCCAG GATCCTCAAC AACCAGCA' +
-    'CG GGACCATGCC GGACCTGCAT GACTACTGCT CAAGGAACCT CTAT<a onclic' +
-    'k="parent.wdeFeatInfoUpdate(14)" style="background-color:#FF' +
-    '0000">GTATCC</a>\n 1841  <a onclick="parent.wdeFeatInfoUpdat' +
-    'e(14)" style="background-color:#FF0000"></a>CTCCTGTTGC TGTAC' +
+    'CG GGACCATGCC GGACCTGCAT GACTACTGCT CAAGGAACCT CTAT<a data-info="14"' +
+    ' style="background-color:#FF' +
+    '0000">GTATCC</a>\n 1841  <a data-info="14"' +
+    ' style="background-color:#FF0000"></a>CTCCTGTTGC TGTAC' +
     'CAAAC CTTCGGACGG AAATTGCACC TGTATTCCCA TCCCATCATC CTGGGCTTTC' +
     ' GGAAAATTCC\n 1921  TATGGGAGTG GGCCTCAGCC CGTTTCTCCT GGCTCAG' +
-    'TTT <a onclick="parent.wdeFeatInfoUpdate(15)" style="backgro' +
+    'TTT <a data-info="15" style="backgro' +
     'und-color:#FF0000">ACTAGT</a>GCCA TTTGTTCAGT GGTTCGTAGG GCTT' +
     'TCCCCC\n 2001  ACTGTTTGGC TTTCAGTTAT ATGGATGATG TGGTATTGGG G' +
-    'GCCAAGTC<a onclick="parent.wdeFeatInfoUpdate(16)" style="bac' +
+    'GCCAAGTC<a data-info="16" style="bac' +
     'kground-color:#FF0000">T GTACA</a>GCATC TTGAGTCCCT TTTTACCGC' +
-    'T\n 2081  GTTACCAATT TTCTTTTGTC TTTGG<a onclick="parent.wdeF' +
-    'eatInfoUpdate(17)" style="background-color:#FF0000">GTATA C<' +
+    'T\n 2081  GTTACCAATT TTCTTTTGTC TTTGG<a data-info="17"' +
+    ' style="background-color:#FF0000">GTATA C<' +
     '/a>ATTTAAACC CTAACAAAAC AAAGAGATGG GGTTACTCTC TAAATTTTAT\n 2' +
     '161  GGGTTATGTC ATTGGATGTT ATGGGTCCTT GCCACAAGAA CACATCATAC ' +
     'AAAAAATCAA AGAATGTTTT AGAAAACTTC\n 2241  CTATTAACAG GCCTATTG' +
     'AT TGGAAAGTAT GTCAACGAAT TGTGGGTCTT TTGGGTTTTG CTGCCCCTTT TA' +
-    '<a onclick="parent.wdeFeatInfoUpdate(18)" style="background-' +
-    'color:#FF0000">CACAATGT</a>\n 2321  <a onclick="parent.wdeFe' +
-    'atInfoUpdate(18)" style="background-color:#FF0000">G</a>GTTA' +
-    'TCCTG CGTTGATGCC TTTGT<a onclick="parent.wdeFeatInfoUpdate(1' +
-    '9)" style="background-color:#FF0000">ATGCA T</a>GTATTCAAT CT' +
+    '<a data-info="18" style="background-' +
+    'color:#FF0000">CACAATGT</a>\n 2321  <a data-info="18"' +
+    ' style="background-color:#FF0000">G</a>GTTA' +
+    'TCCTG CGTTGATGCC TTTGT<a data-info="19"' +
+    ' style="background-color:#FF0000">ATGCA T</a>GTATTCAAT CT' +
     'AAGCAGGC TTTCACTTTC TCGCCAACTT ACAAGGCCTT\n 2401  TCTGTGTAAA' +
-    ' CAATACCTGA ACCTTTACCC CGTTG<a onclick="parent.wdeFeatInfoUp' +
-    'date(20)" style="background-color:#FF0000">CCCGG </a>CAACGGC' +
+    ' CAATACCTGA ACCTTTACCC CGTTG<a data-info="20"' +
+    ' style="background-color:#FF0000">CCCGG </a>CAACGGC' +
     'CAG GTCTGTGCCA AGTGTTTGCT GACGCAACCC\n 2481  CCACTGGCTG GGGC' +
-    'TTGGTC ATGGGCCATC AGC<a onclick="parent.wdeFeatInfoUpdate(21' +
-    ')" style="background-color:#FF0000">GCATGC</a>G TG<a onclick' +
-    '="parent.wdeFeatInfoUpdate(22)" style="background-color:#FF0' +
+    'TTGGTC ATGGGCCATC AGC<a data-info="21"' +
+    ' style="background-color:#FF0000">GCATGC</a>G TG<a data-info="22"' +
+    ' style="background-color:#FF0' +
     '000">GAACCTTT TC</a>GGCTCCTC TGCCGATCCA TACTGCGGAA\n 2561  C' +
     'TCCTAGCCG CTTGTTTTGC TCGCAGCAGG TCTGGAGCAA ACATTATCGG GACTGA' +
-    'TAAC TCTGTTGTCC TATCCCGCAA\n 2641  ATATACATCG TTT<a onclick=' +
-    '"parent.wdeFeatInfoUpdate(23)" style="background-color:#FF00' +
-    '00">CCATGG</a>C TGCTAGGCTG TGCTGCCAAC TGGATCCTGC GCGG<a oncl' +
-    'ick="parent.wdeFeatInfoUpdate(24)" style="background-color:#' +
+    'TAAC TCTGTTGTCC TATCCCGCAA\n 2641  ATATACATCG TTT<a data-info="23"' +
+    ' style="background-color:#FF00' +
+    '00">CCATGG</a>C TGCTAGGCTG TGCTGCCAAC TGGATCCTGC GCGG<a data-info="24"' +
+    ' style="background-color:#' +
     'FF0000">GACGTC </a>CTTTGTTTAC GTCCCGTCGG\n 2721  CGCTGAATCC ' +
     'TGCGGACGAC CCTTCTCGGG GTCGCTTGGG ACTCTCTCGT CCCCTTCTCC GTCTG' +
-    'CCGTT CCGACCGACC\n 2801  ACGGGGCGCA CCTCTCTTTA CGCG<a onclic' +
-    'k="parent.wdeFeatInfoUpdate(25)" style="background-color:#FF' +
-    '0000">GACTCC CCGTC</a>TGTGC CTTCTCATCT GC<a onclick="parent.' +
-    'wdeFeatInfoUpdate(26)" style="background-color:#FF0000">CGGA' +
-    'CCG</a>T <a onclick="parent.wdeFeatInfoUpdate(27)" style="ba' +
+    'CCGTT CCGACCGACC\n 2801  ACGGGGCGCA CCTCTCTTTA CGCG<a data-info="25"' +
+    ' style="background-color:#FF' +
+    '0000">GACTCC CCGTC</a>TGTGC CTTCTCATCT GC<a data-info="26"' +
+    ' style="background-color:#FF0000">CGGA' +
+    'CCG</a>T <a data-info="27" style="ba' +
     'ckground-color:#FF0000">GTGCAC</a>TTCG CTTCACCTCT\n 2881  G<' +
-    'a onclick="parent.wdeFeatInfoUpdate(28)" style="background-c' +
+    'a data-info="28" style="background-c' +
     'olor:#FF0000">CACGTC</a>GCA TGGAGACCAC CGTGAACGCC CACCAAATAT' +
-    ' TGCCCAAGGT CTTACATAAG AGGACTCTTG GACTCTCA<a onclick="parent' +
-    '.wdeFeatInfoUpdate(29)" style="background-color:#FF0000">GC<' +
-    '/a>\n 2961  <a onclick="parent.wdeFeatInfoUpdate(29)" style=' +
+    ' TGCCCAAGGT CTTACATAAG AGGACTCTTG GACTCTCA<a data-info="29"' +
+    ' style="background-color:#FF0000">GC<' +
+    '/a>\n 2961  <a data-info="29" style=' +
     '"background-color:#FF0000">AATG</a>TCAACG ACCGACCTTG AGGCATA' +
     'CTT CAAAGACTGT TTGTTTAAAG ACTGGGAGGA GTTGGGGGAG GAGATTAGGT\n' +
-    ' 3041  TAAAGGTCTT TGTACTAGGA GGCTGTAGGC ATAAATTGGT C<a oncli' +
-    'ck="parent.wdeFeatInfoUpdate(30)" style="background-color:#F' +
+    ' 3041  TAAAGGTCTT TGTACTAGGA GGCTGTAGGC ATAAATTGGT C<a data-info="30"' +
+    ' style="background-color:#F' +
     'F0000">TGCGCA</a>CCA GCACCATGCA ACTTTTTCAC CTCTGCCTAA\n 3121' +
     '  TCATCTCTTG TTCATGTCCT ACTGTTCAAG CCTCCAAGCT GTGCCTTGGG TGG' +
     'CTTTGGG GC </pre>';
@@ -15072,59 +15137,59 @@ function wdeTestDataString_033() {
     "nbsp;</th><th style=\"text-align: left\">Orientation&nbsp;&n" +
     "bsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</th><th style=\"text-alig" +
     "n: left\">Location</th></tr>\n<tr>\n<td style=\"text-align: " +
-    "center; background-color:#ff3333\"><input id=\"WDE_FEA_0\" o" +
-    "nclick=\"parent.wdeSelFeatures(this, 0)\" checked=\"\" type=" +
-    "\"checkbox\"></td><td style=\"background-color:#ff3333\" onc" +
-    "lick=\"parent.wdeFeatFocUpdate(0)\">gene</td><td style=\"bac" +
-    "kground-color:#ff3333\" onclick=\"parent.wdeFeatFocUpdate(0)" +
-    "\">Core-Antigen</td><td style=\"background-color:#ff3333\" o" +
-    "nclick=\"parent.wdeFeatFocUpdate(0)\">Forward</td><td style=" +
-    "\"background-color:#ff3333\" onclick=\"parent.wdeFeatFocUpda" +
-    "te(0)\">1..552</td></tr>\n<tr>\n<td style=\"text-align: cent" +
-    "er; background-color:#2db300\"><input id=\"WDE_FEA_1\" oncli" +
-    "ck=\"parent.wdeSelFeatures(this, 1)\" checked=\"\" type=\"ch" +
-    "eckbox\"></td><td style=\"background-color:#2db300\" onclick" +
-    "=\"parent.wdeFeatFocUpdate(1)\">CDS</td><td style=\"backgrou" +
-    "nd-color:#ffff00\" onclick=\"parent.wdeFeatFocUpdate(1)\">Co" +
-    "re-Antigen</td><td style=\"background-color:#ffff00\" onclic" +
-    "k=\"parent.wdeFeatFocUpdate(1)\">Forward</td><td style=\"bac" +
-    "kground-color:#ffff00\" onclick=\"parent.wdeFeatFocUpdate(1)" +
-    "\">1..552</td></tr>\n<tr>\n<td style=\"text-align: center; b" +
-    "ackground-color:#ff3333\"><input id=\"WDE_FEA_2\" onclick=\"" +
-    "parent.wdeSelFeatures(this, 2)\" checked=\"\" type=\"checkbo" +
-    "x\"></td><td style=\"background-color:#ff3333\" onclick=\"pa" +
-    "rent.wdeFeatFocUpdate(2)\">gene</td><td style=\"background-c" +
-    "olor:#ff3333\" onclick=\"parent.wdeFeatFocUpdate(2)\">Polyme" +
-    "rase</td><td style=\"background-color:#ff3333\" onclick=\"pa" +
-    "rent.wdeFeatFocUpdate(2)\">Forward</td><td style=\"backgroun" +
-    "d-color:#ff3333\" onclick=\"parent.wdeFeatFocUpdate(2)\">407" +
+    "center; background-color:#ff3333\"><input id=\"WDE_FEA_0\" data-show=\"0\"" +
+    " checked=\"\" type=" +
+    "\"checkbox\"></td><td style=\"background-color:#ff3333\" data-feature=\"0\"" +
+    ">gene</td><td style=\"bac" +
+    "kground-color:#ff3333\" data-feature=\"0\"" +
+    ">Core-Antigen</td><td style=\"background-color:#ff3333\" data-feature=\"0\"" +
+    ">Forward</td><td style=" +
+    "\"background-color:#ff3333\" data-feature=\"0\"" +
+    ">1..552</td></tr>\n<tr>\n<td style=\"text-align: cent" +
+    "er; background-color:#2db300\"><input id=\"WDE_FEA_1\" data-show=\"1\"" +
+    " checked=\"\" type=\"ch" +
+    "eckbox\"></td><td style=\"background-color:#2db300\" data-feature=\"1\"" +
+    ">CDS</td><td style=\"backgrou" +
+    "nd-color:#ffff00\" data-feature=\"1\">Co" +
+    "re-Antigen</td><td style=\"background-color:#ffff00\" data-feature=\"1\"" +
+    ">Forward</td><td style=\"bac" +
+    "kground-color:#ffff00\" data-feature=\"1\"" +
+    ">1..552</td></tr>\n<tr>\n<td style=\"text-align: center; b" +
+    "ackground-color:#ff3333\"><input id=\"WDE_FEA_2\" data-show=\"2\"" +
+    " checked=\"\" type=\"checkbo" +
+    "x\"></td><td style=\"background-color:#ff3333\" data-feature=\"2\"" +
+    ">gene</td><td style=\"background-c" +
+    "olor:#ff3333\" data-feature=\"2\">Polyme" +
+    "rase</td><td style=\"background-color:#ff3333\" data-feature=\"2\"" +
+    ">Forward</td><td style=\"backgroun" +
+    "d-color:#ff3333\" data-feature=\"2\">407" +
     "..2905</td></tr>\n<tr>\n<td style=\"text-align: center; back" +
-    "ground-color:#2db300\"><input id=\"WDE_FEA_3\" onclick=\"par" +
-    "ent.wdeSelFeatures(this, 3)\" checked=\"\" type=\"checkbox\"" +
-    "></td><td style=\"background-color:#2db300\" onclick=\"paren" +
-    "t.wdeFeatFocUpdate(3)\">CDS</td><td style=\"background-color" +
-    ":#6464ff\" onclick=\"parent.wdeFeatFocUpdate(3)\">Polymerase" +
-    "</td><td style=\"background-color:#6464ff\" onclick=\"parent" +
-    ".wdeFeatFocUpdate(3)\">Forward</td><td style=\"background-co" +
-    "lor:#6464ff\" onclick=\"parent.wdeFeatFocUpdate(3)\">407..29" +
+    "ground-color:#2db300\"><input id=\"WDE_FEA_3\" data-show=\"3\"" +
+    " checked=\"\" type=\"checkbox\"" +
+    "></td><td style=\"background-color:#2db300\" data-feature=\"3\"" +
+    ">CDS</td><td style=\"background-color" +
+    ":#6464ff\" data-feature=\"3\">Polymerase" +
+    "</td><td style=\"background-color:#6464ff\" data-feature=\"3\"" +
+    ">Forward</td><td style=\"background-co" +
+    "lor:#6464ff\" data-feature=\"3\">407..29" +
     "05</td></tr>\n<tr>\n<td style=\"text-align: center; backgrou" +
-    "nd-color:#ff3333\"><input id=\"WDE_FEA_4\" onclick=\"parent." +
-    "wdeSelFeatures(this, 4)\" checked=\"\" type=\"checkbox\"></t" +
-    "d><td style=\"background-color:#ff3333\" onclick=\"parent.wd" +
-    "eFeatFocUpdate(4)\">gene</td><td style=\"background-color:#f" +
-    "f3333\" onclick=\"parent.wdeFeatFocUpdate(4)\">S-Antigen</td" +
-    "><td style=\"background-color:#ff3333\" onclick=\"parent.wde" +
-    "FeatFocUpdate(4)\">Forward</td><td style=\"background-color:" +
-    "#ff3333\" onclick=\"parent.wdeFeatFocUpdate(4)\">1437..2117<" +
+    "nd-color:#ff3333\"><input id=\"WDE_FEA_4\" data-show=\"4\"" +
+    " checked=\"\" type=\"checkbox\"></t" +
+    "d><td style=\"background-color:#ff3333\" data-feature=\"4\"" +
+    ">gene</td><td style=\"background-color:#f" +
+    "f3333\" data-feature=\"4\">S-Antigen</td" +
+    "><td style=\"background-color:#ff3333\" data-feature=\"4\"" +
+    ">Forward</td><td style=\"background-color:" +
+    "#ff3333\" data-feature=\"4\">1437..2117<" +
     "/td></tr>\n<tr>\n<td style=\"text-align: center; background-" +
-    "color:#2db300\"><input id=\"WDE_FEA_5\" onclick=\"parent.wde" +
-    "SelFeatures(this, 5)\" checked=\"\" type=\"checkbox\"></td><" +
-    "td style=\"background-color:#2db300\" onclick=\"parent.wdeFe" +
-    "atFocUpdate(5)\">CDS</td><td style=\"background-color:#2db30" +
-    "0\" onclick=\"parent.wdeFeatFocUpdate(5)\">S-Antigen</td><td" +
-    " style=\"background-color:#2db300\" onclick=\"parent.wdeFeat" +
-    "FocUpdate(5)\">Forward</td><td style=\"background-color:#2db" +
-    "300\" onclick=\"parent.wdeFeatFocUpdate(5)\">1437..2117</td>" +
+    "color:#2db300\"><input id=\"WDE_FEA_5\" data-show=\"5\"" +
+    " checked=\"\" type=\"checkbox\"></td><" +
+    "td style=\"background-color:#2db300\" data-feature=\"5\"" +
+    ">CDS</td><td style=\"background-color:#2db30" +
+    "0\" data-feature=\"5\">S-Antigen</td><td" +
+    " style=\"background-color:#2db300\" data-feature=\"5\"" +
+    ">Forward</td><td style=\"background-color:#2db" +
+    "300\" data-feature=\"5\">1437..2117</td>" +
     "</tr>\n</tbody></table>";
     return str;
 }
@@ -15217,120 +15282,120 @@ function wdeTestDataString_037() {
 
 window.wdeTestDataString_038 = wdeTestDataString_038;
 function wdeTestDataString_038() {
-    var str = '<pre id="wdeStartNode"> \n    1  <a onclick="paren' +
-    't.wdeFeatInfoUpdate(0)" style="background-color:#ffff00">ATG' +
+    var str = '<pre id="wdeStartNode"> \n    1  <a data-info="0"' +
+    ' style="background-color:#ffff00">ATG' +
     'GACATCG ACCCTTATAA AGAATTTGGA GCTACTGTGG AGTTACTCTC GTTTTTGC' +
-    'CT TCTGACTTCT TTCCTTCAGT</a>\n   81  <a onclick="parent.wdeF' +
-    'eatInfoUpdate(0)" style="background-color:#ffff00">ACGAGATCT' +
-    'T CTA</a><a onclick="parent.wdeFeatInfoUpdate(1)" style="bac' +
+    'CT TCTGACTTCT TTCCTTCAGT</a>\n   81  <a data-info="0"' +
+    ' style="background-color:#ffff00">ACGAGATCT' +
+    'T CTA</a><a data-info="1" style="bac' +
     'kground-color:#00fff0">GATACCG CCTCAGCTCT GTATCGGGAA GCCTTAG' +
-    'AGT CTCCTGAGCA TTGTTCACCT CACCATACTG</a>\n  161  <a onclick=' +
-    '"parent.wdeFeatInfoUpdate(1)" style="background-color:#00fff' +
-    '0">CACTCAGGCA AGCAATTCTT TG</a><a onclick="parent.wdeFeatInf' +
-    'oUpdate(2)" style="background-color:#ffff00">CTGGGGGG AACTAA' +
+    'AGT CTCCTGAGCA TTGTTCACCT CACCATACTG</a>\n  161  <a data-info="1"' +
+    ' style="background-color:#00fff' +
+    '0">CACTCAGGCA AGCAATTCTT TG</a><a data-info="2"' +
+    ' style="background-color:#ffff00">CTGGGGGG AACTAA' +
     'TGAC TCTAGCTACC TGGGTGGGTG TTAATTTGGA AGATCCAGCG</a>\n  241 ' +
-    ' <a onclick="parent.wdeFeatInfoUpdate(2)" style="background-' +
+    ' <a data-info="2" style="background-' +
     'color:#ffff00">TCTAGAGACC TAGTAGTCAG TTATGTCAAC ACTAATATGG G' +
-    'CCTAAAGTT CAGGCAACTC TTGTGGTTTC ACATTTCTTG</a>\n  321  <a on' +
-    'click="parent.wdeFeatInfoUpdate(2)" style="background-color:' +
+    'CCTAAAGTT CAGGCAACTC TTGTGGTTTC ACATTTCTTG</a>\n  321  <a data-info="2"' +
+    ' style="background-color:' +
     '#ffff00">TCTCACTTTT GGAAGAGAAA CAGTTATAGA GTATTTGGTG TCTTTCG' +
-    'GAG TGTGGATTCG CACTCCTCCA GCTTATAGAC</a>\n  401  <a onclick=' +
-    '"parent.wdeFeatInfoUpdate(2)" style="background-color:#ffff0' +
-    '0">CACCAA</a><a onclick="parent.wdeFeatInfoUpdate(3)" style=' +
+    'GAG TGTGGATTCG CACTCCTCCA GCTTATAGAC</a>\n  401  <a data-info="2"' +
+    ' style="background-color:#ffff0' +
+    '0">CACCAA</a><a data-info="3" style=' +
     '"background-color:#ffff00">ATGC CCCTATCCTA TCAACACTTC CGGAGA' +
     'CTAC TGTTGTTAGA CGACGAGGCA GGTCCCCTAG AAGAAGAACT</a>\n  481 ' +
-    ' <a onclick="parent.wdeFeatInfoUpdate(3)" style="background-' +
+    ' <a data-info="3" style="background-' +
     'color:#ffff00">CCCTCGCCTC GCAGACGAAG GTCTCAATCG CCGCGTCGCA G' +
-    'AAGATCTCA ATCTCGGGAA TCTCAATGTT AG</a><a onclick="parent.wde' +
-    'FeatInfoUpdate(4)" style="background-color:#6464ff">TATTCCTT' +
-    '</a>\n  561  <a onclick="parent.wdeFeatInfoUpdate(4)" style=' +
+    'AAGATCTCA ATCTCGGGAA TCTCAATGTT AG</a><a data-info="4"' +
+    ' style="background-color:#6464ff">TATTCCTT' +
+    '</a>\n  561  <a data-info="4" style=' +
     '"background-color:#6464ff">GGACTCATAA GGTGGGGAAC TTTACTGGGC ' +
     'TTTATTCTTC TACTGTACCT GTCTTTAATC CTCATTGGAA AACACCATCT</a>\n' +
-    '  641  <a onclick="parent.wdeFeatInfoUpdate(4)" style="backg' +
+    '  641  <a data-info="4" style="backg' +
     'round-color:#6464ff">TTTCCTAATA TACATTTACA CCAAGACATT ATCAAA' +
     'AAAT GTGAACAGTT TGTAGGCCCA CTCACAGTTA ATGAGAAAAG</a>\n  721 ' +
-    ' <a onclick="parent.wdeFeatInfoUpdate(4)" style="background-' +
+    ' <a data-info="4" style="background-' +
     'color:#6464ff">AAGATTGCAA TTGATTATGC CTGCCAGGTT TTATCCAAAG G' +
-    'TTACCAAAT ATTTACCATT GGATAAGGGT ATTAAACCTT</a>\n  801  <a on' +
-    'click="parent.wdeFeatInfoUpdate(4)" style="background-color:' +
+    'TTACCAAAT ATTTACCATT GGATAAGGGT ATTAAACCTT</a>\n  801  <a data-info="4"' +
+    ' style="background-color:' +
     '#6464ff">ATTATCCAGA ACATCTAGTT AATCATTACT TCCAAACTAG ACACTAT' +
-    'TTA CACACTCTAT GGAAGGCGGG TATATTATAT</a>\n  881  <a onclick=' +
-    '"parent.wdeFeatInfoUpdate(4)" style="background-color:#6464f' +
+    'TTA CACACTCTAT GGAAGGCGGG TATATTATAT</a>\n  881  <a data-info="4"' +
+    ' style="background-color:#6464f' +
     'f">AAGAGAGAAA CAACACATAG CGCCTCATTT TGTGGGTCAC CATATTCTTG GG' +
-    'AACAAGAT CTACAGCATG GGGCAGAATC</a>\n  961  <a onclick="paren' +
-    't.wdeFeatInfoUpdate(4)" style="background-color:#6464ff">TTT' +
+    'AACAAGAT CTACAGCATG GGGCAGAATC</a>\n  961  <a data-info="4"' +
+    ' style="background-color:#6464ff">TTT' +
     'CCACCAG CAATCCTCTG GGATTCTTTC CCGACCACCA GTTGGATCCA GCCTTCAG' +
-    'AG CAAACACCGC AAATCCAGAT</a>\n 1041  <a onclick="parent.wdeF' +
-    'eatInfoUpdate(4)" style="background-color:#6464ff">TGGGACTTC' +
+    'AG CAAACACCGC AAATCCAGAT</a>\n 1041  <a data-info="4"' +
+    ' style="background-color:#6464ff">TGGGACTTC' +
     'A ATCCCAACAA GGACACCTGG CCAGACGCCA ACAAGGTAGG AGCTGGAGCA TTC' +
-    'GGGCTGG GTTTCACCCC</a>\n 1121  <a onclick="parent.wdeFeatInf' +
-    'oUpdate(4)" style="background-color:#6464ff">ACCGCACGGA GGCC' +
+    'GGGCTGG GTTTCACCCC</a>\n 1121  <a data-info="4"' +
+    ' style="background-color:#6464ff">ACCGCACGGA GGCC' +
     'TTTTGG GGTGGAGCCC TCAGGCTCAG GGCATACTAC AAACTTTGCC AGCAAATCC' +
-    'G CCTCCTGCCT</a>\n 1201  <a onclick="parent.wdeFeatInfoUpdat' +
-    'e(4)" style="background-color:#6464ff">CCACCAATCG CCAGTCAGGA' +
+    'G CCTCCTGCCT</a>\n 1201  <a data-info="4"' +
+    ' style="background-color:#6464ff">CCACCAATCG CCAGTCAGGA' +
     ' AGGCAGCCTA CCCCGCTGTC TCCACCTTTG AGAAACACTC ATCCTCAGGC CATG' +
-    'CAGTGG</a>\n 1281  <a onclick="parent.wdeFeatInfoUpdate(4)" ' +
+    'CAGTGG</a>\n 1281  <a data-info="4" ' +
     'style="background-color:#6464ff">AATTCCACAA CCTTCCACCA AACTC' +
     'TGCAA GATCCCAGAG TGAGAGGCCT GTATTTCCCT GCTGGTGGCT CCAGTTCAGG' +
-    '</a>\n 1361  <a onclick="parent.wdeFeatInfoUpdate(4)" style=' +
+    '</a>\n 1361  <a data-info="4" style=' +
     '"background-color:#6464ff">AACAGTAAAC CCTGTTCTGA CTACTGCCTC ' +
-    'TCCCTTATCG TCAATCTTCT CGAGGATTGG GGACCCTGCG CTGAAC</a><a onc' +
-    'lick="parent.wdeFeatInfoUpdate(5)" style="background-color:#' +
-    '2db300">ATGG</a>\n 1441  <a onclick="parent.wdeFeatInfoUpdat' +
-    'e(5)" style="background-color:#2db300">AGAACATCAC ATCAGGATTC' +
+    'TCCCTTATCG TCAATCTTCT CGAGGATTGG GGACCCTGCG CTGAAC</a><a data-info="5"' +
+    ' style="background-color:#' +
+    '2db300">ATGG</a>\n 1441  <a data-info="5"' +
+    ' style="background-color:#2db300">AGAACATCAC ATCAGGATTC' +
     ' CTAGGACCCC TTCTCGTGTT ACAGGCGGGG TTTTTCTTGT TGACAAGAAT CCTC' +
-    'ACAATA</a>\n 1521  <a onclick="parent.wdeFeatInfoUpdate(5)" ' +
+    'ACAATA</a>\n 1521  <a data-info="5" ' +
     'style="background-color:#2db300">CCGCAGAGTC TAGACTCGTG GTGGA' +
     'CTTCT CTCAATTTTC TAGGGGGAAC TACCGTGTGT CTTGGCCAAA ATTCGCAGTC' +
-    '</a>\n 1601  <a onclick="parent.wdeFeatInfoUpdate(5)" style=' +
+    '</a>\n 1601  <a data-info="5" style=' +
     '"background-color:#2db300">CCCAACCTCC AATCACTCAC CAACCTCTTG ' +
     'TCCTCCAACT TGTCCTGGTT ATCGCTGGAT GTGTCTGCGG CGTTTTATCA</a>\n' +
-    ' 1681  <a onclick="parent.wdeFeatInfoUpdate(5)" style="backg' +
+    ' 1681  <a data-info="5" style="backg' +
     'round-color:#2db300">TCTTCCTCTT CATCCTGCTG CTATGCCTCA TCTTCT' +
     'TGTT GGTTCTTCTG GACTATCAAG GTATGTTGCC CGTTTGTCCT</a>\n 1761 ' +
-    ' <a onclick="parent.wdeFeatInfoUpdate(5)" style="background-' +
+    ' <a data-info="5" style="background-' +
     'color:#2db300">CTAATTCCAG GATCCTCAAC AACCAGCACG GGACCATGCC G' +
-    'GACCTGCAT GACTACTGCT CAAGGAACCT CTATGTATCC</a>\n 1841  <a on' +
-    'click="parent.wdeFeatInfoUpdate(5)" style="background-color:' +
+    'GACCTGCAT GACTACTGCT CAAGGAACCT CTATGTATCC</a>\n 1841  <a data-info="5"' +
+    ' style="background-color:' +
     '#2db300">CTCCTGTTGC TGTACCAAAC CTTCGGACGG AAATTGCACC TGTATTC' +
-    'CCA TCCCATCATC CTGGGCTTTC GGAAAATTCC</a>\n 1921  <a onclick=' +
-    '"parent.wdeFeatInfoUpdate(5)" style="background-color:#2db30' +
+    'CCA TCCCATCATC CTGGGCTTTC GGAAAATTCC</a>\n 1921  <a data-info="5"' +
+    ' style="background-color:#2db30' +
     '0">TATGGGAGTG GGCCTCAGCC CGTTTCTCCT GGCTCAGTTT ACTAGTGCCA TT' +
-    'TGTTCAGT GGTTCGTAGG GCTTTCCCCC</a>\n 2001  <a onclick="paren' +
-    't.wdeFeatInfoUpdate(5)" style="background-color:#2db300">ACT' +
+    'TGTTCAGT GGTTCGTAGG GCTTTCCCCC</a>\n 2001  <a data-info="5"' +
+    ' style="background-color:#2db300">ACT' +
     'GTTTGGC TTTCAGTTAT ATGGATGATG TGGTATTGGG GGCCAAGTCT GTACAGCA' +
-    'TC TTGAGTCCCT TTTTACCGCT</a>\n 2081  <a onclick="parent.wdeF' +
-    'eatInfoUpdate(5)" style="background-color:#2db300">GTTACCAAT' +
-    'T TTCTTTTGTC TTTGGGTATA CATTTAA</a><a onclick="parent.wdeFea' +
-    'tInfoUpdate(6)" style="background-color:#6464ff">ACC CTAACAA' +
-    'AAC AAAGAGATGG GGTTACTCTC TAAATTTTAT</a>\n 2161  <a onclick=' +
-    '"parent.wdeFeatInfoUpdate(6)" style="background-color:#6464f' +
+    'TC TTGAGTCCCT TTTTACCGCT</a>\n 2081  <a data-info="5"' +
+    ' style="background-color:#2db300">GTTACCAAT' +
+    'T TTCTTTTGTC TTTGGGTATA CATTTAA</a><a data-info="6"' +
+    ' style="background-color:#6464ff">ACC CTAACAA' +
+    'AAC AAAGAGATGG GGTTACTCTC TAAATTTTAT</a>\n 2161  <a data-info="6"' +
+    ' style="background-color:#6464f' +
     'f">GGGTTATGTC ATTGGATGTT ATGGGTCCTT GCCACAAGAA CACATCATAC AA' +
-    'AAAATCAA AGAATGTTTT AGAAAACTTC</a>\n 2241  <a onclick="paren' +
-    't.wdeFeatInfoUpdate(6)" style="background-color:#6464ff">CTA' +
+    'AAAATCAA AGAATGTTTT AGAAAACTTC</a>\n 2241  <a data-info="6"' +
+    ' style="background-color:#6464ff">CTA' +
     'TTAACAG GCCTATTGAT TGGAAAGTAT GTCAACGAAT TGTGGGTCTT TTGGGTTT' +
-    'TG CTGCCCCTTT TACACAATGT</a>\n 2321  <a onclick="parent.wdeF' +
-    'eatInfoUpdate(6)" style="background-color:#6464ff">GGTTATCCT' +
+    'TG CTGCCCCTTT TACACAATGT</a>\n 2321  <a data-info="6"' +
+    ' style="background-color:#6464ff">GGTTATCCT' +
     'G CGTTGATGCC TTTGTATGCA TGTATTCAAT CTAAGCAGGC TTTCACTTTC TCG' +
-    'CCAACTT ACAAGGCCTT</a>\n 2401  <a onclick="parent.wdeFeatInf' +
-    'oUpdate(6)" style="background-color:#6464ff">TCTGTGTAAA CAAT' +
+    'CCAACTT ACAAGGCCTT</a>\n 2401  <a data-info="6"' +
+    ' style="background-color:#6464ff">TCTGTGTAAA CAAT' +
     'ACCTGA ACCTTTACCC CGTTGCCCGG CAACGGCCAG GTCTGTGCCA AGTGTTTGC' +
-    'T GACGCAACCC</a>\n 2481  <a onclick="parent.wdeFeatInfoUpdat' +
-    'e(6)" style="background-color:#6464ff">CCACTGGCTG GGGCTTGGTC' +
+    'T GACGCAACCC</a>\n 2481  <a data-info="6"' +
+    ' style="background-color:#6464ff">CCACTGGCTG GGGCTTGGTC' +
     ' ATGGGCCATC AGCGCATGCG TGGAACCTTT TCGGCTCCTC TGCCGATCCA TACT' +
-    'GCGGAA</a>\n 2561  <a onclick="parent.wdeFeatInfoUpdate(6)" ' +
+    'GCGGAA</a>\n 2561  <a data-info="6" ' +
     'style="background-color:#6464ff">CTCCTAGCCG CTTGTTTTGC TCGCA' +
     'GCAGG TCTGGAGCAA ACATTATCGG GACTGATAAC TCTGTTGTCC TATCCCGCAA' +
-    '</a>\n 2641  <a onclick="parent.wdeFeatInfoUpdate(6)" style=' +
+    '</a>\n 2641  <a data-info="6" style=' +
     '"background-color:#6464ff">ATATACATCG TTTCCATGGC TGCTAGGCTG ' +
     'TGCTGCCAAC TGGATCCTGC GCGGGACGTC CTTTGTTTAC GTCCCGTCGG</a>\n' +
-    ' 2721  <a onclick="parent.wdeFeatInfoUpdate(6)" style="backg' +
+    ' 2721  <a data-info="6" style="backg' +
     'round-color:#6464ff">CGCTGAATCC TGCGGACGAC CCTTCTCGGG GTCGCT' +
     'TGGG ACTCTCTCGT CCCCTTCTCC GTCTGCCGTT CCGACCGACC</a>\n 2801 ' +
-    ' <a onclick="parent.wdeFeatInfoUpdate(6)" style="background-' +
+    ' <a data-info="6" style="background-' +
     'color:#6464ff">ACGGGGCGCA CCTCTCTTTA CGCGGACTCC CCGTCTGTGC C' +
-    'TTCTCATCT GCCGGACCGT GTGCACTTCG CTTCACCTCT</a>\n 2881  <a on' +
-    'click="parent.wdeFeatInfoUpdate(6)" style="background-color:' +
+    'TTCTCATCT GCCGGACCGT GTGCACTTCG CTTCACCTCT</a>\n 2881  <a data-info="6"' +
+    ' style="background-color:' +
     '#6464ff">GCACGTCGCA TGGAGACCAC CGTGA</a>ACGCC CACCAAATAT TGC' +
     'CCAAGGT CTTACATAAG AGGACTCTTG GACTCTCAGC\n 2961  AATGTCAACG ' +
     'ACCGACCTTG AGGCATACTT CAAAGACTGT TTGTTTAAAG ACTGGGAGGA GTTGG' +
@@ -15351,181 +15416,181 @@ function wdeTestDataString_040() {
     ';&nbsp;&nbsp;&nbsp;</th><th style="text-align: left">Type&nb' +
     'sp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nb' +
     'sp;&nbsp;&nbsp;&nbsp;</th></tr>\n<tr>\n<td style="background' +
-    '-color:#ffd24d" onclick="parent.wdeLibFocUpdate(0)">35S</td>' +
-    '<td style="background-color:#ffd24d" onclick="parent.wdeLibF' +
-    'ocUpdate(0)">843 bp</td><td style="background-color:#ffd24d"' +
-    ' onclick="parent.wdeLibFocUpdate(0)">regulatory</td></tr>\n<' +
-    'tr>\n<td style="background-color:#b3b3b3" onclick="parent.wd' +
-    'eLibFocUpdate(1)">attB1</td><td style="background-color:#b3b' +
-    '3b3" onclick="parent.wdeLibFocUpdate(1)">24 bp</td><td style' +
-    '="background-color:#b3b3b3" onclick="parent.wdeLibFocUpdate(' +
-    '1)">misc_feature</td></tr>\n<tr>\n<td style="background-colo' +
-    'r:#b3b3b3" onclick="parent.wdeLibFocUpdate(2)">attB2</td><td' +
-    ' style="background-color:#b3b3b3" onclick="parent.wdeLibFocU' +
-    'pdate(2)">24 bp</td><td style="background-color:#b3b3b3" onc' +
-    'lick="parent.wdeLibFocUpdate(2)">misc_feature</td></tr>\n<tr' +
-    '>\n<td style="background-color:#b3b3b3" onclick="parent.wdeL' +
-    'ibFocUpdate(3)">attB3</td><td style="background-color:#b3b3b' +
-    '3" onclick="parent.wdeLibFocUpdate(3)">21 bp</td><td style="' +
-    'background-color:#b3b3b3" onclick="parent.wdeLibFocUpdate(3)' +
-    '">misc_feature</td></tr>\n<tr>\n<td style="background-color:' +
-    '#b3b3b3" onclick="parent.wdeLibFocUpdate(4)">attB4</td><td s' +
-    'tyle="background-color:#b3b3b3" onclick="parent.wdeLibFocUpd' +
-    'ate(4)">23 bp</td><td style="background-color:#b3b3b3" oncli' +
-    'ck="parent.wdeLibFocUpdate(4)">misc_feature</td></tr>\n<tr>\n' +
-    '<td style="background-color:#ffd24d" onclick="parent.wdeLibF' +
-    'ocUpdate(5)">CaMV 35S</td><td style="background-color:#ffd24' +
-    'd" onclick="parent.wdeLibFocUpdate(5)">817 bp</td><td style=' +
-    '"background-color:#ffd24d" onclick="parent.wdeLibFocUpdate(5' +
-    ')">regulatory</td></tr>\n<tr>\n<td style="background-color:#' +
-    '2db300" onclick="parent.wdeLibFocUpdate(6)">CodAnptII</td><t' +
-    'd style="background-color:#2db300" onclick="parent.wdeLibFoc' +
-    'Update(6)">2076 bp</td><td style="background-color:#2db300" ' +
-    'onclick="parent.wdeLibFocUpdate(6)">CDS</td></tr>\n<tr>\n<td' +
-    ' style="background-color:#ff3333" onclick="parent.wdeLibFocU' +
-    'pdate(7)">CodAnptII</td><td style="background-color:#ff3333"' +
-    ' onclick="parent.wdeLibFocUpdate(7)">2076 bp</td><td style="' +
-    'background-color:#ff3333" onclick="parent.wdeLibFocUpdate(7)' +
-    '">gene</td></tr>\n<tr>\n<td style="background-color:#b3b3b3"' +
-    ' onclick="parent.wdeLibFocUpdate(8)">Cop</td><td style="back' +
-    'ground-color:#b3b3b3" onclick="parent.wdeLibFocUpdate(8)">69' +
-    ' bp</td><td style="background-color:#b3b3b3" onclick="parent' +
-    '.wdeLibFocUpdate(8)">misc_feature</td></tr>\n<tr>\n<td style' +
-    '="background-color:#2db300" onclick="parent.wdeLibFocUpdate(' +
-    '9)">DMI1</td><td style="background-color:#2db300" onclick="p' +
-    'arent.wdeLibFocUpdate(9)">5420 bp</td><td style="background-' +
-    'color:#2db300" onclick="parent.wdeLibFocUpdate(9)">CDS</td><' +
-    '/tr>\n<tr>\n<td style="background-color:#ff3333" onclick="pa' +
-    'rent.wdeLibFocUpdate(10)">DMI1</td><td style="background-col' +
-    'or:#ff3333" onclick="parent.wdeLibFocUpdate(10)">5420 bp</td' +
-    '><td style="background-color:#ff3333" onclick="parent.wdeLib' +
-    'FocUpdate(10)">gene</td></tr>\n<tr>\n<td style="background-c' +
-    'olor:#2db300" onclick="parent.wdeLibFocUpdate(11)">DMI2</td>' +
-    '<td style="background-color:#2db300" onclick="parent.wdeLibF' +
-    'ocUpdate(11)">6810 bp</td><td style="background-color:#2db30' +
-    '0" onclick="parent.wdeLibFocUpdate(11)">CDS</td></tr>\n<tr>\n' +
-    '<td style="background-color:#ff3333" onclick="parent.wdeLibF' +
-    'ocUpdate(12)">DMI2</td><td style="background-color:#ff3333" ' +
-    'onclick="parent.wdeLibFocUpdate(12)">6810 bp</td><td style="' +
-    'background-color:#ff3333" onclick="parent.wdeLibFocUpdate(12' +
-    ')">gene</td></tr>\n<tr>\n<td style="background-color:#2db300' +
-    '" onclick="parent.wdeLibFocUpdate(13)">DMI3</td><td style="b' +
-    'ackground-color:#2db300" onclick="parent.wdeLibFocUpdate(13)' +
-    '">3772 bp</td><td style="background-color:#2db300" onclick="' +
-    'parent.wdeLibFocUpdate(13)">CDS</td></tr>\n<tr>\n<td style="' +
-    'background-color:#ff3333" onclick="parent.wdeLibFocUpdate(14' +
-    ')">DMI3</td><td style="background-color:#ff3333" onclick="pa' +
-    'rent.wdeLibFocUpdate(14)">3772 bp</td><td style="background-' +
-    'color:#ff3333" onclick="parent.wdeLibFocUpdate(14)">gene</td' +
-    '></tr>\n<tr>\n<td style="background-color:#2db300" onclick="' +
-    'parent.wdeLibFocUpdate(15)">DsRed</td><td style="background-' +
-    'color:#2db300" onclick="parent.wdeLibFocUpdate(15)">753 bp</' +
-    'td><td style="background-color:#2db300" onclick="parent.wdeL' +
-    'ibFocUpdate(15)">CDS</td></tr>\n<tr>\n<td style="background-' +
-    'color:#ff3333" onclick="parent.wdeLibFocUpdate(16)">DsRed</t' +
-    'd><td style="background-color:#ff3333" onclick="parent.wdeLi' +
-    'bFocUpdate(16)">753 bp</td><td style="background-color:#ff33' +
-    '33" onclick="parent.wdeLibFocUpdate(16)">gene</td></tr>\n<tr' +
-    '>\n<td style="background-color:#2db300" onclick="parent.wdeL' +
-    'ibFocUpdate(17)">kanamycin resistance protein</td><td style=' +
-    '"background-color:#2db300" onclick="parent.wdeLibFocUpdate(1' +
-    '7)">819 bp</td><td style="background-color:#2db300" onclick=' +
-    '"parent.wdeLibFocUpdate(17)">CDS</td></tr>\n<tr>\n<td style=' +
-    '"background-color:#b3b3b3" onclick="parent.wdeLibFocUpdate(1' +
-    '8)">LB (left border)</td><td style="background-color:#b3b3b3' +
-    '" onclick="parent.wdeLibFocUpdate(18)">491 bp</td><td style=' +
-    '"background-color:#b3b3b3" onclick="parent.wdeLibFocUpdate(1' +
-    '8)">misc_feature</td></tr>\n<tr>\n<td style="background-colo' +
-    'r:#2db300" onclick="parent.wdeLibFocUpdate(19)">NFR1</td><td' +
-    ' style="background-color:#2db300" onclick="parent.wdeLibFocU' +
-    'pdate(19)">5691 bp</td><td style="background-color:#2db300" ' +
-    'onclick="parent.wdeLibFocUpdate(19)">CDS</td></tr>\n<tr>\n<t' +
-    'd style="background-color:#ff3333" onclick="parent.wdeLibFoc' +
-    'Update(20)">NFR1</td><td style="background-color:#ff3333" on' +
-    'click="parent.wdeLibFocUpdate(20)">5691 bp</td><td style="ba' +
-    'ckground-color:#ff3333" onclick="parent.wdeLibFocUpdate(20)"' +
+    '-color:#ffd24d" data-library="0">35S</td>' +
+    '<td style="background-color:#ffd24d" data-library="0"' +
+    '>843 bp</td><td style="background-color:#ffd24d"' +
+    ' data-library="0">regulatory</td></tr>\n<' +
+    'tr>\n<td style="background-color:#b3b3b3" data-library="1"' +
+    '>attB1</td><td style="background-color:#b3b' +
+    '3b3" data-library="1">24 bp</td><td style' +
+    '="background-color:#b3b3b3" data-library="1"' +
+    '>misc_feature</td></tr>\n<tr>\n<td style="background-colo' +
+    'r:#b3b3b3" data-library="2">attB2</td><td' +
+    ' style="background-color:#b3b3b3" data-library="2"' +
+    '>24 bp</td><td style="background-color:#b3b3b3" data-library="2"' +
+    '>misc_feature</td></tr>\n<tr' +
+    '>\n<td style="background-color:#b3b3b3" data-library="3"' +
+    '>attB3</td><td style="background-color:#b3b3b' +
+    '3" data-library="3">21 bp</td><td style="' +
+    'background-color:#b3b3b3" data-library="3"' +
+    '>misc_feature</td></tr>\n<tr>\n<td style="background-color:' +
+    '#b3b3b3" data-library="4">attB4</td><td s' +
+    'tyle="background-color:#b3b3b3" data-library="4"' +
+    '>23 bp</td><td style="background-color:#b3b3b3" data-library="4"' +
+    '>misc_feature</td></tr>\n<tr>\n' +
+    '<td style="background-color:#ffd24d" data-library="5"' +
+    '>CaMV 35S</td><td style="background-color:#ffd24' +
+    'd" data-library="5">817 bp</td><td style=' +
+    '"background-color:#ffd24d" data-library="5"' +
+    '>regulatory</td></tr>\n<tr>\n<td style="background-color:#' +
+    '2db300" data-library="6">CodAnptII</td><t' +
+    'd style="background-color:#2db300" data-library="6"' +
+    '>2076 bp</td><td style="background-color:#2db300" ' +
+    'data-library="6">CDS</td></tr>\n<tr>\n<td' +
+    ' style="background-color:#ff3333" data-library="7"' +
+    '>CodAnptII</td><td style="background-color:#ff3333"' +
+    ' data-library="7">2076 bp</td><td style="' +
+    'background-color:#ff3333" data-library="7"' +
+    '>gene</td></tr>\n<tr>\n<td style="background-color:#b3b3b3"' +
+    ' data-library="8">Cop</td><td style="back' +
+    'ground-color:#b3b3b3" data-library="8">69' +
+    ' bp</td><td style="background-color:#b3b3b3" data-library="8"' +
+    '>misc_feature</td></tr>\n<tr>\n<td style' +
+    '="background-color:#2db300" data-library="9"' +
+    '>DMI1</td><td style="background-color:#2db300" data-library="9"' +
+    '>5420 bp</td><td style="background-' +
+    'color:#2db300" data-library="9">CDS</td><' +
+    '/tr>\n<tr>\n<td style="background-color:#ff3333" data-library="10"' +
+    '>DMI1</td><td style="background-col' +
+    'or:#ff3333" data-library="10">5420 bp</td' +
+    '><td style="background-color:#ff3333" data-library="10"' +
+    '>gene</td></tr>\n<tr>\n<td style="background-c' +
+    'olor:#2db300" data-library="11">DMI2</td>' +
+    '<td style="background-color:#2db300" data-library="11"' +
+    '>6810 bp</td><td style="background-color:#2db30' +
+    '0" data-library="11">CDS</td></tr>\n<tr>\n' +
+    '<td style="background-color:#ff3333" data-library="12"' +
+    '>DMI2</td><td style="background-color:#ff3333" ' +
+    'data-library="12">6810 bp</td><td style="' +
+    'background-color:#ff3333" data-library="12"' +
+    '>gene</td></tr>\n<tr>\n<td style="background-color:#2db300' +
+    '" data-library="13">DMI3</td><td style="b' +
+    'ackground-color:#2db300" data-library="13"' +
+    '>3772 bp</td><td style="background-color:#2db300" data-library="13"' +
+    '>CDS</td></tr>\n<tr>\n<td style="' +
+    'background-color:#ff3333" data-library="14"' +
+    '>DMI3</td><td style="background-color:#ff3333" data-library="14"' +
+    '>3772 bp</td><td style="background-' +
+    'color:#ff3333" data-library="14">gene</td' +
+    '></tr>\n<tr>\n<td style="background-color:#2db300" data-library="15"' +
+    '>DsRed</td><td style="background-' +
+    'color:#2db300" data-library="15">753 bp</' +
+    'td><td style="background-color:#2db300" data-library="15"' +
+    '>CDS</td></tr>\n<tr>\n<td style="background-' +
+    'color:#ff3333" data-library="16">DsRed</t' +
+    'd><td style="background-color:#ff3333" data-library="16"' +
+    '>753 bp</td><td style="background-color:#ff33' +
+    '33" data-library="16">gene</td></tr>\n<tr' +
+    '>\n<td style="background-color:#2db300" data-library="17"' +
+    '>kanamycin resistance protein</td><td style=' +
+    '"background-color:#2db300" data-library="17"' +
+    '>819 bp</td><td style="background-color:#2db300" data-library="17"' +
+    '>CDS</td></tr>\n<tr>\n<td style=' +
+    '"background-color:#b3b3b3" data-library="18"' +
+    '>LB (left border)</td><td style="background-color:#b3b3b3' +
+    '" data-library="18">491 bp</td><td style=' +
+    '"background-color:#b3b3b3" data-library="18"' +
+    '>misc_feature</td></tr>\n<tr>\n<td style="background-colo' +
+    'r:#2db300" data-library="19">NFR1</td><td' +
+    ' style="background-color:#2db300" data-library="19"' +
+    '>5691 bp</td><td style="background-color:#2db300" ' +
+    'data-library="19">CDS</td></tr>\n<tr>\n<t' +
+    'd style="background-color:#ff3333" data-library="20"' +
+    '>NFR1</td><td style="background-color:#ff3333" data-library="20"' +
+    '>5691 bp</td><td style="ba' +
+    'ckground-color:#ff3333" data-library="20"' +
     '>gene</td></tr>\n<tr>\n<td style="background-color:#2db300" ' +
-    'onclick="parent.wdeLibFocUpdate(21)">NFR5</td><td style="bac' +
-    'kground-color:#2db300" onclick="parent.wdeLibFocUpdate(21)">' +
-    '1788 bp</td><td style="background-color:#2db300" onclick="pa' +
-    'rent.wdeLibFocUpdate(21)">CDS</td></tr>\n<tr>\n<td style="ba' +
-    'ckground-color:#ff3333" onclick="parent.wdeLibFocUpdate(22)"' +
-    '>NFR5</td><td style="background-color:#ff3333" onclick="pare' +
-    'nt.wdeLibFocUpdate(22)">1788 bp</td><td style="background-co' +
-    'lor:#ff3333" onclick="parent.wdeLibFocUpdate(22)">gene</td><' +
-    '/tr>\n<tr>\n<td style="background-color:#2db300" onclick="pa' +
-    'rent.wdeLibFocUpdate(23)">NIN</td><td style="background-colo' +
-    'r:#2db300" onclick="parent.wdeLibFocUpdate(23)">3130 bp</td>' +
-    '<td style="background-color:#2db300" onclick="parent.wdeLibF' +
-    'ocUpdate(23)">CDS</td></tr>\n<tr>\n<td style="background-col' +
-    'or:#ff3333" onclick="parent.wdeLibFocUpdate(24)">NIN</td><td' +
-    ' style="background-color:#ff3333" onclick="parent.wdeLibFocU' +
-    'pdate(24)">3130 bp</td><td style="background-color:#ff3333" ' +
-    'onclick="parent.wdeLibFocUpdate(24)">gene</td></tr>\n<tr>\n<' +
-    'td style="background-color:#2db300" onclick="parent.wdeLibFo' +
-    'cUpdate(25)">NSP1</td><td style="background-color:#2db300" o' +
-    'nclick="parent.wdeLibFocUpdate(25)">1665 bp</td><td style="b' +
-    'ackground-color:#2db300" onclick="parent.wdeLibFocUpdate(25)' +
-    '">CDS</td></tr>\n<tr>\n<td style="background-color:#ff3333" ' +
-    'onclick="parent.wdeLibFocUpdate(26)">NSP1</td><td style="bac' +
-    'kground-color:#ff3333" onclick="parent.wdeLibFocUpdate(26)">' +
-    '1665 bp</td><td style="background-color:#ff3333" onclick="pa' +
-    'rent.wdeLibFocUpdate(26)">gene</td></tr>\n<tr>\n<td style="b' +
-    'ackground-color:#2db300" onclick="parent.wdeLibFocUpdate(27)' +
-    '">NSP2</td><td style="background-color:#2db300" onclick="par' +
-    'ent.wdeLibFocUpdate(27)">1527 bp</td><td style="background-c' +
-    'olor:#2db300" onclick="parent.wdeLibFocUpdate(27)">CDS</td><' +
-    '/tr>\n<tr>\n<td style="background-color:#ff3333" onclick="pa' +
-    'rent.wdeLibFocUpdate(28)">NSP2</td><td style="background-col' +
-    'or:#ff3333" onclick="parent.wdeLibFocUpdate(28)">1527 bp</td' +
-    '><td style="background-color:#ff3333" onclick="parent.wdeLib' +
-    'FocUpdate(28)">gene</td></tr>\n<tr>\n<td style="background-c' +
-    'olor:#b3b3b3" onclick="parent.wdeLibFocUpdate(29)">P1 lytic ' +
-    'replicon</td><td style="background-color:#b3b3b3" onclick="p' +
-    'arent.wdeLibFocUpdate(29)">1691 bp</td><td style="background' +
-    '-color:#b3b3b3" onclick="parent.wdeLibFocUpdate(29)">misc_fe' +
+    'data-library="21">NFR5</td><td style="bac' +
+    'kground-color:#2db300" data-library="21">' +
+    '1788 bp</td><td style="background-color:#2db300" data-library="21"' +
+    '>CDS</td></tr>\n<tr>\n<td style="ba' +
+    'ckground-color:#ff3333" data-library="22"' +
+    '>NFR5</td><td style="background-color:#ff3333" data-library="22"' +
+    '>1788 bp</td><td style="background-co' +
+    'lor:#ff3333" data-library="22">gene</td><' +
+    '/tr>\n<tr>\n<td style="background-color:#2db300" data-library="23"' +
+    '>NIN</td><td style="background-colo' +
+    'r:#2db300" data-library="23">3130 bp</td>' +
+    '<td style="background-color:#2db300" data-library="23"' +
+    '>CDS</td></tr>\n<tr>\n<td style="background-col' +
+    'or:#ff3333" data-library="24">NIN</td><td' +
+    ' style="background-color:#ff3333" data-library="24"' +
+    '>3130 bp</td><td style="background-color:#ff3333" ' +
+    'data-library="24">gene</td></tr>\n<tr>\n<' +
+    'td style="background-color:#2db300" data-library="25"' +
+    '>NSP1</td><td style="background-color:#2db300" data-library="25"' +
+    '>1665 bp</td><td style="b' +
+    'ackground-color:#2db300" data-library="25"' +
+    '>CDS</td></tr>\n<tr>\n<td style="background-color:#ff3333" ' +
+    'data-library="26">NSP1</td><td style="bac' +
+    'kground-color:#ff3333" data-library="26">' +
+    '1665 bp</td><td style="background-color:#ff3333" data-library="26"' +
+    '>gene</td></tr>\n<tr>\n<td style="b' +
+    'ackground-color:#2db300" data-library="27"' +
+    '>NSP2</td><td style="background-color:#2db300" data-library="27"' +
+    '>1527 bp</td><td style="background-c' +
+    'olor:#2db300" data-library="27">CDS</td><' +
+    '/tr>\n<tr>\n<td style="background-color:#ff3333" data-library="28"' +
+    '>NSP2</td><td style="background-col' +
+    'or:#ff3333" data-library="28">1527 bp</td' +
+    '><td style="background-color:#ff3333" data-library="28"' +
+    '>gene</td></tr>\n<tr>\n<td style="background-c' +
+    'olor:#b3b3b3" data-library="29">P1 lytic ' +
+    'replicon</td><td style="background-color:#b3b3b3" data-library="29"' +
+    '>1691 bp</td><td style="background' +
+    '-color:#b3b3b3" data-library="29">misc_fe' +
     'ature</td></tr>\n<tr>\n<td style="background-color:#b3b3b3" ' +
-    'onclick="parent.wdeLibFocUpdate(30)">P1 plasmid replicon</td' +
-    '><td style="background-color:#b3b3b3" onclick="parent.wdeLib' +
-    'FocUpdate(30)">5759 bp</td><td style="background-color:#b3b3' +
-    'b3" onclick="parent.wdeLibFocUpdate(30)">misc_feature</td></' +
-    'tr>\n<tr>\n<td style="background-color:#b3b3b3" onclick="par' +
-    'ent.wdeLibFocUpdate(31)">pRiA4 replicon</td><td style="backg' +
-    'round-color:#b3b3b3" onclick="parent.wdeLibFocUpdate(31)">46' +
-    '35 bp</td><td style="background-color:#b3b3b3" onclick="pare' +
-    'nt.wdeLibFocUpdate(31)">misc_feature</td></tr>\n<tr>\n<td st' +
-    'yle="background-color:#b3b3b3" onclick="parent.wdeLibFocUpda' +
-    'te(32)">R/Rs recombination site</td><td style="background-co' +
-    'lor:#b3b3b3" onclick="parent.wdeLibFocUpdate(32)">81 bp</td>' +
-    '<td style="background-color:#b3b3b3" onclick="parent.wdeLibF' +
-    'ocUpdate(32)">misc_feature</td></tr>\n<tr>\n<td style="backg' +
-    'round-color:#b3b3b3" onclick="parent.wdeLibFocUpdate(33)">RB' +
+    'data-library="30">P1 plasmid replicon</td' +
+    '><td style="background-color:#b3b3b3" data-library="30"' +
+    '>5759 bp</td><td style="background-color:#b3b3' +
+    'b3" data-library="30">misc_feature</td></' +
+    'tr>\n<tr>\n<td style="background-color:#b3b3b3" data-library="31"' +
+    '>pRiA4 replicon</td><td style="backg' +
+    'round-color:#b3b3b3" data-library="31">46' +
+    '35 bp</td><td style="background-color:#b3b3b3" data-library="31"' +
+    '>misc_feature</td></tr>\n<tr>\n<td st' +
+    'yle="background-color:#b3b3b3" data-library="32"' +
+    '>R/Rs recombination site</td><td style="background-co' +
+    'lor:#b3b3b3" data-library="32">81 bp</td>' +
+    '<td style="background-color:#b3b3b3" data-library="32"' +
+    '>misc_feature</td></tr>\n<tr>\n<td style="backg' +
+    'round-color:#b3b3b3" data-library="33">RB' +
     ' (right border); Overdrive Sequence</td><td style="backgroun' +
-    'd-color:#b3b3b3" onclick="parent.wdeLibFocUpdate(33)">544 bp' +
-    '</td><td style="background-color:#b3b3b3" onclick="parent.wd' +
-    'eLibFocUpdate(33)">misc_feature</td></tr>\n<tr>\n<td style="' +
-    'background-color:#2db300" onclick="parent.wdeLibFocUpdate(34' +
-    ')">recLDB</td><td style="background-color:#2db300" onclick="' +
-    'parent.wdeLibFocUpdate(34)">2331 bp</td><td style="backgroun' +
-    'd-color:#2db300" onclick="parent.wdeLibFocUpdate(34)">CDS</t' +
-    'd></tr>\n<tr>\n<td style="background-color:#ff3333" onclick=' +
-    '"parent.wdeLibFocUpdate(35)">recLDB</td><td style="backgroun' +
-    'd-color:#ff3333" onclick="parent.wdeLibFocUpdate(35)">2331 b' +
-    'p</td><td style="background-color:#ff3333" onclick="parent.w' +
-    'deLibFocUpdate(35)">gene</td></tr>\n<tr>\n<td style="backgro' +
-    'und-color:#ffff33" onclick="parent.wdeLibFocUpdate(36)">Tnos' +
-    '</td><td style="background-color:#ffff33" onclick="parent.wd' +
-    'eLibFocUpdate(36)">253 bp</td><td style="background-color:#f' +
-    'fff33" onclick="parent.wdeLibFocUpdate(36)">regulatory</td><' +
-    '/tr>\n<tr>\n<td style="background-color:#ffff33" onclick="pa' +
-    'rent.wdeLibFocUpdate(37)">TNos</td><td style="background-col' +
-    'or:#ffff33" onclick="parent.wdeLibFocUpdate(37)">269 bp</td>' +
-    '<td style="background-color:#ffff33" onclick="parent.wdeLibF' +
-    'ocUpdate(37)">regulatory</td></tr>\n<tr>\n<td style="backgro' +
-    'und-color:#ffd24d" onclick="parent.wdeLibFocUpdate(38)">Ubq1' +
-    '0</td><td style="background-color:#ffd24d" onclick="parent.w' +
-    'deLibFocUpdate(38)">1467 bp</td><td style="background-color:' +
-    '#ffd24d" onclick="parent.wdeLibFocUpdate(38)">regulatory</td' +
+    'd-color:#b3b3b3" data-library="33">544 bp' +
+    '</td><td style="background-color:#b3b3b3" data-library="33"' +
+    '>misc_feature</td></tr>\n<tr>\n<td style="' +
+    'background-color:#2db300" data-library="34"' +
+    '>recLDB</td><td style="background-color:#2db300" data-library="34"' +
+    '>2331 bp</td><td style="backgroun' +
+    'd-color:#2db300" data-library="34">CDS</t' +
+    'd></tr>\n<tr>\n<td style="background-color:#ff3333" data-library="35"' +
+    '>recLDB</td><td style="backgroun' +
+    'd-color:#ff3333" data-library="35">2331 b' +
+    'p</td><td style="background-color:#ff3333" data-library="35"' +
+    '>gene</td></tr>\n<tr>\n<td style="backgro' +
+    'und-color:#ffff33" data-library="36">Tnos' +
+    '</td><td style="background-color:#ffff33" data-library="36"' +
+    '>253 bp</td><td style="background-color:#f' +
+    'fff33" data-library="36">regulatory</td><' +
+    '/tr>\n<tr>\n<td style="background-color:#ffff33" data-library="37"' +
+    '>TNos</td><td style="background-col' +
+    'or:#ffff33" data-library="37">269 bp</td>' +
+    '<td style="background-color:#ffff33" data-library="37"' +
+    '>regulatory</td></tr>\n<tr>\n<td style="backgro' +
+    'und-color:#ffd24d" data-library="38">Ubq1' +
+    '0</td><td style="background-color:#ffd24d" data-library="38"' +
+    '>1467 bp</td><td style="background-color:' +
+    '#ffd24d" data-library="38">regulatory</td' +
     '></tr>\n</tbody></table>';
     return str;
 }
@@ -20491,6 +20556,23 @@ function wdeTestDataString_088() {
     "cost: TAGCAT\n" +
     "e$`f: TACCTT\n" +
     "g$$h: AATTCG\n";
+    return str;
+}
+
+window.wdeTestDataString_089 = wdeTestDataString_089;
+function wdeTestDataString_089() {
+    var str = "Start: feature [Enter Feature Name], shown [one two], library [Enter Feature Name], enzymes []\n" +
+    "Tag of feature two: feature [two], shown [one two], library [Enter Feature Name], enzymes []\n" +
+    "Location of feature one: feature [one], shown [one two], library [Enter Feature Name], enzymes []\n" +
+    "Check box of feature two: feature [one], shown [one], library [Enter Feature Name], enzymes []\n" +
+    "Head of the list: feature [one], shown [one], library [Enter Feature Name], enzymes []\n" +
+    "Tag of library entry second: feature [one], shown [one], library [second], enzymes []\n" +
+    "Type of library entry first: feature [one], shown [one], library [first], enzymes []\n" +
+    "Check box of AatII: feature [one], shown [one], library [first], enzymes [AatII]\n" +
+    "Check box of BsrFI: feature [one], shown [one], library [first], enzymes [AatII BsrFI]\n" +
+    "Check box of MseI: feature [one], shown [one], library [first], enzymes [AatII BsrFI MseI]\n" +
+    "Check box of MscI: feature [one], shown [one], library [first], enzymes [AatII BsrFI MscI MseI]\n" +
+    "Check box of BsrFI: feature [one], shown [one], library [first], enzymes [AatII MscI MseI]\n";
     return str;
 }
 

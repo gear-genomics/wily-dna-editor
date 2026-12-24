@@ -6,7 +6,7 @@ The Wily DNA Editor is a browser-only DNA sequence editor in plain JavaScript, w
 
 ## Working mode
 
-- Work step by step: make one small change, explain it, then wait for the go before the next one. The maintainer wants to follow every change.
+- Make changes directly in the working tree, one step at a time, without asking for a go first. The maintainer reviews the diff and stages it or asks for changes.
 - The same change in several places (old versions, parallel code, the same text elsewhere) is one step: find all places first, then do them together or ask once.
 - Wily runs on the user's machine with the user's own data. It has to work and be robust, but it need not be hardened against every variation of input data; if it crashes, the user reloads.
 
@@ -39,18 +39,21 @@ The suite runs only inside a browser: Settings tab, "Run Tests For All Functions
 
 `site/index.html` contains all tabs, `static/js/wilyDNAEditor.js` all logic. `static/js/wilyDNAEditorTestSuite.js` is loaded at run time. Styles are in `wilyDNAEditor.css`; `gear.css` is not used by any page.
 
-- **Global names are the interface.** `wilyDNAEditor.js` is a classic script, not a module. Inline handlers in the HTML, handlers inside iframes (`parent.wde...`) and the test suite look up functions and top-level `var`s by name. Follow the `window.name = name;` pattern for new functions and keep existing names, including misspelled ones such as `wdePopulateEnzmes`.
+- **Global names are the interface.** `wilyDNAEditor.js` is a classic script, not a module. The test suite looks up functions and top-level `var`s by name. Follow the `window.name = name;` pattern for new functions and keep existing names, including misspelled ones such as `wdePopulateEnzmes`.
+- **No JavaScript in the HTML.** `wdeConnectPage()` connects the tabs, buttons and fields of `index.html` with their functions. A new button gets an id, the name of its function plus `Button`, and a line there.
+- **Generated lists** carry numbers in data attributes like `data-feature="3"` instead of handlers. One click function for every list reads them, for example `wdeFeatListClickEvent()`.
 - **The sequence lives in `wdeMainSeq`**, the editable iframe `WDE_RTF` only shows it. Read it only with `wdeGetSeq()` and write it only with `wdeSetSeq()`, cleaned by `wdeCleanSeq()`. `wdeBeforeInputEvent()` stops every input in the field and does letters and deletions through `wdeReplaceBases()`; `wdeInputEvent()` takes over what cannot be stopped (input aids, Firefox opening a closed tab again).
 - **Every sequence edit** starts with `wdeKeepState()`, moves the features (`wdeFeatSplitAtLoc`, `wdeFeatModifyBetween`, `wdeFeatShiftAfterLoc`), sorts them with `wdeFeatListSort` and ends with `wdeFinishEdit()`. `wdeReplaceBases(start, end, bases)` does all of this, use it for new edits.
 - **Undo:** `wdeKeepState()` has to be called before every change of the sequence or of `wdeFeatures`, it makes one step for Ctrl+Z. A change without it is lost when the user takes back an earlier one. After a change of `wdeFeatures` alone call `wdeUpdateColors()`.
 - **Found sites** are forgotten by every edit (`wdeSequenceModified()`). Whatever shows them calls `wdeSelFoundCheck()` first, it searches again what is selected.
 - **State is global arrays with positional columns**, documented at the top of the file. Feature locations stay GenBank strings like `complement(join(1..20,40..60))` and are always 1-based, whatever index the user displays (`wdeZeroOne`).
-- **Parallel code:** Features and Feature Library tab (`...FFeat...` / `...FLib...`, `wdeReadFile` / `wdeReadLibFile`, `wdeSaveGenBank` / `wdeSaveLibFile`), and the site search in `wdeFindUserSeq` / `wdeFindREOnSeq`. A fix in one usually belongs in the other.
+- **Parallel code:** Features and Feature Library tab (`...FFeat...` / `...FLib...`), `wdeLoadFile` / `wdeLoadLibFile`, `wdeGenBankText` / `wdeLibText`, and the site search in `wdeFindUserSeq` / `wdeFindREOnSeq`. A fix in one usually belongs in the other.
 - **A new setting** touches `wdeLoadLocalStorage`, `wdeSettingsToString`, `wdeStringToSettings` and `wdeResetInterface`.
 - **`wdeSendP3P()`** posts `SEQUENCE_ID` and `SEQUENCE_TEMPLATE` to `/api/v1/upload` of the Primer3Plus server (github.com/primer3-org/primer3plus, `server/server.py`). Send only tags Primer3Plus knows, it warns about every other field.
-- **Version:** `wdeVVersion` in `wilyDNAEditor.js` is the one shown to users.
+- **Version:** a new number goes into three places: `about.html` (shown to users), `wdeVVersion` in `wilyDNAEditor.js` (usage counter) and the script address in `index.html` (`?v=`, otherwise browsers run a new page with the old script from their cache).
 - **Old versions** in `site/v1_3_2/` and `site/v0_9_13/` stay online as they are: change them only when the maintainer asks. 1.3.2 shares the `wde_` keys in `localStorage` with the current version, so a new storage format needs new key names.
 - **Text from users** goes into `replace()` only through a function (`function() { return text; }`): in a replacement string `$&`, `$'`, `` $` `` and `$$` have a meaning.
+- **New variables** are `const`, or `let` if their value changes, declared in the smallest block. Old `var` code is converted only when its function is rewritten, the global state at the top of the file stays `var`.
 - **Indentation:** spaces, never tabs (4 in JavaScript and Perl). Only `array_features_curated.txt` and the table inside `Create_Array_from_Features.pl` need tabs, as column separators.
 
 ## Generated tables
