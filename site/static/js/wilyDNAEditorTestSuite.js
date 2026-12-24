@@ -432,6 +432,10 @@ function wdeTestAll() {
     wdeTestAddToOutput(testName + " - ");
     wdeTestOutComp(wdeTestDataString_093(), wdeTestViewColors(), "No", testName, downloadDiff);
 
+    testName = "Fields and buttons of the feature tabs";
+    wdeTestAddToOutput(testName + " - ");
+    wdeTestOutComp(wdeTestDataString_094(), wdeTestFeatureTabs(), "No", testName, downloadDiff);
+
     wdeSelREdeselect();
     wdeTGUserSel(0);
 
@@ -2740,6 +2744,180 @@ function wdeTestViewColors() {
     wdeShowFeatures();
     wdeHighlight();
     out += "Over the start of a ring:\n" + wdeTestShowView();
+    return out;
+}
+
+window.wdeTestChange = wdeTestChange;
+function wdeTestChange(id, value) {
+    // Changes a field like a user, for a select field value is the text of the line
+    const field = document.getElementById(id);
+    if (field.options) {
+        for (const option of field.options) {
+            if (option.text == value) {
+                field.value = option.value;
+            }
+        }
+    } else {
+        field.value = value;
+    }
+    field.dispatchEvent(new Event("change"));
+}
+
+window.wdeTestShowTab = wdeTestShowTab;
+function wdeTestShowTab(tab) {
+    // The list of a feature tab, a * is in front of the chosen line, and below the values of its fields.
+    // tab is the start of the ids, WDE_FEAT_ or WDE_LIB_
+    let out = "";
+    const rows = window.frames[tab + "L"].document.getElementsByTagName("tr");
+    for (let i = 1; i < rows.length; i++) {
+        const cells = [];
+        for (const cell of rows[i].cells) {
+            cells.push(cell.textContent);
+        }
+        if (rows[i].cells[0].style.fontWeight == "bold") {
+            out += "* ";
+        } else {
+            out += "  ";
+        }
+        out += cells.join(" ").trim() + "\n";
+    }
+    const values = [];
+    for (const name of ["TAG", "TYPE", "REG_TYPE", "LOC", "FCOL", "RCOL", "SHAPE", "NOTE", "QUALIF", "SEQ"]) {
+        const field = document.getElementById(tab + name);
+        // Only the library has a sequence
+        if (field) {
+            if (field.options) {
+                values.push(field.options[field.selectedIndex].text);
+            } else {
+                values.push(field.value);
+            }
+        }
+    }
+    return out + "Fields: " + values.join(" | ").replace(/\n/g, " ") + "\n";
+}
+
+window.wdeTestUseTab = wdeTestUseTab;
+function wdeTestUseTab(tab, button, getSaved) {
+    // Uses the fields and buttons that both feature tabs have. tab and button are the start of their ids,
+    // getSaved returns the list with the saved features
+    const click = function(name) {
+        document.getElementById(button + name + "Button").click();
+    };
+    const showSaved = function() {
+        let lines = "";
+        for (const feature of getSaved()) {
+            lines += "Saved: " + feature.join(",").replace(/\n/g, " ") + "\n";
+        }
+        return lines;
+    };
+    click("New");
+    wdeTestChange(tab + "TAG", "one");
+    wdeTestChange(tab + "LOC", "2..9");
+    wdeTestChange(tab + "NOTE", "a note");
+    wdeTestChange(tab + "QUALIF", "/gene=\"x\"");
+    wdeTestChange(tab + "SHAPE", "Box");
+    wdeTestChange(tab + "TYPE", "regulatory");
+    wdeTestChange(tab + "REG_TYPE", "enhancer");
+    wdeTestChange(tab + "REG_TYPE", "silencer");
+    wdeTestChange(tab + "FCOL", "#112233");
+    wdeTestChange(tab + "RCOL", "#445566");
+    click("Save");
+    let out = "All fields:\n" + wdeTestShowTab(tab) + showSaved();
+    // Changes are only in the fields until they are saved
+    wdeTestChange(tab + "SHAPE", "Arrow");
+    wdeTestChange(tab + "TYPE", "primer_bind");
+    click("TagDef");
+    click("ForDef");
+    click("RevDef");
+    out += "Set Default:\n" + wdeTestShowTab(tab) + showSaved();
+    click("Save");
+    out += "Save Changes:\n" + showSaved();
+    click("New");
+    wdeTestChange(tab + "TAG", "two");
+    wdeTestChange(tab + "LOC", "12..20");
+    click("Save");
+    out += "New Feature:\n" + wdeTestShowTab(tab);
+    window.frames[tab + "L"].document.getElementsByTagName("tr")[1].cells[2].click();
+    out += "Click on the first line:\n" + wdeTestShowTab(tab);
+    click("Del");
+    out += "Delete Feature:\n" + wdeTestShowTab(tab) + showSaved();
+    return out;
+}
+
+window.wdeTestFeatureTabs = wdeTestFeatureTabs;
+function wdeTestFeatureTabs() {
+    // Every field and button of the tabs Features and Feature Library. Only the file dialog and the download
+    // of Save Library are left out
+    const library = wdeFeatureLib;
+    const click = function(id) {
+        document.getElementById(id).click();
+    };
+    const seq = "ATGAAACCCAAATCTCTCTCGATTACAGATTACACACACA";
+    wdeTestLoadSeq("Tabs", seq, []);
+    wdeFeatureLib = [];
+    wdeLibFocUpdate(-1);
+    let out = "FEATURES\n" + wdeTestUseTab("WDE_FEAT_", "wdeSetFFeat", function() {
+        return wdeFeatures;
+    });
+    out += "FEATURE LIBRARY\n" + wdeTestUseTab("WDE_LIB_", "wdeSetFLib", function() {
+        return JSON.parse(localStorage.getItem("wde_FeatureLibData"));
+    });
+
+    // The buttons that only one tab has, first Features
+    wdeTestLoadSeq("Tabs", seq, [["gene","1..12","beta","U","D","D","D","","",1],
+                                 ["gene","21..32","delta","U","D","D","D","","",1]]);
+    const features = window.frames['WDE_FEAT_L'].document.getElementsByTagName("tr");
+    const turn = document.getElementById("WDE_FEAT_REVCOMP");
+    features[1].cells[2].click();
+    out += "FEATURES ONLY\n";
+    for (let i = 0; i < 2; i++) {
+        out += turn.value + ": ";
+        turn.click();
+        out += document.getElementById("WDE_FEAT_LOC").value + "\n";
+    }
+    click("wdeSelFeatSelModNoneButton");
+    out += "Unselect All: " + wdeFeatures[0][9] + " " + wdeFeatures[1][9] + "\n";
+    features[1].getElementsByTagName("input")[0].click();
+    click("wdeSelFeatSelModInvertButton");
+    out += "Only beta, inverted: " + wdeFeatures[0][9] + " " + wdeFeatures[1][9] + "\n";
+    click("wdeSelFeatSelModAllButton");
+    out += "Select All: " + wdeFeatures[0][9] + " " + wdeFeatures[1][9] + "\n";
+
+    // The library is sorted by name. The chosen entry has to stay the same when new ones come in front of it
+    wdeFeatureLib = [["gene","1..8","alpha","U","D","D","D","","",1,"AAAACCCC"],
+                     ["gene","1..8","gamma","U","D","D","D","","",1,"GGGGTTTT"]];
+    wdeLibFocUpdate(-1);
+    const entries = window.frames['WDE_LIB_L'].document.getElementsByTagName("tr");
+    entries[2].cells[0].click();
+    out += "LIBRARY ONLY\n";
+    wdeTestChange("WDE_LIB_SEQ", "ac gt1\nTTT");
+    click("wdeSetFLibSaveButton");
+    out += "Sequence:\n" + wdeTestShowTab("WDE_LIB_");
+    click("wdeAllAddLibButton");
+    out += "Add All Features to Library:\n" + wdeTestShowTab("WDE_LIB_");
+    wdeReadLibFile("LOCUS       File                      12 bp    DNA     linear   UNK 01-JAN-2026\n" +
+                   "FEATURES             Location/Qualifiers\n     gene            1..12\n" +
+                   "                     /note=\"tag(aaa)\"\nORIGIN\n        1 ttttggggcccc\n//\n");
+    click("wdeSetFLibSaveButton");
+    out += "Add Features from File, Save Changes:\n" + wdeTestShowTab("WDE_LIB_");
+    click("wdeSetFLibDelButton");
+    out += "Delete Feature:\n" + wdeTestShowTab("WDE_LIB_");
+    // Another window has changed the library
+    entries[1].cells[0].click();
+    localStorage.setItem("wde_FeatureLibData", "[[\"gene\",\"1..8\",\"omega\",\"U\",\"D\",\"D\",\"D\",\"\",\"\",1,\"TTTTAAAA\"]]");
+    click("wdeLoadFeatureLibDataButton");
+    out += "Reload Library:\n" + wdeTestShowTab("WDE_LIB_");
+    features[1].cells[2].click();
+    click("wdeSelAddLibButton");
+    out += "Add Feature to Library:\n" + wdeTestShowTab("WDE_LIB_");
+    click("wdeSetFFeatDelButton");
+    out += "Delete it in the features:\n" + wdeTestShowTab("WDE_FEAT_");
+    click("wdeAnnotateSequenceButton");
+    out += "Annotate Sequence:\n" + wdeTestShowTab("WDE_FEAT_");
+    click("wdeDeleteLibButton");
+    out += "Delete Library:\n" + wdeTestShowTab("WDE_LIB_");
+    wdeFeatureLib = library;
+    wdeLibFocUpdate(-1);
     return out;
 }
 
@@ -20839,6 +21017,103 @@ function wdeTestDataString_093() {
     "...........................................................1111111111111111111RRRRRR2222\n" +
     "Over the start of a ring:\n" +
     "RRRRR.........2222222R\n";
+    return str;
+}
+
+window.wdeTestDataString_094 = wdeTestDataString_094;
+function wdeTestDataString_094() {
+    var str = "FEATURES\n" +
+    "All fields:\n" +
+    "* regulatory one Forward 2..9\n" +
+    "Fields: one | regulatory | silencer | 2..9 | #112233 | #445566 | Box | a note | /regulatory_class=\"silencer\" /gene=\"x\"\n" +
+    "Saved: regulatory,2..9,one,U,112233,445566,box,/note=\"a note\",/regulatory_class=\"silencer\" /gene=\"x\",1,\n" +
+    "Set Default:\n" +
+    "* regulatory one Forward 2..9\n" +
+    "Fields: one | primer_bind | Only available with regulatory features | 2..9 | #ccccff | #faf04b | Arrow | a note | /regulatory_class=\"silencer\" /gene=\"x\"\n" +
+    "Saved: regulatory,2..9,one,U,112233,445566,box,/note=\"a note\",/regulatory_class=\"silencer\" /gene=\"x\",1,\n" +
+    "Save Changes:\n" +
+    "Saved: primer_bind,2..9,one,D,D,D,arrow,/note=\"a note\",/regulatory_class=\"silencer\" /gene=\"x\",1,\n" +
+    "New Feature:\n" +
+    "  primer_bind one Forward 2..9\n" +
+    "* gene two Forward 12..20\n" +
+    "Fields: two | gene | Only available with regulatory features | 12..20 | #ff3333 | #ff3333 | Arrow |  | \n" +
+    "Click on the first line:\n" +
+    "* primer_bind one Forward 2..9\n" +
+    "  gene two Forward 12..20\n" +
+    "Fields: one | primer_bind | Only available with regulatory features | 2..9 | #ccccff | #faf04b | Arrow | a note | /regulatory_class=\"silencer\" /gene=\"x\"\n" +
+    "Delete Feature:\n" +
+    "  gene two Forward 12..20\n" +
+    "Fields: Enter Feature Name | gene | Only available with regulatory features |  | #ff3333 | #ff3333 | Arrow |  | \n" +
+    "Saved: gene,12..20,two,U,D,D,arrow,,,1,\n" +
+    "FEATURE LIBRARY\n" +
+    "All fields:\n" +
+    "* one 0 bp regulatory\n" +
+    "Fields: one | regulatory | silencer | 2..9 | #112233 | #445566 | Box | a note | /regulatory_class=\"silencer\" /gene=\"x\" | \n" +
+    "Saved: regulatory,2..9,one,U,112233,445566,box,/note=\"a note\",/regulatory_class=\"silencer\" /gene=\"x\",1,\n" +
+    "Set Default:\n" +
+    "* one 0 bp regulatory\n" +
+    "Fields: one | primer_bind | Only available with regulatory features | 2..9 | #ccccff | #faf04b | Arrow | a note | /regulatory_class=\"silencer\" /gene=\"x\" | \n" +
+    "Saved: regulatory,2..9,one,U,112233,445566,box,/note=\"a note\",/regulatory_class=\"silencer\" /gene=\"x\",1,\n" +
+    "Save Changes:\n" +
+    "Saved: primer_bind,2..9,one,D,D,D,arrow,/note=\"a note\",/regulatory_class=\"silencer\" /gene=\"x\",1,\n" +
+    "New Feature:\n" +
+    "  one 0 bp primer_bind\n" +
+    "* two 0 bp gene\n" +
+    "Fields: two | gene | Only available with regulatory features | 12..20 | #ff3333 | #ff3333 | Arrow |  |  | \n" +
+    "Click on the first line:\n" +
+    "* one 0 bp primer_bind\n" +
+    "  two 0 bp gene\n" +
+    "Fields: one | primer_bind | Only available with regulatory features | 2..9 | #ccccff | #faf04b | Arrow | a note | /regulatory_class=\"silencer\" /gene=\"x\" | \n" +
+    "Delete Feature:\n" +
+    "  two 0 bp gene\n" +
+    "Fields: Enter Feature Name | gene | Only available with regulatory features |  | #ff3333 | #ff3333 | Arrow |  |  | \n" +
+    "Saved: gene,12..20,two,U,D,D,arrow,,,1,\n" +
+    "FEATURES ONLY\n" +
+    "Set Reverse: complement(1..12)\n" +
+    "Set Forward: 1..12\n" +
+    "Unselect All: 0 0\n" +
+    "Only beta, inverted: 0 1\n" +
+    "Select All: 1 1\n" +
+    "LIBRARY ONLY\n" +
+    "Sequence:\n" +
+    "  alpha 8 bp gene\n" +
+    "* gamma 7 bp gene\n" +
+    "Fields: gamma | gene | Only available with regulatory features | 1..8 | #ff3333 | #ff3333 | Default |  |  | acgtTTT\n" +
+    "Add All Features to Library:\n" +
+    "  alpha 8 bp gene\n" +
+    "  beta 12 bp gene\n" +
+    "  delta 12 bp gene\n" +
+    "* gamma 7 bp gene\n" +
+    "Fields: gamma | gene | Only available with regulatory features | 1..8 | #ff3333 | #ff3333 | Default |  |  | acgtTTT\n" +
+    "Add Features from File, Save Changes:\n" +
+    "  aaa 12 bp gene\n" +
+    "  alpha 8 bp gene\n" +
+    "  beta 12 bp gene\n" +
+    "  delta 12 bp gene\n" +
+    "* gamma 7 bp gene\n" +
+    "Fields: gamma | gene | Only available with regulatory features | 1..8 | #ff3333 | #ff3333 | Default |  |  | acgtTTT\n" +
+    "Delete Feature:\n" +
+    "  aaa 12 bp gene\n" +
+    "  alpha 8 bp gene\n" +
+    "  beta 12 bp gene\n" +
+    "  delta 12 bp gene\n" +
+    "Fields: Enter Feature Name | gene | Only available with regulatory features |  | #ff3333 | #ff3333 | Arrow |  |  | \n" +
+    "Reload Library:\n" +
+    "  omega 8 bp gene\n" +
+    "Fields: Enter Feature Name | gene | Only available with regulatory features |  | #ff3333 | #ff3333 | Arrow |  |  | \n" +
+    "Add Feature to Library:\n" +
+    "* beta 12 bp gene\n" +
+    "  omega 8 bp gene\n" +
+    "Fields: beta | gene | Only available with regulatory features | 1..12 | #ff3333 | #ff3333 | Default |  |  | ATGAAACCCAAA\n" +
+    "Delete it in the features:\n" +
+    "  gene delta Forward 21..32\n" +
+    "Fields: Enter Feature Name | gene | Only available with regulatory features |  | #ff3333 | #ff3333 | Arrow |  | \n" +
+    "Annotate Sequence:\n" +
+    "  gene beta Forward 1..12\n" +
+    "  gene delta Forward 21..32\n" +
+    "Fields: Enter Feature Name | gene | Only available with regulatory features |  | #ff3333 | #ff3333 | Arrow |  | \n" +
+    "Delete Library:\n" +
+    "Fields: Enter Feature Name | gene | Only available with regulatory features |  | #ff3333 | #ff3333 | Arrow |  |  | \n";
     return str;
 }
 

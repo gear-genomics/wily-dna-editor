@@ -605,7 +605,7 @@ function wdeLoadFeatureLibData(){
     if (ret !== null) {
         wdeFeatureLib = JSON.parse(ret);
     }
-    wdeLibFocRepaint();
+    wdeLibFocUpdate(-1);
 }
 
 window.wdeStoreFeatureLibData = wdeStoreFeatureLibData;
@@ -1432,7 +1432,7 @@ function wdeReadLibFile(text) {
     for (let k = 0; k < entry.features.length; k++) {
         wdeLibExtractFeature(entry.features[k], seq);
     }
-    wdeFeatureLib.sort(wdeLibListSort);
+    wdeTabSort(wdeLibTab, wdeFeatureLib, wdeLibListSort);
     wdeStoreFeatureLibData();
     wdeLibFocRepaint();
 }
@@ -2883,7 +2883,7 @@ window.wdeDeleteLib = wdeDeleteLib;
 function wdeDeleteLib() {
     wdeFeatureLib = [];
     wdeStoreFeatureLibData();
-    wdeLibFocRepaint();
+    wdeLibFocUpdate(-1);
 }
 
 window.wdeSelAddLib = wdeSelAddLib;
@@ -2905,7 +2905,7 @@ function wdeAllAddLib() {
     for (var k = 0; k < wdeFeatures.length; k++) {
         wdeLibExtractFeature(wdeFeatures[k], seq);
     }
-    wdeFeatureLib.sort(wdeLibListSort);
+    wdeTabSort(wdeLibTab, wdeFeatureLib, wdeLibListSort);
     wdeStoreFeatureLibData();
     wdeLibFocRepaint();
     browseTabFunctionality('WDE_feature_lib');
@@ -3157,17 +3157,21 @@ function wdeSetFLibSave() {
 
 window.wdeTabSave = wdeTabSave;
 function wdeTabSave(tab, list, sort) {
-    // Puts a copy of the feature in the fields into the list. The list stays sorted, so its number can change
-    const entry = tab.feature.slice(0);
+    // Puts a copy of the feature in the fields into the list, a new one gets the next number
     if (tab.number == -1) {
-        list.push(entry);
-    } else if (tab.number < list.length) {
-        list[tab.number] = entry;
+        tab.number = list.length;
     }
+    list[tab.number] = tab.feature.slice(0);
+    wdeTabSort(tab, list, sort);
+}
+
+window.wdeTabSort = wdeTabSort;
+function wdeTabSort(tab, list, sort) {
+    // Sorts the list. The chosen feature stays chosen, it gets its new number
+    const chosen = list[tab.number];
     list.sort(sort);
-    // A number behind the end of the list saves nothing, it can be left over after "Delete Library"
-    if (list.includes(entry)) {
-        tab.number = list.indexOf(entry);
+    if (tab.number != -1) {
+        tab.number = list.indexOf(chosen);
     }
 }
 
