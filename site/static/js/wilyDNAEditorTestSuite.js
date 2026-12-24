@@ -424,6 +424,14 @@ function wdeTestAll() {
     wdeTestAddToOutput(testName + " - ");
     wdeTestOutComp(wdeTestDataString_091(), wdeTestSingleBases(), "No", testName, downloadDiff);
 
+    testName = "Names at the edges of the linear map";
+    wdeTestAddToOutput(testName + " - ");
+    wdeTestOutComp(wdeTestDataString_092(), wdeTestLineNames(), "No", testName, downloadDiff);
+
+    testName = "Features and sites together in the sequence";
+    wdeTestAddToOutput(testName + " - ");
+    wdeTestOutComp(wdeTestDataString_093(), wdeTestViewColors(), "No", testName, downloadDiff);
+
     wdeSelREdeselect();
     wdeTGUserSel(0);
 
@@ -2651,6 +2659,87 @@ function wdeTestSingleBases() {
     wdeTestSelectBases(14, 30);
     wdeRCompSel();
     out += "Bases 15 to 30 turned:\n" + wdeTestShowEdit();
+    return out;
+}
+
+window.wdeTestLineNames = wdeTestLineNames;
+function wdeTestLineNames() {
+    // Start and end of every name on the linear map. The map goes from -1000 to 1000, a letter is 24 wide.
+    // Only a name that is longer than the map may go over its right edge
+    const field = document.getElementById('WDE_USER_NAME');
+    const ownName = field.value;
+    field.value = "a long name for the own sequence";
+    wdeTGCircularLinear(0);
+    wdeTestFindSites("ac".repeat(40) + "AGCCGCT" + "acacac", ["User_Seq"]);
+    const locations = [["a long name at the start", "1..5"], ["middle", "40..50"],
+                       ["a name that is long enough to go over the right edge", "86..93"], ["x".repeat(90), "10..20"]];
+    for (const [name, location] of locations) {
+        wdeFeatures.push(["gene", location, name, "U", "D", "D", "D", "", "", 1]);
+    }
+    const map = new DOMParser().parseFromString(wdeMapSVG('S')[0], "image/svg+xml");
+    let out = "";
+    for (const text of map.getElementsByTagName("text")) {
+        const width = 24 * text.textContent.length;
+        let start = Number(text.getAttribute("x"));
+        if (text.getAttribute("text-anchor") == "middle") {
+            start -= width / 2;
+        }
+        out += text.textContent + ": " + start + " to " + (start + width) + "\n";
+    }
+    wdeTGCircularLinear(1);
+    field.value = ownName;
+    return out;
+}
+
+window.wdeTestShowView = wdeTestShowView;
+function wdeTestShowView() {
+    // One letter for every base in the main field: R = restriction site, 1 or 2 = number of the feature, . = no color.
+    // Only sites are red, ? is a color that does not belong to what a click shows
+    const doc = window.frames['WDE_RTF'].document;
+    const walker = doc.createTreeWalker(doc.body, NodeFilter.SHOW_TEXT);
+    let out = "";
+    while (walker.nextNode()) {
+        const mark = walker.currentNode.parentElement.closest("a");
+        let letter = ".";
+        if (mark) {
+            const feature = wdeFeatInfo[Number(mark.dataset.info)][1];
+            const isRed = (mark.style.backgroundColor == "rgb(255, 0, 0)");
+            letter = "?";
+            if (isRed && (feature == -2)) {
+                letter = "R";
+            }
+            if (!isRed && (feature > -1)) {
+                letter = String(feature + 1);
+            }
+        }
+        // The text has also numbers and gaps
+        out += letter.repeat(wdeCleanSeq(walker.currentNode.data).length);
+    }
+    return out + "\n";
+}
+
+window.wdeTestViewColors = wdeTestViewColors;
+function wdeTestViewColors() {
+    // One feature ends inside of an EcoRI site and the next one begins there, the site has to stay completely red
+    wdeTestFindSites("acacacacac" + "GAATTC" + "ac".repeat(7), ["EcoRI"]);
+    wdeFeatures = [["gene","5..13","one","U","00ff00","D","D","","",1],["CDS","14..22","two","U","0000ff","D","D","","",1]];
+    wdeShowFeatures();
+    let out = "Features:\n" + wdeTestShowView();
+    wdeHighlight();
+    out += "Features and site:\n" + wdeTestShowView();
+    wdeShowFeatures();
+    out += "Only the site:\n" + wdeTestShowView();
+    // A line has 80 bases
+    wdeTestFindSites("ac".repeat(39) + "GAATTC" + "acac", ["EcoRI"]);
+    wdeFeatures = [["gene","60..81","one","U","00ff00","D","D","","",1],["CDS","82..88","two","U","0000ff","D","D","","",1]];
+    wdeShowFeatures();
+    wdeHighlight();
+    out += "Over the end of a line:\n" + wdeTestShowView();
+    wdeTestFindSites("AATTC" + "ac".repeat(8) + "G", ["EcoRI"]);
+    wdeFeatures = [["gene","1..3","one","U","00ff00","D","D","","",1],["CDS","15..22","two","U","0000ff","D","D","","",1]];
+    wdeShowFeatures();
+    wdeHighlight();
+    out += "Over the start of a ring:\n" + wdeTestShowView();
     return out;
 }
 
@@ -20723,6 +20812,33 @@ function wdeTestDataString_091() {
     "reverse: 25\n" +
     "open: complement(>25)\n" +
     "long: 31..40\n";
+    return str;
+}
+
+window.wdeTestDataString_092 = wdeTestDataString_092;
+function wdeTestDataString_092() {
+    var str = "Sites (1..93): -281 to 31\n" +
+    "83 a long name for the own sequence(1): 40 to 952\n" +
+    "93 End: 490 to 634\n" +
+    "a long name at the start(1..5): -975 to -255\n" +
+    "middle(40..50): -313 to 23\n" +
+    "a name that is long enough to go over the right edge(86..93): -480 to 960\n" +
+    "x".repeat(90) + "(10..20): -941 to 1411\n";
+    return str;
+}
+
+window.wdeTestDataString_093 = wdeTestDataString_093;
+function wdeTestDataString_093() {
+    var str = "Features:\n" +
+    "....111111111222222222........\n" +
+    "Features and site:\n" +
+    "....111111RRRRRR222222........\n" +
+    "Only the site:\n" +
+    "..........RRRRRR..............\n" +
+    "Over the end of a line:\n" +
+    "...........................................................1111111111111111111RRRRRR2222\n" +
+    "Over the start of a ring:\n" +
+    "RRRRR.........2222222R\n";
     return str;
 }
 

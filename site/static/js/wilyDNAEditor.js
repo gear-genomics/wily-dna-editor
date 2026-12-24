@@ -71,9 +71,6 @@ var wdeDigUserChoice = "X";
 //  M - Map
 //  U - Map + Unique
 //  X - Nothing Selected
-var wdeDigSeqNote = {};
-//  tag - position
-//  val - note string
 var wdeTranslate = [];
 // [][0] = name
 // [][1] = translation
@@ -117,7 +114,9 @@ var wdeFeatColor = [];
 // [][2] = reverse color
 // [][3] = shape
 var wdeFeatRegColor = [];
-var wdeFeatInfo = [];
+var wdeFeatInfo = []; // What a click on a color of the main field shows
+// [][0] = text
+// [][1] = number of the feature, -2 for a restriction site
 var wdeFeatSelFeat = ["gene","","Enter Feature Name","U","D","D","arrow","","",1,""];
 var wdeFeatSelNum = -1;
 var wdeLibSelFeat = ["gene","","Enter Feature Name","U","D","D","arrow","","",1,""];
@@ -131,8 +130,8 @@ var wdeUndoList = []; // One state for every change, see wdeKeepState()
 // [][2] = cursor or selection as in wdeGetSelBases()
 var wdeRedoList = [];
 // same as wdeUndoList[] with the changes taken back
-var wdeSeqHigh = [];
-var wdeSeqFeat = [];
+var wdeSeqHigh = []; // For every base the names of the marked restriction sites, see wdeSiteNotes()
+var wdeSeqFeat = []; // For every base if the color of the features changes there, see wdeFeatChanges()
 var wdeMainSel = null; // Selected on the main tab as in wdeGetSelBases(), see wdeKeepSelection()
 
 var wdeInTestRun = 0;
@@ -2071,49 +2070,21 @@ function wdeSequenceModified(){
 
 window.wdeHighlight = wdeHighlight;
 function wdeHighlight(){
-    // Set Highlights to nothing
-    wdeDigSeqNote = {};
-    var seq = wdeGetSeq();
-    var end = seq.length;
-    for (var j = 0; j < end ; j++) {
-        wdeSeqHigh[j] = ".";
-    }
+    // Shows the selected restriction sites in the sequence or hides them again
+    wdeSeqHigh = [];
     if (wdeREdisp) {
         wdeREdisp = 0;
     } else {
-        var chosen = wdeSelFoundCheck();
-        var sel = 0;
-        // Place user defined Sequence
-        if (wdeUser[2] && !(wdeUser[3] == "-") && (wdeUser[3] > 0)) {
-            sel++;
-            var listArr = wdeUser[4].split(";");
-            for (var i = 1; i < listArr.length; i++) {
-                var posAr = listArr[i].split(",");
-                for (var p = 0; p < parseInt(posAr[1]); p++) {
-                    // Over the start of a ring it goes on with base 1
-                    var curr = (parseInt(posAr[0]) - 1 + p) % end;
-                    wdeSeqHigh[curr] = "R";
-                    wdeAddDigSeqNote(curr, wdeUser[0] + " - " + wdeUser[1]);
-                }
+        const chosen = wdeSelFoundCheck();
+        // The own sequence of the user has the same columns as the enzymes
+        const sites = [];
+        for (const site of [wdeUser].concat(wdeEnzy)) {
+            if (site[2] && (site[3] > 0)) {
+                sites.push(site);
             }
         }
-        // Place the Masking
-        for (var k = 0; k < wdeEnzy.length; k++) {
-            if (wdeEnzy[k][2] && !(wdeEnzy[k][3] == "-") && (wdeEnzy[k][3] > 0)){
-                sel++;
-                var listArr = wdeEnzy[k][4].split(";");
-                for (var i = 1; i < listArr.length; i++) {
-                    var posAr = listArr[i].split(",");
-                    for (var p = 0; p < parseInt(posAr[1]); p++) {
-                        // Over the start of a ring it goes on with base 1
-                        var curr = (parseInt(posAr[0]) - 1 + p) % end;
-                        wdeSeqHigh[curr] = "R";
-                        wdeAddDigSeqNote(curr, wdeEnzy[k][0] + " - " + wdeEnzy[k][1]);
-                    }
-                }
-            }
-        }
-        if (sel > 0) {
+        if (sites.length > 0) {
+            wdeSeqHigh = wdeSiteNotes(sites, wdeGetSeq().length);
             wdeREdisp = 1;
             browseTabFunctionality('WDE_main_tab');
         } else {
@@ -2128,100 +2099,123 @@ function wdeHighlight(){
     wdeRepaint();
 }
 
-function wdeAddDigSeqNote(pos, seq) {
-    if (wdeDigSeqNote.hasOwnProperty(pos)) {
-        if (wdeDigSeqNote[pos] != seq) {
-            wdeDigSeqNote[pos] = wdeDigSeqNote[pos] + "; " + seq;
+window.wdeSiteNotes = wdeSiteNotes;
+function wdeSiteNotes(sites, seqLength) {
+    // For every base the names of all sites that lie on it, "" without a site. The sites have the columns of wdeEnzy
+    const notes = new Array(seqLength).fill("");
+    for (const site of sites) {
+        const name = site[0] + " - " + site[1];
+        // The text begins with a ; so the first part is empty
+        for (const position of site[4].split(";").slice(1)) {
+            const [first, length] = position.split(",").map(Number);
+            for (let i = 0; i < length; i++) {
+                // Over the start of a ring it goes on with base 1
+                const base = (first - 1 + i) % seqLength;
+                if (notes[base] == "") {
+                    notes[base] = name;
+                } else if (notes[base] != name) {
+                    notes[base] += "; " + name;
+                }
+            }
         }
-    } else {
-        wdeDigSeqNote[pos] = seq;
     }
+    return notes;
 }
 
 window.wdeFormatSeq = wdeFormatSeq;
-function wdeFormatSeq(seq, wdeZeroOne, wdeNumbers){
-    var outSeq = "\n";
-    var length = seq.length;
-    var digits = 0;
-    var lastBaseMark = ".";
-    var lastRsAnnotation = "";
-    var openMark = "";
-    var closeMark = "";
-    var openFeat = "";
-    var closeFeat = "";
-    wdeFeatInfo = [];
-    for (var i = length; i > 1 ; i = i / 10) {
+function wdeFormatSeq(seq, zeroOne, numbers){
+    // The sequence as HTML with the features and restriction sites that are switched on, see wdeSeqHTML()
+    document.getElementById('SEQUENCE_LENGTH').value = seq.length;
+    // The marks only fit to the sequence they were made for
+    let siteNotes = [];
+    if ((wdeREdisp != 0) && (wdeSeqHigh.length == seq.length)) {
+        siteNotes = wdeSeqHigh;
+    }
+    let colors = [];
+    if ((wdeFEdisp != 0) && (wdeSeqFeat.length == seq.length)) {
+        colors = new Array(seq.length).fill(null);
+        for (let i = 0; i < seq.length; i++) {
+            if (wdeSeqFeat[i]) {
+                colors[i] = wdeFeatureColor(wdeFeatures, i, seq.length, wdeVFeatTransp);
+            }
+        }
+    }
+    const [html, info] = wdeSeqHTML(seq, zeroOne, numbers, siteNotes, colors);
+    wdeFeatInfo = info;
+    return html;
+}
+
+window.wdeSeqHTML = wdeSeqHTML;
+function wdeSeqHTML(seq, zeroOne, numbers, siteNotes, colors) {
+    // Returns [HTML, info]: the sequence in lines of 80 bases and what a click on its colors shows, see wdeFeatInfo.
+    // siteNotes has the names of the restriction sites for every base, colors the result of wdeFeatureColor() for every
+    // base where it changes and null for the others, or they are empty. Restriction sites are red and cover the features
+    const info = [];
+    let feature = ""; // The tags for the current base
+    let site = "";
+    let open = ""; // The one that is open in the HTML
+    let note = "";
+    let html = "\n";
+    function newTag(color, text, number) {
+        info.push([text, number]);
+        return '<a data-info="' + (info.length - 1) + '" style="background-color:' + color + '">';
+    }
+    function closeTag() {
+        if (open != "") {
+            html += "</a>";
+        }
+    }
+    function changeTag() {
+        let wanted = feature;
+        if (site != "") {
+            wanted = site;
+        }
+        if (wanted != open) {
+            closeTag();
+            html += wanted;
+            open = wanted;
+        }
+    }
+    // Space for the number of the last base
+    let digits = 1;
+    for (let i = seq.length; i > 1; i = i / 10) {
         digits++;
     }
-    digits++;
-    document.getElementById('SEQUENCE_LENGTH').value = length;
-
-    for (var i = 0; i < seq.length ; i++) {
+    for (let i = 0; i < seq.length; i++) {
         if (i % 80 == 0) {
+            // The color goes on behind the number of the next line
             if (i != 0) {
-                outSeq += closeMark + closeFeat + "\n";
+                closeTag();
+                html += "\n";
             }
-            if (wdeNumbers != 0) {
-                var pIco = i + wdeZeroOne;
-                var iStr = pIco.toString();
-                for (var j = digits; j > iStr.length ; j--) {
-                    outSeq += " ";
-                }
-                outSeq += iStr + "  ";
+            if (numbers != 0) {
+                html += String(i + zeroOne).padStart(digits) + "  ";
             }
-            if (openMark == "") {
-                outSeq += openFeat;
-            }
-            outSeq += openMark;
-         } else {
-            if ((i % 10 == 0) && (wdeNumbers != 0)) {
-                outSeq += " ";
-            }
+            html += open;
+        } else if ((i % 10 == 0) && (numbers != 0)) {
+            html += " ";
         }
-        // Place the features
-        if ((wdeFEdisp != 0) && (length == wdeSeqFeat.length - 2) && (wdeSeqFeat[i] == "R")) {
-            var featColor = wdeFeatureColor(i);
-            if (featColor[0] != "D") {
-                var infoCount = wdeFeatInfo.length;
-                wdeFeatInfo[infoCount] = [featColor[1],featColor[2]] ;
-                outSeq += closeFeat;
-                openFeat = '<a data-info="' + infoCount + '" style="background-color:' + featColor[0] + '">';
-                if (openMark == "") {           
-                    outSeq += openFeat;
-                    closeFeat = "</a>";
-                }
-            } else {
-                outSeq += closeFeat;
-                openFeat = "";
-                closeFeat = "";
+        if ((colors.length > 0) && colors[i]) {
+            const [color, text, number] = colors[i];
+            feature = "";
+            if (color != "D") {
+                feature = newTag(color, text, number);
             }
+            changeTag();
         }
-        // Place the enzyme selection
-        if ((wdeREdisp != 0) && (length == wdeSeqHigh.length) && ((wdeSeqHigh[i] != lastBaseMark) || ((wdeSeqHigh[i] == "R") && (lastRsAnnotation != wdeDigSeqNote[i])))) {
-            if (wdeSeqHigh[i] == "R") {
-                var infoCount2 = wdeFeatInfo.length;
-                wdeFeatInfo[infoCount2] = [wdeDigSeqNote[i], -2] ;
-                outSeq += closeFeat;
-                outSeq += closeMark; // in case the Feature Update has to change            
-                openMark = '<a data-info="' + infoCount2 + '" style="background-color:#FF0000">';//'<span style="background-color:red">';
-                closeMark = "</a>";
-                outSeq += openMark;
-                lastRsAnnotation =  wdeDigSeqNote[i];
+        if ((siteNotes.length > 0) && (siteNotes[i] != note)) {
+            note = siteNotes[i];
+            site = "";
+            if (note != "") {
+                site = newTag("#FF0000", note, -2);
             }
-            if (wdeSeqHigh[i] == ".") {
-                outSeq += closeMark;
-                openMark = "";
-                closeMark = "";
-                if (openFeat != "") {
-                    outSeq += openFeat;
-                    closeFeat = "</a>";
-                }           
-            }
-            lastBaseMark = wdeSeqHigh[i];
+            changeTag();
         }
-        outSeq += seq.charAt(i);
+        html += seq.charAt(i);
     }
-    return '<pre id="wdeStartNode"> ' + outSeq + " </pre>";
+    html += " ";
+    closeTag();
+    return ['<pre id="wdeStartNode"> ' + html + "</pre>", info];
 }
 
 window.wdeFirstEntry = wdeFirstEntry;
@@ -2325,52 +2319,56 @@ window.wdeMarkFeatures = wdeMarkFeatures;
 function wdeMarkFeatures(length){
     // Marks where the features start and end, the next repaint colors them.
     // Returns false without features to show
-    wdeSeqFeat = [];
-    for (var j = 0; j < length + 2 ; j++) {
-        wdeSeqFeat[j] = ".";
-    }
-    var sel = 0;
-    // Place the Marks
-    for (var k = 0; k < wdeFeatures.length; k++) {
-        if (wdeFeatures[k][9] == 0) {
-            continue;
-        }
-        var posListString = wdeFECleanPos(wdeFeatures[k][1]);
-        if (posListString.length <= 0) {
-            continue;
-        }
-        var posList = posListString.split(",");
-        for (var i = 0; i < posList.length; i++) {
-            var singPos = posList[i].split(".");
-            if (parseInt(singPos[0]) > length) {
-                singPos[0] = length;
-            }
-            if (parseInt(singPos[0]) > 0) {
-                wdeSeqFeat[(parseInt(singPos[0]) - 1)] = "R";
-                sel++;
-            }
-            if (singPos.length == 1) {
-                wdeSeqFeat[parseInt(singPos[0])] = "R";
-            }
-            if (singPos.length == 2) {
-                if (parseInt(singPos[1]) > length) {
-                    singPos[1] = length;
-                }
-                if (parseInt(singPos[1]) > 1) {
-                    wdeSeqFeat[parseInt(singPos[1])] = "R";
-                }
-                if (parseInt(singPos[1]) == 1) {
-                    wdeSeqFeat[(parseInt(singPos[0]) + 1)] = "R";
-                }
-            }
-        }
-    }
-    if (sel == 0) {
+    wdeSeqFeat = wdeFeatChanges(wdeFeatures, length);
+    if (wdeSeqFeat.length == 0) {
         return false;
     }
     wdeFEdisp = 1;
     document.getElementById("wdeFeatButton").value = "Hide Features";
     return true;
+}
+
+window.wdeFeatChanges = wdeFeatChanges;
+function wdeFeatChanges(features, seqLength) {
+    // For every base true, if a part of a shown feature begins there or has ended in front of it.
+    // The list is empty if there is no feature to show
+    const changes = new Array(seqLength).fill(false);
+    let found = false;
+    for (const feature of features) {
+        const location = wdeFECleanPos(feature[1]);
+        if ((feature[9] == 0) || (location == "")) {
+            continue;
+        }
+        for (const part of location.split(",")) {
+            const places = part.split(".");
+            const first = Math.min(parseInt(places[0]), seqLength);
+            const marks = [];
+            if (first > 0) {
+                marks.push(first - 1);
+                found = true;
+            }
+            if (places.length == 1) {
+                marks.push(first);
+            } else if (places.length == 2) {
+                const last = Math.min(parseInt(places[1]), seqLength);
+                if (last > 1) {
+                    marks.push(last);
+                } else if (last == 1) {
+                    // Between the last and the first base of a ring
+                    marks.push(first + 1);
+                }
+            }
+            for (const mark of marks) {
+                if (mark < seqLength) {
+                    changes[mark] = true;
+                }
+            }
+        }
+    }
+    if (!found) {
+        return [];
+    }
+    return changes;
 }
 
 window.wdeUpdateColors = wdeUpdateColors;
@@ -2414,71 +2412,57 @@ function wdeFECleanPos(loc) {
 }
 
 window.wdeFeatureColor = wdeFeatureColor;
-function wdeFeatureColor(pos){
-    var selFeat = [];
-    // [][0]  number of feature hit
-    // [][1]  length of feature
-    var selCount = 0;
-    var inFeat = 0;
-    var start = 0;
-    var end = 0;
-    for (var k = 0; k < wdeFeatures.length; k++) {
-        if (wdeFeatures[k][9] == 0) {
+function wdeFeatureColor(features, pos, seqLength, transparent){
+    // The color of a base, counted from 0, as [color, text, number of the feature], or "D" as color without a feature.
+    // It is the color of the shortest feature there, with transparent the colors of the four shortest are mixed
+    const found = [];
+    // [][0] = number of the feature
+    // [][1] = length of its part
+    // [][2] = key
+    let start = 0;
+    let end = 0;
+    for (let k = 0; k < features.length; k++) {
+        const location = wdeFECleanPos(features[k][1]);
+        if ((features[k][9] == 0) || (location == "")) {
             continue;
         }
-        var posListString = wdeFECleanPos(wdeFeatures[k][1]);
-        if (posListString.length <= 0) {
-            continue;
-        }
-        var posList = posListString.split(",");
-        for (var i = 0; i < posList.length; i++) {
-            var singPos = posList[i].split(".");
-            if (parseInt(singPos[0]) > 0) {
-                start = parseInt(singPos[0]) - 1;
+        for (const part of location.split(",")) {
+            const places = part.split(".");
+            const first = parseInt(places[0]);
+            if (first > 0) {
+                start = first - 1;
             }
-            if (singPos.length == 1) {
-                end = parseInt(singPos[0]) - 1;
-            }
-            if (singPos.length == 2) {
-                if (parseInt(singPos[1]) > 0) {
-                    end = parseInt(singPos[1]) - 1;
-                }
-                if (parseInt(singPos[1]) == 1) {
-                    end = parseInt(singPos[0]);
+            if (places.length == 1) {
+                end = first - 1;
+            } else if (places.length == 2) {
+                const last = parseInt(places[1]);
+                if (last == 1) {
+                    // Between the last and the first base of a ring
+                    end = first;
+                } else if (last > 0) {
+                    end = last - 1;
                 }
             }
             // Do not color full length features
-            if ((start <= pos) && (pos <= end) &&
-                 !((start == 0) && (end == wdeSeqFeat.length - 3))) {
-                var cLen = end - start;
-                selFeat[selCount] = [k,cLen,wdeFeatures[k][0]];
-                inFeat = 1;
-                selCount++;
+            if ((start <= pos) && (pos <= end) && !((start == 0) && (end == seqLength - 1))) {
+                found.push([k, end - start, features[k][0]]);
             }
         }
     }
-    if (inFeat == 1) {
-        selFeat.sort(wdeFeatSortSize);
-        var calCol = wdeFinFeatureColor(wdeFeatures, selFeat[0][0]);
-        if (wdeVFeatTransp) {
-            var rgbSum = [255,255,255];
-            var toAdd = wdeColorHexToRgb(calCol[0]);
-            rgbSum = wdeColorAddColor(rgbSum, toAdd, 0);
-            var end = selFeat.length;
-            if (end > 4) {
-                end = 4;
-            }
-            for (var i = 1; i < end; i++) {
-                var addCol = wdeFinFeatureColor(wdeFeatures, selFeat[i][0]);
-                toAdd = wdeColorHexToRgb(addCol[0]);
-                rgbSum = wdeColorAddColor(rgbSum, toAdd, i);
-            }
-            calCol[0] = wdeColorRgbToHex(rgbSum[0],rgbSum[1],rgbSum[2]);
-        }
-        return calCol;
-    } else {
-        return ["D","",-1];
+    if (found.length == 0) {
+        return ["D", "", -1];
     }
+    found.sort(wdeFeatSortSize);
+    const retVal = wdeFinFeatureColor(features, found[0][0]);
+    if (transparent) {
+        let rgbSum = [255,255,255];
+        for (let i = 0; i < Math.min(found.length, 4); i++) {
+            const color = wdeFinFeatureColor(features, found[i][0])[0];
+            rgbSum = wdeColorAddColor(rgbSum, wdeColorHexToRgb(color), i);
+        }
+        retVal[0] = wdeColorRgbToHex(rgbSum[0], rgbSum[1], rgbSum[2]);
+    }
+    return retVal;
 }
 
 window.wdeColorAddColor = wdeColorAddColor;
@@ -3954,9 +3938,14 @@ function wdeDigList() {
     }
     document.getElementById("WDE_DIGEST").style.height = "500px";
     wdeDigUserChoice = "L";
-    var digArr = wdeDigCleanDigList(wdeCircular);
-    var retVal = "";
-    retVal += '<table border="0">';
+    window.frames['WDE_DIGEST'].document.body.innerHTML = wdeDigTable(wdeDigCleanDigList(wdeCircular), wdeZeroOne);
+    browseTabFunctionality('WDE_digest');
+}
+
+window.wdeDigTable = wdeDigTable;
+function wdeDigTable(fragments, zeroOne) {
+    // The fragments of wdeDigFragments() as HTML, zeroOne is the number of the first base
+    let retVal = '<table border="0">';
     retVal += "<tr>";
     retVal += "<th>Fragment Length&nbsp;&nbsp;</th>";
     retVal += "<th>Enzyme 1&nbsp;&nbsp;</th>";
@@ -3965,107 +3954,102 @@ function wdeDigList() {
     retVal += "<th>Cut Site 2&nbsp;&nbsp;</th>";
     retVal += "<th>Band Weight&nbsp;&nbsp;</th>";
     retVal += "</tr>\n";
-    
-    for (var i = 0; i < digArr.length; i++) {
-        retVal += "<tr><td style='text-align:right'>" + digArr[i][0];
+    for (const [length, endEnzyme, endPos, startEnzyme, startPos, weight] of fragments) {
+        retVal += "<tr><td style='text-align:right'>" + length;
         retVal += "&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</td><td>&nbsp;&nbsp;&nbsp;";
-        retVal += wdeEscapeHTML(digArr[i][3]) + "</td><td style='text-align:right'>" + (digArr[i][4] - 1 + wdeZeroOne) + "&nbsp;&nbsp;&nbsp;</td><td>&nbsp;&nbsp;&nbsp;";
-        retVal += wdeEscapeHTML(digArr[i][1]) + "</td><td style='text-align:right'>" + (digArr[i][2] - 1 + wdeZeroOne);
-        retVal += "&nbsp;&nbsp;&nbsp;</td><td style='text-align:right'>" + digArr[i][5] + " ng&nbsp;&nbsp;&nbsp;</td></tr>\n";
+        retVal += wdeEscapeHTML(startEnzyme) + "</td><td style='text-align:right'>" + (startPos - 1 + zeroOne) + "&nbsp;&nbsp;&nbsp;</td><td>&nbsp;&nbsp;&nbsp;";
+        retVal += wdeEscapeHTML(endEnzyme) + "</td><td style='text-align:right'>" + (endPos - 1 + zeroOne);
+        retVal += "&nbsp;&nbsp;&nbsp;</td><td style='text-align:right'>" + weight + " ng&nbsp;&nbsp;&nbsp;</td></tr>\n";
     }
-    retVal += "</table>";
-    window.frames['WDE_DIGEST'].document.body.innerHTML = retVal;
-    browseTabFunctionality('WDE_digest');
+    return retVal + "</table>";
 }
 
 window.wdeDigCleanDigList = wdeDigCleanDigList;
 function wdeDigCleanDigList(circ) {
-    // [][0] = name with the number of hits, [][1] = cut position, a name can contain any character
-    var allPos = [];
-    var sel = 0;
-    // Place user defined Sequence
-    if (wdeUser[2]) {
-        sel++;
-        var listArr = wdeUser[6].split(";");
-        for (var k = 1; k < listArr.length; k++) {
-            allPos.push([wdeUser[0] + "(" + wdeUser[3] + ")", listArr[k]]);
+    // The fragments of all selected enzymes, see wdeDigFragments(), or null with a message if none is selected.
+    // The own sequence of the user counts like an enzyme
+    const selected = [];
+    for (const site of [wdeUser].concat(wdeEnzy)) {
+        if (site[2]) {
+            selected.push(site);
         }
     }
-    // Place the Enzymes
-    for (var k = 0; k < wdeEnzy.length; k++) {
-        if (wdeEnzy[k][2]){
-            sel++;
-            var listArr = wdeEnzy[k][6].split(";");
-            for (var i = 1; i < listArr.length; i++) {
-                allPos.push([wdeEnzy[k][0] + "(" + wdeEnzy[k][3] + ")", listArr[i]]);
-            }
-        }
-    }
-    if (sel == 0) {
+    if (selected.length == 0) {
         alert("Find & Select Restriction Enzymes first!");
-    } else {
-        var toSort = [];
-        // Cut positions are the number of bases in front of the cut
-        // [0]  Fragment Length
-        // [1]  Enzym End
-        // [2]  Position End
-        // [3]  Enzyme Start
-        // [4]  Position Start
-        // [5]  Weight in ng
-        
-        var lastPos = 0;
-        var lastEnz = "Start";
-        var amount = document.getElementById('WDE_DIGEST_AMOUNT').value;
-        var seqLength = wdeGetSeq().length;
-        var baseWeight = amount / seqLength;
-        var weight;
-        for (var i = 0; i < allPos.length; i++) {
-            var cutPos = parseInt(allPos[i][1]);
-            if (circ) {
-                // Cuts beside the start of a ring can be on the other side of it
-                while (cutPos < 1) {
-                    cutPos += seqLength;
-                }
-                while (cutPos > seqLength) {
-                    cutPos -= seqLength;
-                }
-            } else if ((cutPos < 1) || (cutPos >= seqLength)) {
-                // The enzyme would cut beside the ends of a linear sequence
-                continue;
-            }
-            toSort.push([0,allPos[i][0],cutPos]);
-        }
-        toSort.sort(wdeDigSortPos);
-        for (var i = 0; i < toSort.length; i++) {
-            var curPos = parseInt(toSort[i][2]);
-            var size = curPos - lastPos;
-            toSort[i][0] = size;
-            toSort[i][3] = lastEnz;
-            toSort[i][4] = lastPos;
-            weight = size * baseWeight;
-            toSort[i][5] = weight.toFixed(2);
-            lastEnz = toSort[i][1];
-            lastPos = curPos;
-        }
-        var rest = seqLength - lastPos;
-        if (circ) {
-            // A ring without a cut has no fragments
-            if (toSort.length > 0) {
-                toSort[0][0] = toSort[0][0] + rest;
-                toSort[0][3] = lastEnz;
-                toSort[0][4] = lastPos;
-                weight = toSort[0][0] * baseWeight;
-                toSort[0][5] = weight.toFixed(2);
-            }
-        } else {
-            weight = rest * baseWeight;
-            toSort[toSort.length] = [rest,"End",seqLength,lastEnz,lastPos,weight.toFixed(2)];
-            // The list shows base 1 as start
-            toSort[0][4] = 1;
-        }
-        toSort.sort(wdeDigSortFrag);
+        return null;
     }
-    return toSort;
+    const amount = document.getElementById('WDE_DIGEST_AMOUNT').value;
+    return wdeDigFragments(wdeDigCuts(selected), wdeGetSeq().length, circ, amount);
+}
+
+window.wdeDigCuts = wdeDigCuts;
+function wdeDigCuts(sites) {
+    // All cuts of sites with the columns of wdeEnzy as [name with the number of hits, bases in front of the cut]
+    const cuts = [];
+    for (const site of sites) {
+        // The text begins with a ; so the first part is empty
+        const places = site[6].split(";");
+        for (let i = 1; i < places.length; i++) {
+            cuts.push([site[0] + "(" + site[3] + ")", parseInt(places[i])]);
+        }
+    }
+    return cuts;
+}
+
+window.wdeDigFragments = wdeDigFragments;
+function wdeDigFragments(cuts, seqLength, circular, amount) {
+    // The fragments of a digest with amount ng DNA, the longest first. A ring without a cut has none
+    // [][0] = length
+    // [][1] = enzyme at the end
+    // [][2] = cut at the end, the number of bases in front of it
+    // [][3] = enzyme at the start
+    // [][4] = cut at the start
+    // [][5] = weight in ng
+    const fragments = [];
+    for (const [name, cut] of cuts) {
+        let place = cut;
+        if (circular) {
+            // Cuts beside the start of a ring can be on the other side of it
+            while (place < 1) {
+                place += seqLength;
+            }
+            while (place > seqLength) {
+                place -= seqLength;
+            }
+        } else if ((place < 1) || (place >= seqLength)) {
+            // The enzyme would cut beside the ends of a linear sequence
+            continue;
+        }
+        fragments.push([0, name, place]);
+    }
+    fragments.sort(wdeDigSortPos);
+    // Every fragment goes from the cut in front of it to its own one
+    let lastEnzyme = "Start";
+    let lastPos = 0;
+    if (!circular) {
+        fragments.push([0, "End", seqLength]);
+    } else if (fragments.length > 0) {
+        // The first one begins at the last cut, that is in front of the start of the ring
+        lastEnzyme = fragments[fragments.length - 1][1];
+        lastPos = fragments[fragments.length - 1][2] - seqLength;
+    }
+    const baseWeight = amount / seqLength;
+    for (const fragment of fragments) {
+        fragment[0] = fragment[2] - lastPos;
+        fragment[3] = lastEnzyme;
+        fragment[4] = lastPos;
+        fragment[5] = (fragment[0] * baseWeight).toFixed(2);
+        lastEnzyme = fragment[1];
+        lastPos = fragment[2];
+    }
+    if (!circular) {
+        // The list shows base 1 as start
+        fragments[0][4] = 1;
+    } else if (fragments.length > 0) {
+        // Counted from the start of the ring again
+        fragments[0][4] += seqLength;
+    }
+    return fragments.sort(wdeDigSortFrag);
 }
 
 window.wdeDigSortPos = wdeDigSortPos;
@@ -4099,51 +4083,48 @@ function wdeDigAsGelPic() {
 
 window.wdeDigCreateSVG = wdeDigCreateSVG;
 function wdeDigCreateSVG() {
-    var digArr = wdeDigCleanDigList(wdeCircular);
-    var markString = document.getElementById('WDE_DIGEST_MARKER').value;
-    var rawMarker = markString.split(";");
-    var markArr = [];
-    for (var i = 0; i < rawMarker.length; i++) {
-        var line = rawMarker[i].split(",");
-        markArr[i] = [line[0],"","","","",line[1]];
+    const marker = wdeDigMarker(document.getElementById('WDE_DIGEST_MARKER').value);
+    return wdeDigGelSVG(wdeDigCleanDigList(wdeCircular), marker, wdeDigVBandBlack);
+}
+
+window.wdeDigMarker = wdeDigMarker;
+function wdeDigMarker(text) {
+    // The marker of the text field, bp and ng like 1000,100;500,50, with the columns of wdeDigFragments()
+    const bands = [];
+    for (const band of text.split(";")) {
+        const [length, weight] = band.split(",");
+        bands.push([length, "", "", "", "", weight]);
     }
-    markArr.sort(wdeDigSortFrag);
-    digArr.sort(wdeDigSortFrag);
-    var drawMark = wdeDigCleanBands(markArr);
-    var drawDig = wdeDigCleanBands(digArr);
-    var maxBandWeight = 0;
-    for (var i = 0; i < drawMark.length; i++) {
-        if (parseInt(drawMark[i][1]) > maxBandWeight) {
-            maxBandWeight = parseInt(drawMark[i][1]);
+    return bands.sort(wdeDigSortFrag);
+}
+
+window.wdeDigGelSVG = wdeDigGelSVG;
+function wdeDigGelSVG(fragments, marker, bandsBlack) {
+    // The picture of the gel as SVG. The more DNA a band has the darker it is, or all are black
+    const markerBands = wdeDigCleanBands(marker);
+    const digestBands = wdeDigCleanBands(fragments);
+    let maxBandWeight = 0;
+    for (const band of markerBands.concat(digestBands)) {
+        if (band[1] > maxBandWeight) {
+            maxBandWeight = band[1];
         }
     }
-    for (var i = 0; i < drawDig.length; i++) {
-        if (parseInt(drawDig[i][1]) > maxBandWeight) {
-            maxBandWeight = parseInt(drawDig[i][1]);
-        }
-    }
-    var retVal = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='-800 -100 2080 1200'>";
+    let retVal = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='-800 -100 2080 1200'>";
     retVal += "<text x='12' y='-50' font-family='Arial' font-size='40' fill='black'>Digest</text>";
     retVal += "<text x='212' y='-50' font-family='Arial' font-size='40' fill='black'>Marker</text>";
     retVal += "<rect x='0' y='-15' width='150' height='30' style='fill:white;stroke:black;stroke-width:5' />";
     retVal += "<rect x='200' y='-15' width='150' height='30' style='fill:white;stroke:black;stroke-width:5' />";
-    // Draw Marker
-    var color = 0;
-    for (var i = 0; i < drawMark.length; i++) {
-        if (!wdeDigVBandBlack) {
-            color = Math.floor(255 - 255 * parseInt(drawMark[i][1]) / maxBandWeight);
+    // Every lane is its x position and its bands
+    for (const [xPos, bands] of [[210, markerBands], [10, digestBands]]) {
+        for (const [yPos, weight] of bands) {
+            let color = 0;
+            if (!bandsBlack) {
+                color = Math.floor(255 - 255 * weight / maxBandWeight);
+            }
+            retVal += wdeDigSVGBand(xPos, yPos, color);
         }
-        retVal += wdeDigSVGBand(210,drawMark[i][0],color);
     }
-    // Draw Digest
-    for (var i = 0; i < drawDig.length; i++) {
-        if (!wdeDigVBandBlack) {
-            var color = Math.floor(255 - 255 * parseInt(drawDig[i][1]) / maxBandWeight);
-        }
-        retVal += wdeDigSVGBand(10,drawDig[i][0],color);
-    }
-    retVal += "</svg>";
-    return retVal;
+    return retVal + "</svg>";
 }
 
 window.wdeDigCleanBands = wdeDigCleanBands;
@@ -4247,485 +4228,356 @@ function wdeDigMapDis(unique) {
 
 window.wdeMapSVG = wdeMapSVG;
 function wdeMapSVG(unique) {
-    // A letter is 25 long , if text 0, space below +20 top - 40, line dist 60
-    // Use 50 for hight
+    // The map as [SVG, height on the page]. With "U" all enzymes with one site are selected first
     if (unique == "U") {
         wdeSelREsel('E', 1);
     }
-    var retVal = "";
-    var circ = wdeCircular;
-    var seqId = document.getElementById('SEQUENCE_ID').value;
-    var seqLength = wdeGetSeq().length;
-    var digArr = [];
+    const seqId = document.getElementById('SEQUENCE_ID').value;
+    const seqLength = wdeGetSeq().length;
+    let fragments = [];
     if (wdeSelFoundCheck() > 0) {
-        digArr = wdeDigCleanDigList(circ);
+        fragments = wdeDigCleanDigList(wdeCircular);
     }
-    var maxY = [-500,500];
-    var svgFeat = [];
-    // svgFeat[][0] = Sum of all bp in Feature
-    // svgFeat[][1] = Position List
-    // svgFeat[][2] = Tag
-    // svgFeat[][3] = Color
-    // svgFeat[][4] = Shape
-    // svgFeat[][5] = First Pos
-    // svgFeat[][6] = Last Pos
-    // svgFeat[][7] = Reverse = 1, Forward = 0
-    
+    let features = [];
     if (wdeDigVShowFeatures) {
-        for (var k = 0; k < wdeFeatures.length; k++) {
-            var infSum = 0;
-            var infMin = 999999999;
-            var infMax = 0;
-            var infColor = wdeFinFeatureColor(wdeFeatures, k);
-            var isReverse = 0;
-            if (wdeFeatures[k][9] == 0) {
-                continue;
-            }
-            var posListString = wdeFECleanPos(wdeFeatures[k][1]);
-            if (posListString.length <= 0) {
-                continue;
-            }
-            if (/complement\(.+\)/g.test(wdeFeatures[k][1])) {
-                isReverse = 1;
-            }
-            var posList = posListString.split(",");
-            for (var i = 0; i < posList.length; i++) {
-                var singPos = posList[i].split(".");
-                if (parseInt(singPos[0]) < infMin) {
-                    infMin = parseInt(singPos[0]);
-                }
-                if (parseInt(singPos[0]) > infMax) {
-                    infMax = parseInt(singPos[0]);
-                }
-                if ((singPos.length == 2) && (parseInt(singPos[1]) > 1)) {
-                    infSum += parseInt(singPos[1]) - parseInt(singPos[0]) - 1;
-                    if (parseInt(singPos[1]) < infMin) {
-                        infMin = parseInt(singPos[1]);
-                    }
-                    if (parseInt(singPos[1]) > infMax) {
-                        infMax = parseInt(singPos[1]);
-                    }
-                }
-            }
-            if (!((infMin <= 1) && (infMax >= seqLength))) {
-                // no full length features
-                svgFeat[svgFeat.length] = [infSum,wdeFeatures[k][1],wdeFeatures[k][2],infColor[0],wdeFeatures[k][6],infMin,infMax,isReverse];
-            }
-        }
+        features = wdeMapFeatures(wdeFeatures, seqLength);
     }
-    
-    if (circ) {
-        // Enzyme Array:
-        // [0]  Fragment Length
-        // [1]  Enzym End
-        // [2]  Position End
-        // [3]  Enzyme Start
-        // [4]  Position Start
-        // [5]  Weight in ng
-        // Function Adds:
-        // [6]  quar
-        // [7]  x1
-        // [8]  y1
-        // [9]  x2
-        // [10]  y2
-        // [11]  x3
-        // [12]  y3
-        // [13]  color
-        // [14]  print name
-        retVal += "<circle cx='0' cy='0' r='450' stroke='black' stroke-width='6' fill='white' />";
-        retVal += "<text x='0' y='-70' font-family='Courier' font-size='40' fill='black' text-anchor='middle'>" +  wdeEscapeHTML(seqId) + "</text>";
-        var base = "" + seqLength + " bp";
-        retVal += "<text x='0' y='70' font-family='Courier' font-size='40' fill='black' text-anchor='middle'>" +  base + "</text>";
-
-        if (wdeDigVShowFeatures) {
-            svgFeat.sort(wdeDigSVGFEatSort);
-            for (var k = 0; k < svgFeat.length; k++) {
-                var outText = svgFeat[k][2] + "(" + (svgFeat[k][5] - 1 + wdeZeroOne) + ".." + (svgFeat[k][6] - 1 + wdeZeroOne) + ")";
-                var featMPos = Math.floor((svgFeat[k][5] + svgFeat[k][6] ) / 2);
-                var posList = wdeFECleanPos(svgFeat[k][1]).split(",");
-                for (var i = 0; i < posList.length; i++) {
-                    var featStart = 0;
-                    var featEnd = 0;
-                    var singPos = posList[i].split(".");
-                    var smallStart = 0;
-                    if (parseInt(singPos[0]) > 0) {
-                        featStart = (parseInt(singPos[0]) - 1) / seqLength;
-                        smallStart = featStart;
-                    }
-                    if (singPos.length == 1) {
-                        featEnd = (parseInt(singPos[0])) / seqLength;
-                    }
-                    if (singPos.length == 2) {
-                        if (parseInt(singPos[1]) > 1) {
-                            featEnd = (parseInt(singPos[1]) - 1) / seqLength;
-                            smallStart = ((parseInt(singPos[1]) + parseInt(singPos[0])) / 2) / seqLength;
-                        }
-                        if (parseInt(singPos[1]) == 1) {
-                            featEnd = (parseInt(singPos[0])) / seqLength;
-                        }
-                    }
-                    if ((featEnd - featStart) < 0.01) {
-                        featStart = smallStart;
-                        featEnd = featStart + 0.01;
-                    }  
-                    var fCol = svgFeat[k][3];
-                    var fiftyPlus;
-                    if ((featEnd - featStart) > 0.5) {
-                        fiftyPlus = 1;
-                    } else {
-                        fiftyPlus = 0;
-                    }
-                    var radStart = 2 * Math.PI * featStart;
-                    var radEnd = 2 * Math.PI * featEnd;
-                    var x1 = Math.round(430 * Math.sin(radStart));
-                    var y1 = Math.round(-430 * Math.cos(radStart));
-                    if (svgFeat[k][4] == "box") {
-                        var x1 = Math.round(430 * Math.sin(radStart));
-                        var y1 = Math.round(-430 * Math.cos(radStart));
-                        var x2 = Math.round(430 * Math.sin(radEnd));
-                        var y2 = Math.round(-430 * Math.cos(radEnd));
-                        var x3 = Math.round(410 * Math.sin(radEnd));
-                        var y3 = Math.round(-410 * Math.cos(radEnd));
-                        var x4 = Math.round(410 * Math.sin(radStart));
-                        var y4 = Math.round(-410 * Math.cos(radStart));
-                        retVal += "<path d='M " + x1 + " " + y1;
-                        // A rx ry x-axis-rotation large-arc-flag sweep-flag x y
-                        retVal += " A 430 430 0 " + fiftyPlus + " 1 " + x2 + " " + y2;
-                        retVal += " L " + x3 + " " + y3;
-                        retVal += " A 410 410 0 " + fiftyPlus + " 0 " + x4 + " " + y4;
-                        retVal += " Z' style='fill:" + fCol + ";stroke:" + fCol + ";stroke-width:5;' />"
-                    } else {
-                        if (svgFeat[k][7]) {
-                            // Reverse
-                            var x1 = Math.round(420 * Math.sin(radStart));
-                            var y1 = Math.round(-420 * Math.cos(radStart));
-                            var x2 = Math.round(450 * Math.sin(radStart + 0.06));
-                            var y2 = Math.round(-450 * Math.cos(radStart + 0.06));
-                            var x3 = Math.round(430 * Math.sin(radStart + 0.06));
-                            var y3 = Math.round(-430 * Math.cos(radStart + 0.06));
-                            var x4 = Math.round(430 * Math.sin(radEnd));
-                            var y4 = Math.round(-430 * Math.cos(radEnd));
-                            var x5 = Math.round(410 * Math.sin(radEnd));
-                            var y5 = Math.round(-410 * Math.cos(radEnd));
-                            var x6 = Math.round(410 * Math.sin(radStart + 0.06));
-                            var y6 = Math.round(-410 * Math.cos(radStart + 0.06));
-                            var x7 = Math.round(390 * Math.sin(radStart + 0.06));
-                            var y7 = Math.round(-390 * Math.cos(radStart + 0.06));
-                            retVal += "<path d='M " + x1 + " " + y1;
-                            retVal += " L " + x2 + " " + y2;
-                            retVal += " L " + x3 + " " + y3;
-                            // A rx ry x-axis-rotation large-arc-flag sweep-flag x y
-                            retVal += " A 430 430 0 " + fiftyPlus + " 1 " + x4 + " " + y4;
-                            retVal += " L " + x5 + " " + y5;
-                            retVal += " A 410 410 0 " + fiftyPlus + " 0 " + x6 + " " + y6;
-                            retVal += " L " + x7 + " " + y7;
-                            retVal += " Z' style='fill:" + fCol + ";stroke:" + fCol + ";stroke-width:5;' />"
-                        } else {
-                            // Forward
-                            var x1 = Math.round(430 * Math.sin(radStart));
-                            var y1 = Math.round(-430 * Math.cos(radStart));
-                            var x2 = Math.round(430 * Math.sin(radEnd - 0.06));
-                            var y2 = Math.round(-430 * Math.cos(radEnd - 0.06));
-                            var x3 = Math.round(450 * Math.sin(radEnd - 0.06));
-                            var y3 = Math.round(-450 * Math.cos(radEnd - 0.06));
-                            var x4 = Math.round(420 * Math.sin(radEnd));
-                            var y4 = Math.round(-420 * Math.cos(radEnd));
-                            var x5 = Math.round(390 * Math.sin(radEnd - 0.06));
-                            var y5 = Math.round(-390 * Math.cos(radEnd - 0.06));
-                            var x6 = Math.round(410 * Math.sin(radEnd - 0.06));
-                            var y6 = Math.round(-410 * Math.cos(radEnd - 0.06));
-                            var x7 = Math.round(410 * Math.sin(radStart));
-                            var y7 = Math.round(-410 * Math.cos(radStart));
-                            retVal += "<path d='M " + x1 + " " + y1;
-                            // A rx ry x-axis-rotation large-arc-flag sweep-flag x y
-                            retVal += " A 430 430 0 " + fiftyPlus + " 1 " + x2 + " " + y2;
-                            retVal += " L " + x3 + " " + y3;
-                            retVal += " L " + x4 + " " + y4;
-                            retVal += " L " + x5 + " " + y5;
-                            retVal += " L " + x6 + " " + y6;
-                            retVal += " A 410 410 0 " + fiftyPlus + " 0 " + x7 + " " + y7;
-                            retVal += " Z' style='fill:" + fCol + ";stroke:" + fCol + ";stroke-width:5;' />"
-                        }
-                    }
-                }
-                radStart = 2 * Math.PI * featMPos  / seqLength;
-                var x11 = Math.round(430 * Math.sin(radStart));
-                var y11 = Math.round(-430 * Math.cos(radStart));
-                var x12 = Math.round(455 * Math.sin(radStart));
-                var y12 = Math.round(-455 * Math.cos(radStart));
-                retVal += "<polyline points='" + x11 + "," + y11;
-                retVal += " " + x12 + "," + y12;
-                retVal += "' style='stroke:" + fCol + ";stroke-width:5;fill:none' />";
-                digArr[digArr.length] =[0,"Feat",featMPos,0,0,0,0,0,0,0,0,0,0,fCol,outText];                
-            }
-        }
-        for (var k = 0 ; k < digArr.length ; k++) {
-            var rad = 2 * Math.PI * digArr[k][2] / seqLength;
-            // A cut directly at the start of the ring belongs to the last quarter
-            digArr[k][6] = Math.min(3, Math.floor(4 * digArr[k][2] / seqLength));
-            digArr[k][7] = Math.round(450 * Math.sin(rad)); // x1
-            digArr[k][8] = Math.round(-450 * Math.cos(rad)); // y1
-            digArr[k][9] = Math.round(475 * Math.sin(rad)); // x2
-            digArr[k][10] = Math.round(-475 * Math.cos(rad)); // y2
-            digArr[k][11] = Math.round(500 * Math.sin(rad)); // x3
-            digArr[k][12] = Math.round(-500 * Math.cos(rad)); // y4
-            if ((typeof digArr[k][13] === 'undefined') || (digArr[k][13].length < 1)) {
-                digArr[k][13] = "#000000"; // color
-            }
-            if ((typeof digArr[k][14] === 'undefined') || (digArr[k][14].length < 1)) {
-                digArr[k][14] = (digArr[k][2] - 1 + wdeZeroOne) + " " + digArr[k][1]; // name
-            }
-        }
-        digArr.sort(wdeDigMapSort);
-        var yPos = [[60,-10,-10,60],[-1,1,1,-1]];
-        for (var k = 0 ; k < digArr.length ; k++) {
-            var quar = digArr[k][6];
-            var x1 = digArr[k][7];
-            var y1 = digArr[k][8];
-            var x2 = digArr[k][9];
-            var y2 = digArr[k][10];
-            var x3 = digArr[k][11];
-            var y3 = digArr[k][12];
-            if ((y3 * yPos[1][quar]) < (yPos[0][quar] * yPos[1][quar] + 50)) {
-                y3 = yPos[0][quar] + 50 * yPos[1][quar];
-            }
-            yPos[0][quar] = y3;
-            // For Page Size
-            if ((quar == 0) || (quar == 3)) {
-                if (maxY[0] > y3) {
-                    maxY[0] = y3;
-                }
-            } else {
-                if (maxY[1] < y3) {
-                    maxY[1] = y3;
-                }
-            }
-            var x4 = x3;
-            if (quar < 2) {
-                x4 = x3 + 20;
-            } else {
-                x4 = x3 - 20;
-            }
-            var y4 = y3;
-            var x5 = x4;
-            var orient;
-            if (quar < 2) {
-                x5 = x4 + 10;
-                orient = "begin";
-            } else {
-                x5 = x4 - 10;
-                orient = "end";
-            }
-            var y5 = y4 + 10;
-            retVal += "<polyline points='" + x1 + "," + y1;
-            retVal += " " + x2 + "," + y2 + " " + x3 + "," + y3;
-            retVal += " " + x4 + "," + y4;
-            retVal += "' style='stroke:" + digArr[k][13] + ";stroke-width:5;fill:none' />";
-            retVal += "<text x='" + x5 + "' y='" + y5;
-            retVal += "' font-family='Courier' font-size='40' fill='" + digArr[k][13] + "' text-anchor='";
-            retVal += orient + "'>" + wdeEscapeHTML(digArr[k][14]) + "</text>";
-        }
+    if (wdeCircular) {
+        return wdeMapRing(seqId, seqLength, fragments, features, wdeZeroOne);
     } else {
-        digArr.sort(wdeDigSortPos);
-        maxY[0] = -700;
-        maxY[1] = 300;
-        var lastX = [-1500];
-        retVal += "<line x1='-750' y1='200' x2='500' y2='200' style='stroke:rgb(0,0,0);stroke-width:8' />";
-        var fragStart = wdeZeroOne;
-        var fragEnd = seqLength - 1 + wdeZeroOne;
-        var descr = seqId + " (" + fragStart + ".." + fragEnd + ")";
-        retVal += "<text x='-125' y='270' font-family='Courier' font-size='40' fill='black' text-anchor='middle'>" +  wdeEscapeHTML(descr) + "</text>";
-        for (var k = 0 ; k < digArr.length ; k++) {
-            var xPos = Math.round(1250 * digArr[k][2] / seqLength - 750);
-            var xLin = xPos;
-            var yLin = 165;
-            var xText = xPos - 10;
-            var yText = 200;
-            var outText = (digArr[k][2] - 1 + wdeZeroOne) + " " + digArr[k][1];
-            var xPixText = Math.round(1.4 * 25 * outText.length);
-            var searchOn = 1;
-            var line = 0;
-            while (searchOn) {
-                if(typeof lastX[line] === 'undefined') {
-                    lastX[line] = xText + xPixText;
-                    searchOn = 0;
-                }
-                else {
-                    if (lastX[line] < xText) {
-                        lastX[line] = xText + xPixText;
-                        searchOn = 0;
-                    }
-                }
-                yText -= 50;
-                if (maxY[0] > yText) {
-                    maxY[0] = yText;
-                }
-                line++;
-            }
-            retVal += "<line x1='" + xLin + "' y1='200' x2='" + xLin + "' y2='";
-            retVal += yLin + "' style='stroke:rgb(0,0,0);stroke-width:5' />";
-            retVal += "<text x='" + xText + "' y='" + yText;
-            retVal += "' font-family='Courier' font-size='40' fill='black' text-anchor='begin'>";
-            retVal += wdeEscapeHTML(outText) + "</text>";
-        }
-        if (wdeDigVShowFeatures) {
-            lastX = [-1500];
-            for (var k = 0; k < svgFeat.length; k++) {
-                var yLin = 200;
-                var xText = Math.round(1250 * ((svgFeat[k][5] + svgFeat[k][6] ) / 2) / seqLength - 750);
-                var yText = yLin + 70;
-                var outText = svgFeat[k][2] + "(" + (svgFeat[k][5] - 1 + wdeZeroOne) + ".." + (svgFeat[k][6] - 1 + wdeZeroOne) + ")";
-                var xPixText = Math.round(0.7 * 25 * outText.length);
-                var searchOn = 1;
-                var line = 0;
-                var maxFeatX = Math.round(1250 * svgFeat[k][6] / seqLength - 750);
-                if (maxFeatX < xText + xPixText) {
-                    maxFeatX = xText + xPixText;
-                }
-                var minFeatX = Math.round(1250 * svgFeat[k][5] / seqLength - 750);
-                if (minFeatX > xText - xPixText) {
-                    minFeatX = xText - xPixText;
-                }
-                while (searchOn) {
-                    if(typeof lastX[line] === 'undefined') {
-                        lastX[line] = maxFeatX;
-                        searchOn = 0;
-                    }
-                    else {
-                        if (lastX[line] < minFeatX) {
-                            lastX[line] = maxFeatX;
-                            searchOn = 0;
-                        }
-                    }
-                    yText += 130;
-                    yLin += 130;
-                    if (maxY[1] < yText) {
-                        maxY[1] = yText;
-                    }
-                    line++;
-                }
-                var posList = wdeFECleanPos(svgFeat[k][1]).split(",");
-                for (var i = 0; i < posList.length; i++) {
-                    var featStart = 0;
-                    var featEnd = 0;
-                    var singPos = posList[i].split(".");
-                    var smallStart = 0;
-                    if (parseInt(singPos[0]) > 0) {
-                        featStart = Math.round(1250 * (parseInt(singPos[0]) - 1) / seqLength - 750);
-                        smallStart = featStart;
-                    }
-                    if (singPos.length == 1) {
-                        featEnd = Math.round(1250 * (parseInt(singPos[0])) / seqLength - 750);
-                    }
-                    if (singPos.length == 2) {
-                        if (parseInt(singPos[1]) > 1) {
-                            featEnd = Math.round(1250 * (parseInt(singPos[1]) - 1) / seqLength - 750);
-                            smallStart = Math.round(1250 * ((parseInt(singPos[1]) + parseInt(singPos[0])) / 2) / seqLength - 750);
-                        }
-                        if (parseInt(singPos[1]) == 1) {
-                            featEnd = Math.round(1250 * (parseInt(singPos[0])) / seqLength - 750);
-                        }
-                    }
-                    if ( (featEnd - featStart) < 12) {
-                        featStart = smallStart;
-                        featEnd = featStart + 12;
-                    }  
-                    var fCol = svgFeat[k][3];
-                    if (svgFeat[k][4] == "box") {
-                        var x1 = featStart;
-                        var y1 = yLin;
-                        var rWidth = featEnd - x1;
-                        var rLength = 15 ;
-                        retVal += "<rect x='" + x1 + "' y='" + y1;
-                        retVal += "' width='" + rWidth + "' height='" + rLength;
-                        retVal += "' style='fill:" + fCol + ";stroke:" + fCol + ";stroke-width:5;' />"
-                    } else {
-                        if (svgFeat[k][7]) {
-                            // Reverse
-                            var x1 = featStart - 1;
-                            var y1 = yLin+ (15/2);
-                            var x2 = featStart + 12;
-                            var y2 = yLin - 12;
-                            var x3 = featStart + 12;
-                            var y3 = yLin;
-                            var x4 = featEnd;
-                            var y4 = yLin;
-                            var x5 = featEnd;
-                            var y5 = yLin + 15;
-                            var x6 = featStart + 12;
-                            var y6 = yLin + 15;
-                            var x7 = featStart + 12;
-                            var y7 = yLin + 15 + 12;
-                            retVal += "<polyline points='" + x1 + "," + y1;
-                            retVal += " " + x2 + "," + y2 + " " + x3 + "," + y3;
-                            retVal += " " + x4 + "," + y4 + " " + x5 + "," + y5;
-                            retVal += " " + x6 + "," + y6 + " " + x7 + "," + y7;
-                            retVal += " " + x1 + "," + y1;
-                            retVal += "' style='stroke:" + fCol + ";stroke-width:5;fill:" + fCol + "' />";
-                        } else {
-                            var x1 = featStart;
-                            var y1 = yLin;
-                            var x2 = featEnd - 12;
-                            var y2 = yLin;
-                            var x3 = featEnd - 12;
-                            var y3 = yLin - 12;
-                            var x4 = featEnd + 1;
-                            var y4 = yLin + (15/2);
-                            var x5 = featEnd - 12;
-                            var y5 = yLin + 15 + 12;
-                            var x6 = featEnd - 12;
-                            var y6 = yLin + 15;
-                            var x7 = featStart;
-                            var y7 = yLin + 15;
-                            retVal += "<polyline points='" + x1 + "," + y1;
-                            retVal += " " + x2 + "," + y2 + " " + x3 + "," + y3;
-                            retVal += " " + x4 + "," + y4 + " " + x5 + "," + y5;
-                            retVal += " " + x6 + "," + y6 + " " + x7 + "," + y7;
-                            retVal += " " + x1 + "," + y1;
-                            retVal += "' style='stroke:" + fCol + ";stroke-width:5;fill:" + fCol + "' />";
-                        }
-                    }
-                }
-                retVal += "<text x='" + xText + "' y='" + yText;
-                retVal += "' font-family='Courier' font-size='40' fill='black' text-anchor='middle'>";
-                retVal += wdeEscapeHTML(outText) + "</text>";
-            }
-        }
+        return wdeMapLine(seqId, seqLength, fragments, features, wdeZeroOne);
     }
-    retVal += "</svg>";
-    var finYStart = Math.floor((maxY[0] - 100)/10)*10;
-    var finYSum = Math.ceil((maxY[0]*-1 + maxY[1] + 200)/10)*10;
-    var calcHight = Math.ceil(finYSum * 750 / 2000);
-    retVal = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='-1000 " + finYStart + " 2000 " + finYSum + "'>" + retVal;
-    return [retVal,calcHight];
 }
 
-window.wdeDigMapSort = wdeDigMapSort;
-function wdeDigMapSort(a, b) {
-    if (a[6] != b[6]) {
-        return a[6] - b[6];
-    } else {
-        if (b[2] == a[2]) {
-            if (a[14] == b[14]) {
-                if (a[6] == 0) {
-                    return a[13].localeCompare(b[13]);
-                } else {
-                    return b[13].localeCompare(a[13]);
-                }
-            }
-            return a[14].localeCompare(b[14]);
+// The next functions draw the map. They get everything as parameters. In the SVG a letter is about 25 wide,
+// text at y needs the space from y - 40 to y + 20
+
+window.wdeMapFeatures = wdeMapFeatures;
+function wdeMapFeatures(features, seqLength) {
+    // The features that are shown on the map. size is the number of bases of all parts together
+    const shown = [];
+    for (let k = 0; k < features.length; k++) {
+        const location = wdeFECleanPos(features[k][1]);
+        if ((features[k][9] == 0) || (location == "")) {
+            continue;
         }
-        if ((a[6] == 0) || (a[6] == 2)) {
-            return b[2] - a[2];
+        const parts = location.split(",");
+        const bases = [];
+        let size = 0;
+        for (const part of parts) {
+            const places = part.split(".");
+            const start = parseInt(places[0]);
+            bases.push(start);
+            // An end of 1 is the place between the last and the first base of a ring
+            if ((places.length == 2) && (parseInt(places[1]) > 1)) {
+                const end = parseInt(places[1]);
+                bases.push(end);
+                size += end - start - 1;
+            }
+        }
+        let first = 999999999;
+        let last = 0;
+        for (const base of bases) {
+            if (base < first) {
+                first = base;
+            }
+            if (base > last) {
+                last = base;
+            }
+        }
+        if ((first <= 1) && (last >= seqLength)) {
+            // It would only cover the whole map
+            continue;
+        }
+        shown.push({
+            name: features[k][2],
+            parts: parts,
+            size: size,
+            first: first,
+            last: last,
+            color: wdeFinFeatureColor(features, k)[0],
+            isBox: (features[k][6] == "box"),
+            isReverse: /complement\(.+\)/.test(features[k][1])
+        });
+    }
+    return shown;
+}
+
+window.wdeMapName = wdeMapName;
+function wdeMapName(feature, zeroOne) {
+    return feature.name + "(" + (feature.first - 1 + zeroOne) + ".." + (feature.last - 1 + zeroOne) + ")";
+}
+
+window.wdeMapPart = wdeMapPart;
+function wdeMapPart(part) {
+    // Where a part of a cleaned location like 20.40 or 20 is drawn, as [start, end, middle] in bases
+    const places = part.split(".");
+    const first = parseInt(places[0]);
+    let start = 0;
+    if (first > 0) {
+        start = first - 1;
+    }
+    let end = 0;
+    let middle = start;
+    if (places.length == 1) {
+        end = first;
+    } else if (places.length == 2) {
+        const last = parseInt(places[1]);
+        if (last > 1) {
+            end = last - 1;
+            middle = (first + last) / 2;
+        } else if (last == 1) {
+            // Between the last and the first base of a ring
+            end = first;
+        }
+    }
+    return [start, end, middle];
+}
+
+window.wdeMapText = wdeMapText;
+function wdeMapText(x, y, color, anchor, content) {
+    let retVal = "<text x='" + x + "' y='" + y;
+    retVal += "' font-family='Courier' font-size='40' fill='" + color + "' text-anchor='" + anchor + "'>";
+    return retVal + wdeEscapeHTML(content) + "</text>";
+}
+
+window.wdeMapPolyline = wdeMapPolyline;
+function wdeMapPolyline(points, color, fill) {
+    // points are pairs of x and y
+    return "<polyline points='" + points.join(" ") + "' style='stroke:" + color + ";stroke-width:5;fill:" + fill + "' />";
+}
+
+window.wdeMapFrame = wdeMapFrame;
+function wdeMapFrame(content, top, bottom) {
+    // The complete SVG with 100 free above and below, and its height on the page
+    const start = Math.floor((top - 100) / 10) * 10;
+    const height = Math.ceil((bottom - top + 200) / 10) * 10;
+    const svg = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='-1000 " + start + " 2000 " + height + "'>" + content + "</svg>";
+    return [svg, Math.ceil(height * 750 / 2000)];
+}
+
+window.wdeMapRing = wdeMapRing;
+function wdeMapRing(seqId, seqLength, fragments, features, zeroOne) {
+    // The map of a circular sequence. The names of cuts and features stand around the ring
+    let retVal = "<circle cx='0' cy='0' r='450' stroke='black' stroke-width='6' fill='white' />";
+    retVal += wdeMapText(0, -70, "black", "middle", seqId);
+    retVal += wdeMapText(0, 70, "black", "middle", seqLength + " bp");
+    const marks = [];
+    for (const fragment of fragments) {
+        marks.push({ place: fragment[2], name: (fragment[2] - 1 + zeroOne) + " " + fragment[1], color: "#000000" });
+    }
+    // The long features first, so that the short ones are in front of them
+    const sorted = features.slice(0).sort(function(a, b) {
+        return b.size - a.size;
+    });
+    for (const feature of sorted) {
+        for (const part of feature.parts) {
+            const [start, end, middle] = wdeMapPart(part);
+            let from = start / seqLength;
+            let to = end / seqLength;
+            if (to - from < 0.01) {
+                // Too short to be seen
+                from = middle / seqLength;
+                to = from + 0.01;
+            }
+            retVal += wdeMapRingShape(feature, from, to);
+        }
+        const place = Math.floor((feature.first + feature.last) / 2);
+        const angle = 2 * Math.PI * place / seqLength;
+        retVal += wdeMapPolyline([wdeMapPoint(430, angle), wdeMapPoint(455, angle)], feature.color, "none");
+        marks.push({ place: place, name: wdeMapName(feature, zeroOne), color: feature.color });
+    }
+    const [names, top, bottom] = wdeMapRingNames(marks, seqLength);
+    return wdeMapFrame(retVal + names, top, bottom);
+}
+
+window.wdeMapPoint = wdeMapPoint;
+function wdeMapPoint(radius, angle) {
+    // [x, y] on a circle around the middle, angle 0 is at the top
+    return [Math.round(radius * Math.sin(angle)), Math.round(-radius * Math.cos(angle))];
+}
+
+window.wdeMapRingShape = wdeMapRingShape;
+function wdeMapRingShape(feature, from, to) {
+    // A part of a feature on the ring, from and to are between 0 and 1. The ring of the feature is 20 wide,
+    // the head of an arrow 60
+    const start = 2 * Math.PI * from;
+    const end = 2 * Math.PI * to;
+    let isLong = 0;
+    if (to - from > 0.5) {
+        isLong = 1;
+    }
+    function point(radius, angle) {
+        return wdeMapPoint(radius, angle).join(" ");
+    }
+    // A = rx ry x-axis-rotation large-arc-flag sweep-flag x y
+    const outside = " A 430 430 0 " + isLong + " 1 ";
+    const inside = " A 410 410 0 " + isLong + " 0 ";
+    let path = "";
+    if (feature.isBox) {
+        path = "M " + point(430, start) + outside + point(430, end);
+        path += " L " + point(410, end) + inside + point(410, start);
+    } else if (feature.isReverse) {
+        const head = start + 0.06;
+        path = "M " + point(420, start) + " L " + point(450, head) + " L " + point(430, head) + outside + point(430, end);
+        path += " L " + point(410, end) + inside + point(410, head) + " L " + point(390, head);
+    } else {
+        const head = end - 0.06;
+        path = "M " + point(430, start) + outside + point(430, head) + " L " + point(450, head) + " L " + point(420, end);
+        path += " L " + point(390, head) + " L " + point(410, head) + inside + point(410, start);
+    }
+    return "<path d='" + path + " Z' style='fill:" + feature.color + ";stroke:" + feature.color + ";stroke-width:5;' />";
+}
+
+window.wdeMapRingNames = wdeMapRingNames;
+function wdeMapRingNames(marks, seqLength) {
+    // The names around the ring with a line to their place, as [SVG, top, bottom].
+    // A mark has a place, a name and a color
+    for (const mark of marks) {
+        // A cut directly at the start of the ring belongs to the last quarter
+        mark.quarter = Math.min(3, Math.floor(4 * mark.place / seqLength));
+    }
+    marks.sort(wdeMapSortMarks);
+    // In every quarter the names begin at the middle and go up (-1) or down (1), every one needs 50
+    const lastY = [60, -10, -10, 60];
+    const directions = [-1, 1, 1, -1];
+    let top = -500;
+    let bottom = 500;
+    let retVal = "";
+    for (const mark of marks) {
+        const direction = directions[mark.quarter];
+        const angle = 2 * Math.PI * mark.place / seqLength;
+        const [x, ringY] = wdeMapPoint(500, angle);
+        let y = ringY;
+        if (y * direction < lastY[mark.quarter] * direction + 50) {
+            y = lastY[mark.quarter] + 50 * direction;
+        }
+        lastY[mark.quarter] = y;
+        if ((mark.quarter == 0) || (mark.quarter == 3)) {
+            top = Math.min(top, y);
         } else {
-            return a[2] - b[2];
+            bottom = Math.max(bottom, y);
         }
+        // The first two quarters are on the right side
+        let side = -1;
+        let anchor = "end";
+        if (mark.quarter < 2) {
+            side = 1;
+            anchor = "begin";
+        }
+        retVal += wdeMapPolyline([wdeMapPoint(450, angle), wdeMapPoint(475, angle), [x, y], [x + 20 * side, y]], mark.color, "none");
+        retVal += wdeMapText(x + 30 * side, y + 10, mark.color, anchor, mark.name);
+    }
+    return [retVal, top, bottom];
+}
+
+window.wdeMapSortMarks = wdeMapSortMarks;
+function wdeMapSortMarks(a, b) {
+    // By quarter, then from the middle of the side to the top or to the bottom
+    if (a.quarter != b.quarter) {
+        return a.quarter - b.quarter;
+    }
+    if (a.place != b.place) {
+        if ((a.quarter == 0) || (a.quarter == 2)) {
+            return b.place - a.place;
+        } else {
+            return a.place - b.place;
+        }
+    }
+    if (a.name != b.name) {
+        return a.name.localeCompare(b.name);
+    }
+    if (a.quarter == 0) {
+        return a.color.localeCompare(b.color);
+    } else {
+        return b.color.localeCompare(a.color);
     }
 }
 
-window.wdeDigSVGFEatSort = wdeDigSVGFEatSort;
-function wdeDigSVGFEatSort(a, b) {
-    return b[0] - a[0];
+window.wdeMapLine = wdeMapLine;
+function wdeMapLine(seqId, seqLength, fragments, features, zeroOne) {
+    // The map of a linear sequence. The names of the cuts are above the line, the features below
+    function place(base) {
+        // The line goes from -750 to 500
+        return Math.round(1250 * base / seqLength - 750);
+    }
+    let retVal = "<line x1='-750' y1='200' x2='500' y2='200' style='stroke:rgb(0,0,0);stroke-width:8' />";
+    retVal += wdeMapText(-125, 270, "black", "middle", seqId + " (" + zeroOne + ".." + (seqLength - 1 + zeroOne) + ")");
+    let top = -700;
+    let bottom = 300;
+    const cutRows = [-1500];
+    for (const fragment of fragments.slice(0).sort(wdeDigSortPos)) {
+        const x = place(fragment[2]);
+        const name = (fragment[2] - 1 + zeroOne) + " " + fragment[1];
+        const nameX = wdeMapInside(x - 10, name);
+        const row = wdeMapFreeRow(cutRows, nameX, nameX + Math.round(1.4 * 25 * name.length));
+        const y = 150 - 50 * row;
+        top = Math.min(top, y);
+        retVal += "<line x1='" + x + "' y1='200' x2='" + x + "' y2='165' style='stroke:rgb(0,0,0);stroke-width:5' />";
+        retVal += wdeMapText(nameX, y, "black", "begin", name);
+    }
+    const featureRows = [-1500];
+    for (const feature of features) {
+        const name = wdeMapName(feature, zeroOne);
+        // The name is centered below
+        const halfText = 25 * name.length / 2;
+        const nameX = wdeMapInside(place((feature.first + feature.last) / 2) - halfText, name) + halfText;
+        // The space for the feature and its name
+        const halfName = Math.round(0.7 * 25 * name.length);
+        const left = Math.min(place(feature.first), nameX - halfName);
+        const right = Math.max(place(feature.last), nameX + halfName);
+        const y = 330 + 130 * wdeMapFreeRow(featureRows, left, right);
+        bottom = Math.max(bottom, y + 70);
+        for (const part of feature.parts) {
+            const [start, end, middle] = wdeMapPart(part);
+            let from = place(start);
+            let to = place(end);
+            if (to - from < 12) {
+                // Too short to be seen
+                from = place(middle);
+                to = from + 12;
+            }
+            retVal += wdeMapLineShape(feature, from, to, y);
+        }
+        retVal += wdeMapText(nameX, y + 70, "black", "middle", name);
+    }
+    return wdeMapFrame(retVal, top, bottom);
+}
+
+window.wdeMapInside = wdeMapInside;
+function wdeMapInside(x, name) {
+    // Where a name that should begin at x has to begin, so that the edges of the map at -1000 and 1000 do not cut it.
+    // Of a name that is longer than the map the start is visible
+    return Math.max(Math.min(x, 990 - 25 * name.length), -990);
+}
+
+window.wdeMapFreeRow = wdeMapFreeRow;
+function wdeMapFreeRow(rows, from, to) {
+    // Finds the first row with space at from and fills it up to to. rows has the end of the last entry of every row
+    let row = 0;
+    while ((row < rows.length) && !(rows[row] < from)) {
+        row++;
+    }
+    rows[row] = to;
+    return row;
+}
+
+window.wdeMapLineShape = wdeMapLineShape;
+function wdeMapLineShape(feature, from, to, y) {
+    // A part of a feature below the line, 15 high, the head of an arrow is 39 high
+    if (feature.isBox) {
+        let retVal = "<rect x='" + from + "' y='" + y + "' width='" + (to - from) + "' height='15' style='fill:";
+        return retVal + feature.color + ";stroke:" + feature.color + ";stroke-width:5;' />";
+    }
+    let points = [];
+    if (feature.isReverse) {
+        const head = from + 12;
+        points = [[from - 1, y + 7.5], [head, y - 12], [head, y], [to, y], [to, y + 15], [head, y + 15], [head, y + 27], [from - 1, y + 7.5]];
+    } else {
+        const head = to - 12;
+        points = [[from, y], [head, y], [head, y - 12], [to + 1, y + 7.5], [head, y + 27], [head, y + 15], [from, y + 15], [from, y]];
+    }
+    return wdeMapPolyline(points, feature.color, feature.color);
 }
 
 window.wdeTransInSel = wdeTransInSel;
@@ -4778,13 +4630,20 @@ function wdeSelTransCode() {
 
 window.wdeSelTransTable = wdeSelTransTable;
 function wdeSelTransTable() {
-    var transDoc = document.getElementById("WDE_translate_spacer");
-    var content = '<table border="0" style="line-height: 1.0; font-size: 80%;">';
+    document.getElementById("WDE_translate_spacer").innerHTML = wdeTransCodeTable(wdeVTransCode, wdeVTransLetter);
+    wdeTransDrawFrame();
+}
+
+window.wdeTransCodeTable = wdeTransCodeTable;
+function wdeTransCodeTable(code, letter) {
+    // The table of a genetic code as HTML, code is its number in wdeTranslate. With letter 1 the amino acids
+    // have three letters. Orange are the differences to the standard code
+    let content = '<table border="0" style="line-height: 1.0; font-size: 80%;">';
     content += "<tr>\n<td></td><td></td><td colspan='4' style='text-align: center'>2nd Letter</td><td></td><td></td>\n</tr>\n";
     content += "<tr>\n<td></td><td></td><td>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;U</td><td>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;C</td>";
     content += "<td>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;A</td><td>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;G</td><td></td><td></td>\n</tr>\n";
-    for (var k = 0 ; k < 4 ; k++) {
-        for (var j = 0 ; j < 4 ; j++) {
+    for (let k = 0 ; k < 4 ; k++) {
+        for (let j = 0 ; j < 4 ; j++) {
             content += "<tr>\n";
             if ((k == 0) && (j == 0)) {
                 content += "<td rowspan='16'>1st\nLetter&nbsp;&nbsp;&nbsp;</td>";
@@ -4792,17 +4651,13 @@ function wdeSelTransTable() {
             if (((k == 0) || (k % 4)) && (j == 0)) {
                 content += "<td rowspan='4'>&nbsp;" + wdeNumberToBase(k) + "&nbsp;&nbsp;&nbsp;</td>";
             }
-            for (var i = 0 ; i < 4 ; i++) {
-                var one = wdeNumberToBase(k);
-                var two = wdeNumberToBase(i);
-                var tre = wdeNumberToBase(j);
-                var as = wdeTranslateTripToAs(one, two, tre, wdeVTransCode);
-                var asStd = wdeTranslateTripToAs(one, two, tre, 0);
-                var asOrange = 0;
-                if (as != asStd) {
-                    asOrange = 1;
-                }
-                var start = wdeTranslateTripToStart(one, two, tre, wdeVTransCode);
+            for (let i = 0 ; i < 4 ; i++) {
+                const one = wdeNumberToBase(k);
+                const two = wdeNumberToBase(i);
+                const tre = wdeNumberToBase(j);
+                let as = wdeTranslateTripToAs(one, two, tre, code);
+                const isOrange = (as != wdeTranslateTripToAs(one, two, tre, 0));
+                const start = wdeTranslateTripToStart(one, two, tre, code);
                 if (start == "M") {
                     content += '<td>&nbsp;&nbsp;<span style="background-color:green">&nbsp;' + one + two + tre + "&nbsp;</span>";
                 } else if (as == "*") {
@@ -4810,13 +4665,13 @@ function wdeSelTransTable() {
                 } else {
                     content += "<td>&nbsp;&nbsp;&nbsp;" + one + two + tre + "&nbsp;";
                 }
-                if (wdeVTransLetter == 1) {
+                if (letter == 1) {
                    as =  wdeProteinOneThree(as);
                 }
                 if ((as == "*") || (as == "*  ")) {
                     as = "Stop";
                 }
-                if (asOrange) {
+                if (isOrange) {
                     content += '&nbsp;-&nbsp;<span style="background-color:orange">&nbsp;' + as + "&nbsp;</span>&nbsp;&nbsp;</td>";
                 } else {
                     content += "&nbsp;-&nbsp;&nbsp;" + as + "&nbsp;&nbsp;&nbsp;</td>";
@@ -4832,529 +4687,304 @@ function wdeSelTransTable() {
         }
     }
 
-    content += "</table>";
-    transDoc.innerHTML = content;
-    wdeTransDrawFrame();
+    return content + "</table>";
 }
 
 window.wdeTransDrawFrame = wdeTransDrawFrame;
 function wdeTransDrawFrame() {
-    var seq = wdeVTransDNA;
-    var rSeq = "";
-    var frames = [];
-    var retVal = "";
-    var rOne;
-    var rTwo;
-    var rTre;
+    // Shows the proteins of all frames or the list of the ORFs
+    const seq = wdeVTransDNA;
     if (seq.length < 1) {
         window.frames['WDE_TRANS'].document.body.innerHTML = "";
         return;
     }
-    var orfs = [];
-    // [][0] Name
-    // [][1] Start
-    // [][2] For 0 Rev 1
-    // [][3] Length
-    // [][4] Protein Sequence
-    
-    // translate all six frames
-    frames[0] = "";
-    frames[1] = "";
-    frames[2] = "";
-    frames[3] = "";
-    frames[4] = "";
-    frames[5] = "";
-    frames[6] = "";
-    frames[7] = "";
-    frames[8] = "";
-    frames[9] = "";
-    frames[10] = "";
-    frames[11] = "";
-    var mismatch = seq.length % 3;
-    if (wdeVTransDNACirc) {
-        seq = seq + seq.charAt(0) + seq.charAt(1);
-    }
-    var end = seq.length - 2;
-    for (var i = 0 ; i < end ; i++) {
-        var one = seq.charAt(i);
-        var two = seq.charAt(i + 1);
-        var tre = seq.charAt(i + 2);
-        rOne = wdeReverseComplement(tre);
-        rTwo = wdeReverseComplement(two);
-        rTre = wdeReverseComplement(one);
-        rSeq += rTre;
-        var as;
-        var rAs;
-        var start;
-        var rStart;
-        var regEx = /[atgcATGC]/;
-        if ((regEx.exec(one)) && (regEx.exec(two)) && (regEx.exec(tre))) {
-            as = wdeTranslateTripToAs(one, two, tre, wdeVTransCode);
-            start = wdeTranslateTripToStart(one, two, tre, wdeVTransCode);
-            rAs = wdeTranslateTripToAs(rOne, rTwo, rTre, wdeVTransCode);
-            rStart = wdeTranslateTripToStart(rOne, rTwo, rTre, wdeVTransCode);
-            if (start == "M") {
-               start = "MMM";
-            } else if (as == "*") {
-               start = "***";
-            } else {
-               start = "---";
-            }
-            if (rStart == "M") {
-               rStart = "MMM";
-            } else if (rAs == "*") {
-               rStart = "***";
-            } else {
-               rStart = "---";
-            }
-            if (wdeVTransLetter == 1) {
-               as = wdeProteinOneThree(as);
-               rAs = wdeProteinOneThree(rAs);
-            } else {
-               as = as + "  ";
-               rAs = rAs + "  ";
-            }
-        } else {
-            if (wdeVTransLetter == 1) {
-               as = "---";
-               rAs = "---";
-            } else {
-               as = "-  ";
-               rAs = "-  ";
-            }
-            start = "---";
-            rStart = "---";
-        }
-        frames[(i % 3)] += as;
-        frames[((i % 3) + 3)] += rAs;
-        frames[((i % 3) + 6)] += start;
-        frames[((i % 3) + 9)] += rStart;
-        if (wdeVTransDNACirc && ( i == end - 1)) {
-            if (mismatch == 2) {
-                frames[0] += "  1 ->  2";
-                frames[1] += "  2 ->  3";
-                frames[2] += "  3 ->  1";
-                frames[3] += "  1 <-  2";
-                frames[4] += "  2 <-  3";
-                frames[5] += "  3 <-  1";
-             }        
-             if (mismatch == 1) {
-                frames[0] += "  1 ->  3";
-                frames[1] += "  2 ->  1";
-                frames[2] += "  3 ->  2";
-                frames[3] += "  1 <-  3";
-                frames[4] += "  2 <-  1";
-                frames[5] += "  3 <-  2";
-            }
-        }        
-    }
-    rSeq += rTwo;
-    rSeq += rOne;
-    // Chop the extra bases
-    if (wdeVTransDNACirc) {
-        seq = seq.substring(0,seq.length - 2);
-        rSeq = rSeq.substring(0,rSeq.length - 2);
-    }
-    // Now fill the gaps in the frames
-    var circStart = [];
-    for (var k = 0; k < 6 ; k++) {
-        circStart[k] = ["---","---"]; 
-    }
-    if (wdeVTransDNACirc) {
-        // Find out if the ORF spans the end-start
-        for (var k = 6 ; k < 9 ; k++) {
-            var lastMark = "---";
-            for (var i = 0 ; i <= frames[k].length ; i = i + 3) {
-                var word = frames[k].substring(i,(i+3));
-                if (word == "MMM") {
-                    lastMark = "MMM";
-                } else if (word == "***") {
-                    lastMark = "---";
-                }
-            }
-            circStart[(k-6)][1] = lastMark;
-        }
-        for (var k = 9 ; k < 12 ; k++) {
-            var lastMark = "---";
-            for (var i = frames[k].length - 3 ; i >= 0 ; i = i - 3) {
-                var word = frames[k].substring(i,(i+3));
-                if (word == "MMM") {
-                    lastMark = "MMM";
-                } else if (word == "***") {
-                    lastMark = "---";
-                }
-            }
-            circStart[(k-6)][1] = lastMark;
-        }
-        // Match the offset
-        if (mismatch == 2) {
-            circStart[0][0] = circStart[2][1];
-            circStart[1][0] = circStart[0][1];
-            circStart[2][0] = circStart[1][1];
-            circStart[3][0] = circStart[4][1];
-            circStart[4][0] = circStart[5][1];
-            circStart[5][0] = circStart[3][1];
-         }        
-         if (mismatch == 1) {
-            circStart[0][0] = circStart[1][1];
-            circStart[1][0] = circStart[2][1];
-            circStart[2][0] = circStart[0][1];
-            circStart[3][0] = circStart[5][1];  
-            circStart[4][0] = circStart[3][1];
-            circStart[5][0] = circStart[4][1];
-        }
-        if (mismatch == 0) {
-            // Length divisible by 3: every frame continues in itself
-            for (var k = 0; k < 6 ; k++) {
-                circStart[k][0] = circStart[k][1];
-            }
-        }
-    }
-    for (var k = 6 ; k < 9 ; k++) {
-        var lastMark = circStart[(k-6)][0];
-        var retMark = "";
-        for (var i = 0 ; i <= frames[k].length ; i = i + 3) {
-            var word = frames[k].substring(i,(i+3));
-            if (word == "MMM") {
-                retMark += "MMM";
-                lastMark = "MMM";
-            } else if (word == "***") {
-                retMark += "***";
-                lastMark = "---";
-            } else if (lastMark == "MMM") {
-                retMark += "nnn";
-            } else {
-                retMark += "---";
-            }
-        }
-        frames[k] = retMark;
-    }
-    for (var k = 9 ; k < 12 ; k++) {
-        var lastMark = circStart[(k-6)][0];
-        var retMark = "";
-        for (var i = frames[k].length - 3 ; i >= 0 ; i = i - 3) {
-            var word = frames[k].substring(i,(i+3));
-            if (word == "MMM") {
-                retMark = "MMM" + retMark;
-                lastMark = "MMM";
-            } else if (word == "***") {
-                retMark = "***" + retMark;
-                lastMark = "---";
-            } else if (lastMark == "MMM") {
-                retMark = "nnn" + retMark;
-            } else {
-                retMark = "---" + retMark;
-            }
-        }
-        frames[k] = retMark;
-    }
     // Number of the first translated base
-    var firstNr = wdeVTransOrfStart;
+    let firstNr = wdeVTransOrfStart;
     if (wdeVTransOrfStart == 2) {
         firstNr = wdeVTransDNAStart + wdeZeroOne;
     }
-    // Now draw the output
+    const frames = wdeTransFrames(seq, wdeVTransDNACirc, wdeVTransCode, wdeVTransLetter);
+    let retVal = "";
     if (wdeVTransOrfView) {
-        // Find the ORFs
-        var orfCount = 0;
         // The ORFs are named after the sequence, without spaces
-        var seqName = document.getElementById('SEQUENCE_ID').value.trim().replace(/\s+/g, "_");
+        let seqName = document.getElementById('SEQUENCE_ID').value.trim().replace(/\s+/g, "_");
         if (seqName == "") {
             seqName = "ORF";
         }
-        for (var k = 6 ; k < 9 ; k++) {
-            var inOrf = 0;
-            var orf = "";
-            var leng = 0;
-            var pos;
-            // End of an ORF over the origin, it is listed at its start
-            var inTail = (circStart[(k-6)][0] == "MMM");
-            for (var i = 0 ; i < frames[k].length - 3; i = i + 3) {
-                var word = frames[k].substring(i,(i+3));
-                if (inTail) {
-                    if (word == "***") {
-                        inTail = false;
-                    }
-                } else if (word == "MMM") {
-                    orf += frames[(k - 6)].substring(i,(i+3));
-                    leng++;
-                    if (inOrf == 0) {
-                        // k - 6 is the frame, it starts 0, 1 or 2 bases later
-                        pos = i + (k - 6) + firstNr;
-                        inOrf = 1;
-                    }
-                } else if (word == "nnn") {
-                    orf += frames[(k - 6)].substring(i,(i+3));
-                    leng++;
-                } else if (word == "***") {
-                    orf += frames[(k - 6)].substring(i,(i+3));
-                    if (inOrf) {
-                        orfs[orfCount] = [seqName + "_" + pos + "_" + leng + "_F", pos, 0, leng, orf];
-                        orfCount++;
-                    }
-                    leng = 0;
-                    orf = "";
-                    inOrf = 0;
-                }
-            }
-            if (inOrf && wdeVTransDNACirc) {
-                // Find the End
-                var endOrf = k;
-                if (k == 6) {
-                    if (mismatch == 2) {
-                        endOrf = 7;
-                    }
-                    if (mismatch == 1) {
-                        endOrf = 8;
-                    }
-                } else if (k == 7) {
-                    if (mismatch == 2) {
-                        endOrf = 8;
-                    }
-                    if (mismatch == 1) {
-                        endOrf = 6;
-                    }               
-                } else { // == 8
-                    if (mismatch == 2) {
-                        endOrf = 6;
-                    }
-                    if (mismatch == 1) {
-                        endOrf = 7;
-                    }
-                }
-                for (var i = 0 ; i < frames[endOrf].length - 3 ; i = i + 3) {
-                    var word = frames[endOrf].substring(i,(i+3));
-                    if (word == "***") {
-                        orf += frames[(endOrf - 6)].substring(i,(i+3));
-                        if (inOrf) {
-                            orfs[orfCount] = [seqName + "_" + pos + "_" + leng + "_F", pos, 0, leng, orf];
-                            orfCount++;
-                        }
-                        i = frames[endOrf].length + 5;
-                    } else {
-                        orf += frames[(endOrf - 6)].substring(i,(i+3));
-                        leng++;
-                    }
-                }
-            }
-        }
-        for (var k = 9 ; k < 12 ; k++) {
-            var inOrf = 0;
-            var orf = "";
-            var leng = 0;
-            var pos;
-            // End of an ORF over the origin, it is listed at its start
-            var inTail = (circStart[(k-6)][0] == "MMM");
-            for (var i = frames[k].length - 3 ; i >= 0 ; i = i - 3) {
-                var word = frames[k].substring(i,(i+3));
-                if (inTail) {
-                    if (word == "***") {
-                        inTail = false;
-                    }
-                } else if (word == "MMM") {
-                    orf += frames[(k - 6)].substring(i,(i+3));
-                    leng++;
-                    if (inOrf == 0) {
-                        pos = i + (k - 9) + 2;
-                        // On circular sequences the codon can span the origin
-                        if (pos >= seq.length) {
-                            pos = pos - seq.length;
-                        }
-                        pos = pos + firstNr;
-                        inOrf = 1;
-                    }
-                } else if (word == "nnn") {
-                    orf += frames[(k - 6)].substring(i,(i+3));
-                    leng++;
-                } else if (word == "***") {
-                    orf += frames[(k - 6)].substring(i,(i+3));
-                    if (inOrf) {
-                        orfs[orfCount] = [seqName + "_" + pos + "_" + leng + "_R", pos, 1, leng, orf];
-                        orfCount++;
-                    }
-                    leng = 0;
-                    orf = "";
-                    inOrf = 0;
-                }
-            }
-            if (inOrf && wdeVTransDNACirc) {
-                // Find the End
-                var endOrf = k;
-                if (k == 9) {
-                    if (mismatch == 2) {
-                        endOrf = 11;
-                    }
-                    if (mismatch == 1) {
-                        endOrf = 10;
-                    }
-                } else if (k == 10) {
-                    if (mismatch == 2) {
-                        endOrf = 9;
-                    }
-                    if (mismatch == 1) {
-                        endOrf = 11;
-                    }               
-                } else { // == 11
-                    if (mismatch == 2) {
-                        endOrf = 10;
-                    }
-                    if (mismatch == 1) {
-                        endOrf = 9;
-                    }
-                }
-                for (var i = frames[endOrf].length - 3 ; i >= 0 ; i = i - 3) {
-                    var word = frames[endOrf].substring(i,(i+3));
-                    if (word == "***") {
-                        orf += frames[(endOrf - 6)].substring(i,(i+3));
-                        if (inOrf) {
-                            orfs[orfCount] = [seqName + "_" + pos + "_" + leng + "_R", pos, 1, leng, orf];
-                            orfCount++;
-                        }
-                        i = -5;
-                    } else {
-                        orf += frames[(endOrf - 6)].substring(i,(i+3));
-                        leng++;
-                    }
-                }
-            }
-        }
-        // Sort ORFs
-        orfs.sort(wdeTransSortOrf);
-        
-        // Print ORFs
-        for (var i = 0 ; i < orfCount ; i++) {
-            var minSize = document.getElementById('ORF_AS_NR').value;
-            if (minSize <= orfs[i][3]) {
-                retVal += ">" + wdeEscapeHTML(orfs[i][0]) + "\n";
-                var orfSeq = orfs[i][4];
-                var regEx1 = / /g;
-                orfSeq = orfSeq.replace(regEx1, "");
-                for (var j = 0; j < orfSeq.length ; j++) {
-                    if (j % 60 == 0) {
-                        if (j != 0) {
-                            retVal += "\n";
-                        }
-                    }
-                    retVal += orfSeq.charAt(j);    
-                }
-                retVal += "\n\n"; 
-            }
-        }
+        const minSize = document.getElementById('ORF_AS_NR').value;
+        const orfs = wdeTransSortOrfs(wdeTransFindOrfs(frames, seq.length, wdeVTransDNACirc), wdeVTransOrfSortSize);
+        retVal = wdeTransOrfText(orfs, seqName, minSize, firstNr);
     } else {
-        var digits = 0;
-        var length = seq.length;
-            // Space for the number of the last base
-            for (var i = firstNr + length - 1; i > 1 ; i = i / 10) {
-            digits++;
-        }
-        digits++;
-        var segments = Math.ceil(seq.length / 60);
-        for (var i = 0; i < segments ; i++) {
-            var start = 60 * i;
-            var end = 60 * (i + 1);
-            if (end > length) {
-                end = -1;
-            }
-            var pNum = start + firstNr;
-            var num = pNum.toString();
-            var number = "";
-            for (var j = digits; j > num.length ; j--) {
-                number += " ";
-            }
-            number += num;
-            var spacer = "";
-            for (var j = 0; j < number.length ; j++) {
-                spacer += " ";
-            }
-            var ticks = " |         |         |         |         |         |         |";
-            if (end > -1) {
-                if (wdeVTransFrameNr != 1) {
-                    retVal += spacer + "    " + wdeTransHmlPart(frames[2].substring(start,end), frames[8].substring(start,end)) + "\n";
-                    retVal += spacer + "   " + wdeTransHmlPart(frames[1].substring(start,end), frames[7].substring(start,end)) + "\n";
-                }
-                 retVal += spacer + "  " + wdeTransHmlPart(frames[0].substring(start,end), frames[6].substring(start,end)) + "\n";
-            
-                retVal += spacer + "  " + seq.substring(start,end) + "\n";
-                retVal += number + ticks + "\n";
-                
-                if (wdeVTransRevComp) {
-                    retVal += spacer + "  " + rSeq.substring(start,end) + "\n";
-                }
-                if (wdeVTransFrameNr == 6) {
-                    retVal += spacer + "    " + wdeTransHmlPart(frames[5].substring(start,end), frames[11].substring(start,end)) + "\n";
-                    retVal += spacer + "   " + wdeTransHmlPart(frames[4].substring(start,end), frames[10].substring(start,end)) + "\n";
-                    retVal += spacer + "  " + wdeTransHmlPart(frames[3].substring(start,end), frames[9].substring(start,end)) + "\n";
-                }
-                retVal += "\n\n";
-            } else {
-                if (wdeVTransFrameNr != 1) {
-                    retVal += spacer + "    " + wdeTransHmlPart(frames[2].substring(start), frames[8].substring(start)) + "\n";
-                    retVal += spacer + "   " + wdeTransHmlPart(frames[1].substring(start), frames[7].substring(start)) + "\n";
-                }
-                retVal += spacer + "  " + wdeTransHmlPart(frames[0].substring(start), frames[6].substring(start)) + "\n";
-            
-                retVal += spacer + "  " + seq.substring(start) + "\n";
-                retVal += number + ticks.substring(0, (length - start + 2)) + "\n";
-                if (wdeVTransRevComp) {
-                    retVal += spacer + "  " + rSeq.substring(start) + "\n";
-                }
-                if (wdeVTransFrameNr == 6) {
-                    retVal += spacer + "    " + wdeTransHmlPart(frames[5].substring(start), frames[11].substring(start)) + "\n";
-                    retVal += spacer + "   " + wdeTransHmlPart(frames[4].substring(start), frames[10].substring(start)) + "\n";
-                    retVal += spacer + "  " + wdeTransHmlPart(frames[3].substring(start), frames[9].substring(start)) + "\n";
-                }
-                retVal += "\n\n";
-            }
-        }
+        retVal = wdeTransFrameText(seq, frames, wdeVTransDNACirc, wdeVTransFrameNr, wdeVTransRevComp, firstNr);
     }
     window.frames['WDE_TRANS'].document.body.innerHTML = "<pre>" + retVal + "</pre>";
 }
 
-window.wdeTransSortOrf = wdeTransSortOrf;
-function wdeTransSortOrf(a, b) {
-    if (wdeVTransOrfSortSize) {
-        if (b[3] == a[3]) {
-            return a[1] - b[1];
+// The next functions translate and find the ORFs. They get everything as parameters
+
+window.wdeTransFrames = wdeTransFrames;
+function wdeTransFrames(seq, circular, code, letter) {
+    // Translates the six frames, 0 to 2 are forward and 3 to 5 reverse. Every frame has
+    //   codons:      all codons in the order of the sequence, see wdeTransCodon()
+    //   reading:     the same codons in reading direction
+    //   startsInOrf: is the first codon inside of an ORF? It comes from another frame over the start of a ring
+    //   endsInOrf:   is the last codon inside of an ORF?
+    const frames = [];
+    for (let k = 0; k < 6; k++) {
+        frames.push({ codons: [], reading: [], startsInOrf: false, endsInOrf: false });
+    }
+    let text = seq;
+    if (circular) {
+        // The last codons of a ring go over its start
+        text += seq.substring(0, 2);
+    }
+    for (let i = 0; i < text.length - 2; i++) {
+        const triplet = text.substring(i, i + 3);
+        frames[i % 3].codons.push(wdeTransCodon(triplet, i, code, letter));
+        frames[i % 3 + 3].codons.push(wdeTransCodon(wdeReverseComplement(triplet), (i + 2) % seq.length, code, letter));
+    }
+    for (let k = 0; k < 6; k++) {
+        frames[k].reading = frames[k].codons.slice(0);
+        if (k > 2) {
+            frames[k].reading.reverse();
         }
-        return b[3] - a[3];
+    }
+    wdeTransMarkOrfs(frames, seq.length, circular);
+    return frames;
+}
+
+window.wdeTransCodon = wdeTransCodon;
+function wdeTransCodon(triplet, place, code, letter) {
+    // A codon has
+    //   place:   its first base in reading direction, counted from 0
+    //   protein: the amino acid, always 3 characters
+    //   mark:    M = start, * = stop, n = inside of an ORF, - = all others
+    let protein = "-";
+    let mark = "-";
+    if (/^[acgt]+$/i.test(triplet)) {
+        const [one, two, tre] = triplet;
+        protein = wdeTranslateTripToAs(one, two, tre, code);
+        if (wdeTranslateTripToStart(one, two, tre, code) == "M") {
+            mark = "M";
+        } else if (protein == "*") {
+            mark = "*";
+        }
+    }
+    if (letter != 1) {
+        protein += "  ";
+    } else if (protein == "-") {
+        protein = "---";
     } else {
-        if (a[2] != b[2]) {
-            return a[2] - b[2];
+        protein = wdeProteinOneThree(protein);
+    }
+    return { place: place, protein: protein, mark: mark };
+}
+
+window.wdeTransNextFrame = wdeTransNextFrame;
+function wdeTransNextFrame(k, seqLength) {
+    // The frame that goes on after frame k over the start of a ring
+    if (k < 3) {
+        return (k + 3 - seqLength % 3) % 3;
+    } else {
+        return (k + seqLength) % 3 + 3;
+    }
+}
+
+window.wdeTransMarkOrfs = wdeTransMarkOrfs;
+function wdeTransMarkOrfs(frames, seqLength, circular) {
+    // Marks the codons between a start and the next stop
+    if (circular) {
+        for (let k = 0; k < 6; k++) {
+            let inOrf = false;
+            for (const codon of frames[k].reading) {
+                if (codon.mark == "M") {
+                    inOrf = true;
+                } else if (codon.mark == "*") {
+                    inOrf = false;
+                }
+            }
+            frames[wdeTransNextFrame(k, seqLength)].startsInOrf = inOrf;
         }
-        if (a[1] == b[1]) {
-            return b[3] - a[3];
+    }
+    for (const frame of frames) {
+        let inOrf = frame.startsInOrf;
+        for (const codon of frame.reading) {
+            if (codon.mark == "M") {
+                inOrf = true;
+            } else if (codon.mark == "*") {
+                inOrf = false;
+            } else if (inOrf) {
+                codon.mark = "n";
+            }
         }
-        return a[1] - b[1];
-    }    
+        frame.endsInOrf = inOrf;
+    }
+}
+
+window.wdeTransFindOrfs = wdeTransFindOrfs;
+function wdeTransFindOrfs(frames, seqLength, circular) {
+    // All ORFs from the first start to the stop, an ORF without a stop is not listed. The stop belongs to
+    // the protein, but it does not count for the length
+    const orfs = [];
+    for (let k = 0; k < 6; k++) {
+        let orf = null;
+        // The end of an ORF over the start of a ring is listed with its start
+        let inTail = frames[k].startsInOrf;
+        for (const codon of frames[k].reading) {
+            if (inTail) {
+                if (codon.mark == "*") {
+                    inTail = false;
+                }
+            } else if ((codon.mark == "M") || (codon.mark == "n")) {
+                if (!orf) {
+                    orf = { place: codon.place, isReverse: (k > 2), length: 0, protein: "" };
+                }
+                orf.protein += codon.protein;
+                orf.length++;
+            } else if ((codon.mark == "*") && orf) {
+                orf.protein += codon.protein;
+                orfs.push(orf);
+                orf = null;
+            }
+        }
+        if (orf && circular) {
+            // Go on in the next frame up to the stop
+            for (const codon of frames[wdeTransNextFrame(k, seqLength)].reading) {
+                orf.protein += codon.protein;
+                if (codon.mark == "*") {
+                    orfs.push(orf);
+                    break;
+                }
+                orf.length++;
+            }
+        }
+    }
+    return orfs;
+}
+
+window.wdeTransSortOrfs = wdeTransSortOrfs;
+function wdeTransSortOrfs(orfs, bySize) {
+    // The longest first, or by place with all forward ones in front
+    return orfs.sort(function(a, b) {
+        if (bySize) {
+            if (a.length != b.length) {
+                return b.length - a.length;
+            }
+            return a.place - b.place;
+        } else {
+            if (a.isReverse != b.isReverse) {
+                return a.isReverse - b.isReverse;
+            }
+            if (a.place != b.place) {
+                return a.place - b.place;
+            }
+            return b.length - a.length;
+        }
+    });
+}
+
+window.wdeTransOrfText = wdeTransOrfText;
+function wdeTransOrfText(orfs, seqName, minSize, firstNr) {
+    // The proteins of the ORFs in FASTA format as HTML, named like pBR322_86_396_F:
+    // name of the sequence, first base, length and direction
+    let retVal = "";
+    for (const orf of orfs) {
+        if (minSize <= orf.length) {
+            let direction = "F";
+            if (orf.isReverse) {
+                direction = "R";
+            }
+            const name = [seqName, orf.place + firstNr, orf.length, direction].join("_");
+            retVal += ">" + wdeEscapeHTML(name) + "\n" + wdeSplitString60(orf.protein.replace(/ /g, "")) + "\n\n";
+        }
+    }
+    return retVal;
+}
+
+window.wdeTransFrameText = wdeTransFrameText;
+function wdeTransFrameText(seq, frames, circular, frameNr, revComp, firstNr) {
+    // The sequence in lines of 60 bases with the proteins above and below as HTML. frameNr is 1, 3 or 6
+    const complement = wdeReverseComplement(seq).split("").reverse().join("");
+    const rows = [];
+    for (let k = 0; k < 6; k++) {
+        rows.push(frames[k].codons.concat(wdeTransArrow(k, frames[k].endsInOrf, seq.length, circular)));
+    }
+    // Space for the number of the last base
+    let digits = 1;
+    for (let i = firstNr + seq.length - 1; i > 1; i = i / 10) {
+        digits++;
+    }
+    const ticks = " |         |         |         |         |         |         |";
+    let retVal = "";
+    for (let start = 0; start < seq.length; start += 60) {
+        const number = String(start + firstNr).padStart(digits);
+        const spacer = " ".repeat(number.length);
+        // 60 bases are 20 codons, the last line has the arrow too
+        const first = start / 3;
+        let last = first + 20;
+        if (start + 60 > seq.length) {
+            last += 3;
+        }
+        function row(k) {
+            // The frames 1 and 2 begin one and two bases later
+            return spacer + " ".repeat(2 + k % 3) + wdeTransHmlPart(rows[k].slice(first, last)) + "\n";
+        }
+        if (frameNr != 1) {
+            retVal += row(2) + row(1);
+        }
+        retVal += row(0);
+        retVal += spacer + "  " + seq.substring(start, start + 60) + "\n";
+        retVal += number + ticks.substring(0, seq.length - start + 2) + "\n";
+        if (revComp) {
+            retVal += spacer + "  " + complement.substring(start, start + 60) + "\n";
+        }
+        if (frameNr == 6) {
+            retVal += row(5) + row(4) + row(3);
+        }
+        retVal += "\n\n";
+    }
+    return retVal;
+}
+
+window.wdeTransArrow = wdeTransArrow;
+function wdeTransArrow(k, endsInOrf, seqLength, circular) {
+    // Behind the end of a ring stands which frame goes on, like 1 -> 2, written as three more codons
+    if (!circular || (seqLength < 2) || (seqLength % 3 == 0)) {
+        return [];
+    }
+    let arrow = " ->";
+    let mark = "-";
+    if (k > 2) {
+        arrow = " <-";
+    } else if (endsInOrf) {
+        mark = "n";
+    }
+    const own = k % 3;
+    return [{ protein: "  " + (own + 1), mark: mark }, { protein: arrow, mark: "-" },
+            { protein: "  " + (wdeTransNextFrame(own, seqLength) + 1), mark: "-" }];
 }
 
 window.wdeTransHmlPart = wdeTransHmlPart;
-function wdeTransHmlPart(seq, mark) {
-    var retVal = "";
-    var lastChar = "-";
-    for (var i = 0; i < seq.length ; i++) {
-        if (mark.charAt(i) != lastChar) {
-            // must be colored, so end it
-            if (lastChar != "-") {
-                retVal += '</span>';
+function wdeTransHmlPart(codons) {
+    // The protein as HTML, colored by the marks
+    const colors = { "M": "green", "n": "lime", "*": "red" };
+    let retVal = "";
+    let lastMark = "-";
+    for (const codon of codons) {
+        if (codon.mark != lastMark) {
+            if (lastMark != "-") {
+                retVal += "</span>";
             }
-            if (mark.charAt(i) == "M") {
-                retVal += '<span style="background-color:green">';
+            if (codon.mark != "-") {
+                retVal += '<span style="background-color:' + colors[codon.mark] + '">';
             }
-            if (mark.charAt(i) == "n") {
-                retVal += '<span style="background-color:lime">';
-            }
-            if (mark.charAt(i) == "*") {
-                retVal += '<span style="background-color:red">';
-            }
-            lastChar = mark.charAt(i);
+            lastMark = codon.mark;
         }
-        retVal += seq.charAt(i)
+        retVal += codon.protein;
     }
-    if (lastChar != "-") {
-        retVal += '</span>';
+    if (lastMark != "-") {
+        retVal += "</span>";
     }
-    
     return retVal;
 }
 
