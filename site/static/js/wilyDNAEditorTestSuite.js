@@ -641,7 +641,7 @@ function wdeTestAll() {
                      "PUC19       12 bp ds-DNA circular"];
     for (var i = 0; i < miniLocus.length; i++) {
         wdeTestReadFile(wdeTestStringMiniGeneBank(miniLocus[i]));
-        currentTestOut += "LOCUS: [" + wdeVGBAcc + "] [" + wdeVGBDBDate + "]\n";
+        currentTestOut += "LOCUS: [" + wdeFile.name + "] [" + wdeFile.date + "]\n";
     }
     wdeTestOutComp(wdeTestDataString_050(), currentTestOut, "No", testName, downloadDiff);
 
@@ -682,9 +682,9 @@ function wdeTestAll() {
     wdeTestAddSelection(1060, 1080);
     wdeTestOpenTab('WDE_translate');
     currentTestOut = wdeTestCatchAlerts(wdeTransInSel);
-    currentTestOut += "Bases: " + wdeVTransDNA + "\nIn front: " + wdeVTransDNAStart + "\n";
+    currentTestOut += "Bases: " + wdeTrans.seq + "\nIn front: " + wdeTrans.start + "\n";
     wdeTransInAll();
-    currentTestOut += "Translate All, in front: " + wdeVTransDNAStart + "\n";
+    currentTestOut += "Translate All, in front: " + wdeTrans.start + "\n";
     wdeTestLoadSeq("Nothing selected", "ACGTACGT", []);
     wdeTestOpenTab('WDE_translate');
     currentTestOut += "Nothing selected:\n" + wdeTestCatchAlerts(wdeTransInSel);
@@ -1106,7 +1106,7 @@ function wdeTestLoadSmallSeq() {
     document.getElementById('SEQUENCE_ID').value = "HBV Sequence";
     wdeSetSeq(seq);
     // A new sequence has no selection yet, like in wdeReadFile()
-    wdeMainSel = null;
+    wdeView.selected = null;
     wdeFeatures = [];
     wdeFeatFocUpdate(-1);
     browseTabFunctionality('WDE_main_tab');
@@ -1119,7 +1119,7 @@ function wdeTestLoadLargeSeq() {
     document.getElementById('SEQUENCE_ID').value = "JN874483.1 Cloning vector pHUGE-LjMtNFS, complete sequence";
     wdeSetSeq(seq);
     // A new sequence has no selection yet, like in wdeReadFile()
-    wdeMainSel = null;
+    wdeView.selected = null;
     wdeFeatures = [];
     wdeFeatFocUpdate(-1);
     browseTabFunctionality('WDE_main_tab');
@@ -1155,7 +1155,7 @@ function wdeTestLoadSeq(name, seq, features) {
     document.getElementById('SEQUENCE_ID').value = name;
     wdeSetSeq(seq);
     // A new sequence has no selection yet, like in wdeReadFile()
-    wdeMainSel = null;
+    wdeView.selected = null;
     wdeFeatures = features;
     wdeFeatFocUpdate(-1);
     browseTabFunctionality('WDE_main_tab');
@@ -1341,7 +1341,7 @@ function wdeTestInputAid(text) {
                                                                  isComposing: true, bubbles: true}));
     var waited = (wdeGetSeq() == before);
     win.document.body.dispatchEvent(new win.CompositionEvent("compositionend", {data: text, bubbles: true}));
-    return waited && (win.document.body.innerHTML == wdeFormatSeq(wdeGetSeq(), wdeZeroOne, wdeNumbers));
+    return waited && (win.document.body.innerHTML == wdeFormatSeq(wdeGetSeq(), wdeView.zeroOne, wdeView.numbers));
 }
 
 window.wdeTestNotStopped = wdeTestNotStopped;
@@ -1360,9 +1360,9 @@ function wdeTestNotStopped() {
     });
     // Firefox fills the field and sends an event without the type of the input
     wdeTestLoadSeq("", "", []);
-    body.innerHTML = wdeFormatSeq("ACGTACGT", wdeZeroOne, wdeNumbers);
+    body.innerHTML = wdeFormatSeq("ACGTACGT", wdeView.zeroOne, wdeView.numbers);
     body.dispatchEvent(new Event("input", {bubbles: true}));
-    out += "Closed tab opened again: " + wdeGetSeq() + ", steps for undo: " + wdeUndoList.length + "\n";
+    out += "Closed tab opened again: " + wdeGetSeq() + ", steps for undo: " + wdeStates.undo.length + "\n";
     return out;
 }
 
@@ -1453,7 +1453,7 @@ function wdeTestUndoRules() {
     var out = "Colors: " + document.getElementById("wdeFeatButton").value + " " + body.getElementsByTagName("a").length;
     out += ", sites: " + wdeUser[3] + ", selected feature: " + wdeFeatTab.number + "\n";
     wdeTestInput("insertText", "G");
-    out += "Change after undo: " + wdeUndoList.length + " " + wdeRedoList.length + "\n";
+    out += "Change after undo: " + wdeStates.undo.length + " " + wdeStates.redo.length + "\n";
     // The keys work only where the change is visible and not in a text field
     out += "Title: " + wdeTestKey(document.getElementById("SEQUENCE_ID"), "z", false) + " " + wdeGetSeq().length;
     browseTabFunctionality('WDE_digest');
@@ -1465,9 +1465,9 @@ function wdeTestUndoRules() {
         wdeKeepState();
     }
     wdeTestKey(body, "z", false);
-    out += "Many changes: " + wdeUndoList.length + " " + wdeRedoList.length;
+    out += "Many changes: " + wdeStates.undo.length + " " + wdeStates.redo.length;
     wdeReadFile(">x\nACGT\n", "x.fa");
-    out += ", after a new file: " + wdeUndoList.length + " " + wdeRedoList.length + "\n";
+    out += ", after a new file: " + wdeStates.undo.length + " " + wdeStates.redo.length + "\n";
     return out;
 }
 
@@ -1492,7 +1492,7 @@ function wdeTestButtons() {
         out += wdeTestEdit(buttons[i][0] + " without a selection", 20, 20, function() {
             wdeForgetStates();
             buttons[i][1]();
-            return "steps for undo " + wdeUndoList.length;
+            return "steps for undo " + wdeStates.undo.length;
         });
     }
     // Everything is selected, but the view stays at the start
@@ -1574,11 +1574,11 @@ function wdeTestFeatureColors() {
     wdeFeatureLib = library;
     // The selection of the main tab is still known
     wdeTransInSel();
-    out += "Translate selection: " + wdeVTransDNAStart + " " + wdeVTransDNA + "\n";
+    out += "Translate selection: " + wdeTrans.start + " " + wdeTrans.seq + "\n";
     browseTabFunctionality('WDE_main_tab');
     wdeSetSelBases(2, 4);
     wdeUndo();
-    out += "Undo on the main tab: " + wdeTestShowColors() + ", selected " + wdeMainSel + "\n";
+    out += "Undo on the main tab: " + wdeTestShowColors() + ", selected " + wdeView.selected + "\n";
     wdeSelFeatSelMod(0);
     out += "No check box: " + wdeTestShowColors() + "\n";
     // Everything is selected, but the view stays at the start
@@ -1592,7 +1592,7 @@ function wdeTestFeatureColors() {
     wdeFeatFocUpdate(1);
     wdeReadFile(">x\nACGT\n", "x.fa");
     var rows = window.frames['WDE_FEAT_L'].document.body.getElementsByTagName("tr").length - 1;
-    out += "FASTA file: " + rows + " features in the list, selected " + wdeFeatTab.number + ", kept selection " + wdeMainSel + "\n";
+    out += "FASTA file: " + rows + " features in the list, selected " + wdeFeatTab.number + ", kept selection " + wdeView.selected + "\n";
     return out;
 }
 
@@ -1938,7 +1938,7 @@ function wdeTestNoCuts() {
     var map = frame.innerHTML;
     out += "List: " + wdeTestCatchAlerts(wdeDigList);
     out += "Gel: " + wdeTestCatchAlerts(wdeDigAsGelPic);
-    out += "The map is still there: " + (frame.innerHTML == map) + " " + wdeDigUserChoice + "\n";
+    out += "The map is still there: " + (frame.innerHTML == map) + " " + wdeDig.choice + "\n";
     wdeSelREdeselect();
     out += "Nothing selected: " + wdeTestCatchAlerts(wdeDigList);
     return out;
@@ -2042,7 +2042,7 @@ function wdeTestAfterEdits() {
     var nothing = function() { };
     var map = function() { return wdeTestDrawMap('S'); };
     var unique = function() { return wdeTestDrawMap('U'); };
-    var gel = function() { wdeDigAsGelPic(); return "Shown: " + wdeDigUserChoice + "\n"; };
+    var gel = function() { wdeDigAsGelPic(); return "Shown: " + wdeDig.choice + "\n"; };
     var marks = function() { wdeHighlight(); return wdeTestShowMarks() + "\n"; };
     var out = "";
     out += "Map:\n" + wdeTestAfterEdit(both, nothing, map);
@@ -2302,7 +2302,7 @@ function wdeTestSelectionAfterTabs() {
     wdeSetSelBases(12, 30);
     wdeTestOpenTab('WDE_digest');
     wdeTestOpenTab('WDE_main_tab');
-    out += "Translate Selection: " + wdeTestCatchAlerts(wdeTransInSel) + wdeVTransDNA + "\n";
+    out += "Translate Selection: " + wdeTestCatchAlerts(wdeTransInSel) + wdeTrans.seq + "\n";
     // The view stays where it is
     wdeTestLoadSmallGeneBank();
     wdeSetSelBases(3000, 3100);
@@ -2714,7 +2714,7 @@ function wdeTestShowView() {
         const mark = walker.currentNode.parentElement.closest("a");
         let letter = ".";
         if (mark) {
-            const feature = wdeFeatInfo[Number(mark.dataset.info)][1];
+            const feature = wdeView.info[Number(mark.dataset.info)][1];
             const isRed = (mark.style.backgroundColor == "rgb(255, 0, 0)");
             letter = "?";
             if (isRed && (feature == -2)) {
@@ -3074,7 +3074,7 @@ function wdeTestLibraryRing() {
     out += "Feature without location: " + wdeTestCatchAlerts(function() {
         click("wdeSetFFeatSaveButton");
     });
-    out += "  " + wdeFeatures.length + " features, " + wdeUndoList.length + " steps to take back\n";
+    out += "  " + wdeFeatures.length + " features, " + wdeStates.undo.length + " steps to take back\n";
     click("wdeSetFLibNewButton");
     out += "Library feature without sequence: " + wdeTestCatchAlerts(function() {
         click("wdeSetFLibSaveButton");

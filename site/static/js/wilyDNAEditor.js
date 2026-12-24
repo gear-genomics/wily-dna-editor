@@ -34,64 +34,84 @@
 // OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 // Set here the Version
-var wdeVVersion = "1.4.1";
+const wdeVVersion = "1.4.1";
 
 // Link to Primer3Plus
 const uploadTargetP3P = "https://www.primer3plus.com/primer3plus/api/v1/upload";
 
-// Display Variables
-var testInstr = 0;
+// Everything Wily has to remember stands here, what belongs together in one object
 
-// Global Variables
-var wdeZeroOne = 1;
-var wdeNumbers = 1;
-var wdeCircular = 1;
-var wdeREdisp = 0;
-var wdeFEdisp = 0;
-var wdeDamDcmSel = 1;
-var wdeEnzy = [];
-// [][0] = name
-// [][1] = sequence
-// [][2] = Selected
-// [][3] = Number of occurences in sequence
-// [][4] = Positions, always counted from 1
-// [][5] = Dam/Dcm:
-//       N = no Dam/Dcm
-//       A = Dam
-//       C = Dcm
-//       D = Dam and Dcm
-// [][6] = Cut positions in forward
-var wdeUser = [];
-// same as wdeEnzy[] with the user seq
-var wdeDigVBandBlack = 0;
-var wdeDigVShowFeatures = 1;
-var wdeDigUserChoice = "X";
-//  L - Digest as List
-//  G - Digest as Gel Pic
-//  M - Map
-//  U - Map + Unique
-//  X - Nothing Selected
-var wdeTranslate = [];
-// [][0] = name
-// [][1] = translation
-// [][2] = start
-var wdeVTransCode = 0;
-var wdeVTransFrameNr = 6; // Valid: 1, 3, 6
-var wdeVTransLetter = 1; // 0 = 1 Letter As, 1 = 3 Letter As
-var wdeVTransRevComp = 1;
-var wdeVTransDNA = "";
-var wdeVTransDNACirc;
-var wdeVTransDNAStart = 0; // Number of bases in front of the translated part
-var wdeVTransOrfStart = 2; // Count positions from 0, from 1 or 2 = like in the sequence
-var wdeVTransOrfView = 0;
-var wdeVTransOrfSortSize = 1;
-var wdeVGBAcc = "";
-var wdeVGBDBDate = "";
-var wdeVGBMolType = "DNA"; // From the LOCUS line, like DNA, mRNA or ss-RNA
-const wdeVGBHeaderDef = "ACCESSION   \nVERSION     \nSOURCE      .\n  ORGANISM  .\n";
-var wdeVGBHeader = wdeVGBHeaderDef;
-var wdeFeatures = [];
-var wdeFeatureLib = [];
+// The open file, the names are the same as in wdeParseGenBank() and wdeGenBankText()
+//   name:     from the LOCUS line, with the spaces behind it
+//   date:     from the LOCUS line, with the division in front of it
+//   molType:  from the LOCUS line, like DNA, mRNA or ss-RNA
+//   header:   the lines between DEFINITION and FEATURES
+//   seq:      the sequence, only bases, see wdeGetSeq() and wdeSetSeq()
+//   circular: 1 for a ring, 0 for a linear sequence
+let wdeFile = wdeEmptyFile();
+
+// How the main tab shows the sequence
+const wdeView = {
+    zeroOne: 1, // The number of the first base, 0 or 1. It counts for all tabs
+    numbers: 1, // 1 = with numbers and spaces between the bases
+    showFeatures: 0, // 1 = the features are colored
+    transparent: 0, // 1 = the colors of features at the same place are mixed
+    featChanges: [], // For every base if the color of the features changes there, see wdeFeatChanges()
+    showSites: 0, // 1 = the restriction sites are marked
+    siteNotes: [], // For every base the names of the marked restriction sites, see wdeSiteNotes()
+    info: [], // What a click on a color shows
+    // [][0] = text
+    // [][1] = number of the feature, -2 for a restriction site
+    selected: null // The selection as in wdeGetSelBases(), see wdeKeepSelection()
+};
+
+// Restriction sites and digest
+const wdeDig = {
+    damDcm: 1, // 1 = Dam/Dcm methylation protects sites
+    bandsBlack: 0, // 1 = black bands in the gel, 0 = like their amount of DNA
+    showFeatures: 1, // 1 = the map shows the features
+    choice: "X" // What the tab shows
+    //  L - Digest as List
+    //  G - Digest as Gel Pic
+    //  M - Map
+    //  U - Map + Unique
+    //  X - Nothing Selected
+};
+
+// The tab Translate
+const wdeTrans = {
+    code: 0, // Number of the genetic code in wdeTranslate
+    letter: 1, // 0 = 1 Letter As, 1 = 3 Letter As
+    frameNr: 6, // Valid: 1, 3, 6
+    revComp: 1, // 1 = with the bases of the other strand
+    orfView: 0, // 1 = list of the ORFs, 0 = the frames
+    orfSortSize: 1, // 1 = ORFs sorted by size, 0 = by position
+    orfStart: 2, // Count positions from 0, from 1 or 2 = like in the sequence
+    seq: "", // The part that was translated
+    circular: 0, // 1 = the whole ring
+    start: 0 // Number of bases in front of the translated part
+};
+
+// For Ctrl+Z, one state for every change, see wdeKeepState()
+const wdeStates = {
+    undo: [],
+    // [][0] = sequence
+    // [][1] = copy of wdeFeatures[]
+    // [][2] = cursor or selection as in wdeGetSelBases()
+    redo: [] // The same with the changes taken back
+};
+
+// The tabs Features and Feature Library have the same fields and buttons. The functions behind them get
+// one of these two as tab
+const wdeFeatTab = { fields: "WDE_FEAT_", repaint: wdeFeatFocRepaint, feature: wdeEmptyFeature(""), number: -1 };
+const wdeLibTab = { fields: "WDE_LIB_", repaint: wdeLibFocRepaint, feature: wdeEmptyFeature(""), number: -1 };
+// fields = start of the ids of the fields, like WDE_FEAT_TAG and WDE_LIB_TAG
+// repaint = draws the list and the fields
+// feature = the one in the fields, columns as in wdeFeatures[]. A copy, "Save Changes" puts it into the list
+// number = its number in the list, -1 for a new one
+
+let wdeFeatures = [];
+let wdeFeatureLib = [];
 // http://www.insdc.org/documents/feature-table
 // [][0] = key
 // [][1] = location string as in genebank file
@@ -108,37 +128,37 @@ var wdeFeatureLib = [];
 // [][8] = all other qualifiers
 // [][9] = 1 show feature / 0 hide feature
 // [][10] = sequence if used in library function
-var wdeFeatColor = [];
+const wdeEnzy = [];
+// [][0] = name
+// [][1] = sequence
+// [][2] = Selected
+// [][3] = Number of occurences in sequence
+// [][4] = Positions, always counted from 1
+// [][5] = Dam/Dcm:
+//       N = no Dam/Dcm
+//       A = Dam
+//       C = Dcm
+//       D = Dam and Dcm
+// [][6] = Cut positions in forward
+let wdeUser = [];
+// same as wdeEnzy[] with the user seq
+
+// Tables that never change, the functions wdePopulate...() at the end of this file fill them
+const wdeTranslate = [];
+// [][0] = name
+// [][1] = translation
+// [][2] = start
+const wdeFeatColor = [];
 // [][0] = key
 // [][1] = forward color
 // [][2] = reverse color
 // [][3] = shape
-var wdeFeatRegColor = [];
-var wdeFeatInfo = []; // What a click on a color of the main field shows
-// [][0] = text
-// [][1] = number of the feature, -2 for a restriction site
-// The tabs Features and Feature Library have the same fields and buttons. The functions behind them get
-// one of these two as tab
-const wdeFeatTab = { fields: "WDE_FEAT_", repaint: wdeFeatFocRepaint, feature: wdeEmptyFeature(""), number: -1 };
-const wdeLibTab = { fields: "WDE_LIB_", repaint: wdeLibFocRepaint, feature: wdeEmptyFeature(""), number: -1 };
-// fields = start of the ids of the fields, like WDE_FEAT_TAG and WDE_LIB_TAG
-// repaint = draws the list and the fields
-// feature = the one in the fields, columns as in wdeFeatures[]. A copy, "Save Changes" puts it into the list
-// number = its number in the list, -1 for a new one
-var wdeVFeatTransp = 0;
+const wdeFeatRegColor = [];
+// same as wdeFeatColor[] for the classes of regulatory features
 
-var wdeMainSeq = ""; // The sequence, only bases, see wdeGetSeq() and wdeSetSeq()
-var wdeUndoList = []; // One state for every change, see wdeKeepState()
-// [][0] = sequence
-// [][1] = copy of wdeFeatures[]
-// [][2] = cursor or selection as in wdeGetSelBases()
-var wdeRedoList = [];
-// same as wdeUndoList[] with the changes taken back
-var wdeSeqHigh = []; // For every base the names of the marked restriction sites, see wdeSiteNotes()
-var wdeSeqFeat = []; // For every base if the color of the features changes there, see wdeFeatChanges()
-var wdeMainSel = null; // Selected on the main tab as in wdeGetSelBases(), see wdeKeepSelection()
-
-var wdeInTestRun = 0;
+// The test suite
+let testInstr = 0; // 1 = its script is loaded
+let wdeInTestRun = 0; // 1 = it is running, then saving gives the text back instead of a file
 
 document.addEventListener("DOMContentLoaded", function() {
   wdeActivateStartup();
@@ -147,7 +167,7 @@ document.addEventListener("DOMContentLoaded", function() {
 });
 
 window.addEventListener("beforeunload", function(e) {
-  var seq = wdeGetSeq();
+  const seq = wdeGetSeq();
   if (seq != "") {
     e.preventDefault();
     e.returnValue = "";
@@ -166,14 +186,14 @@ function browseTabFunctionality(tab) {
   browseTabSelect(tab,'WDE_sel_feature_lib','WDE_feature_lib');
   browseTabSelect(tab,'WDE_sel_Settings','WDE_settings');
   // Firefox forgets the selection of the hidden main field, so the kept one is set again
-  if ((tab == 'WDE_main_tab') && wdeMainSel) {
-    wdeSetSelBases(wdeMainSel[0], wdeMainSel[1], true);
+  if ((tab == 'WDE_main_tab') && wdeView.selected) {
+    wdeSetSelBases(wdeView.selected[0], wdeView.selected[1], true);
   }
 }
 
 function browseTabSelect(sel,btn,tab) {
-  var button = document.getElementById(btn);
-  var tabField = document.getElementById(tab);
+  const button = document.getElementById(btn);
+  const tabField = document.getElementById(tab);
   if (sel == tab) {
     button.style.background="rgb(255, 255, 230)";
     button.style.position="relative";
@@ -192,9 +212,9 @@ function browseTabSelect(sel,btn,tab) {
 window.wdeKeepSelection = wdeKeepSelection;
 function wdeKeepSelection() {
     // Browsers forget the selection when the main tab is hidden, then the kept one stays
-    var mainTab = document.getElementById('WDE_main_tab');
+    const mainTab = document.getElementById('WDE_main_tab');
     if (mainTab && (mainTab.style.display != "none")) {
-        wdeMainSel = wdeGetSelBases();
+        wdeView.selected = wdeGetSelBases();
     }
 }
 
@@ -253,7 +273,7 @@ function wdeKeepTryingAllTests() {
 window.wdeLoadTestScripts = wdeLoadTestScripts;
 function wdeLoadTestScripts() {
     if (testInstr == 0) {
-        var scriptBlock = document.createElement('script');
+        const scriptBlock = document.createElement('script');
         scriptBlock.setAttribute("type","text/javascript");
         scriptBlock.setAttribute("src", "static/js/wilyDNAEditorTestSuite.js");
         document.getElementsByTagName("head")[0].appendChild(scriptBlock);
@@ -263,7 +283,7 @@ function wdeLoadTestScripts() {
 
 window.wdeDetectBorwser = wdeDetectBorwser;
 function wdeDetectBorwser() {
-    var browser = window.navigator.userAgent.toLowerCase();
+    const browser = window.navigator.userAgent.toLowerCase();
     if (browser.indexOf("edge") != -1) {
         return "edge";
     }
@@ -286,8 +306,8 @@ function wdeDetectBorwser() {
 // (see cgi_bin/wdeStatisticsCountOne.cgi)
 window.wdeCountUp = wdeCountUp;
 function wdeCountUp(){
-    var url = "https://wily-dna-editor.com/cgi-bin/wdeStatisticsCountOne.cgi?version=" + encodeURIComponent(wdeVVersion);
-    var client = new XMLHttpRequest();
+    const url = "https://wily-dna-editor.com/cgi-bin/wdeStatisticsCountOne.cgi?version=" + encodeURIComponent(wdeVVersion);
+    const client = new XMLHttpRequest();
     client.open("GET", url);
     client.send();
 }
@@ -298,11 +318,11 @@ function wdeActivateStartup(){
     window.frames['WDE_RTF'].document.body.setAttribute("spellcheck", "false");
     wdeUser = ["User_Seq", "AGC^MGCT", 0 , "-", "", "N", ""];
     wdeUpdateButtonsToDef();
-    var fileLoad = document.getElementById("WDE_Load_File");
+    const fileLoad = document.getElementById("WDE_Load_File");
     fileLoad.addEventListener("change", wdeLoadFile, false);
-    var fileLoad2 = document.getElementById("WDE_Load_Settings");
+    const fileLoad2 = document.getElementById("WDE_Load_Settings");
     fileLoad2.addEventListener("change", wdeLoadSetFile, false);
-    var fileLoad3 = document.getElementById("WDE_Load_Lib_File");
+    const fileLoad3 = document.getElementById("WDE_Load_Lib_File");
     fileLoad3.addEventListener("change", wdeLoadLibFile, false);
     window.frames['WDE_RTF'].document.addEventListener('cut', wdeCutEvent);
     window.frames['WDE_RTF'].document.addEventListener('copy', wdeCopyEvent);
@@ -535,8 +555,8 @@ function wdeEnzyClickEvent(e) {
 
 window.wdeSaveSetFile = wdeSaveSetFile;
 function wdeSaveSetFile() {
-    var content = wdeSettingsToString();
-    var fileName = "Wily_DNA_Editor_Settings.txt";
+    const content = wdeSettingsToString();
+    const fileName = "Wily_DNA_Editor_Settings.txt";
     wdeSaveFile(fileName, content, "text");
 }
 
@@ -552,9 +572,9 @@ function wdeSaveSetFile() {
 //   buttons: the ids, a click on them stores the value
 const wdeSettings = [
     { name: "Index", key: "wde_cmdZeroOneButton", start: "1",
-      get: function() { return wdeZeroOne; }, set: wdeTGViewZeroOne, buttons: ["cmdZeroOneButton"] },
+      get: function() { return wdeView.zeroOne; }, set: wdeTGViewZeroOne, buttons: ["cmdZeroOneButton"] },
     { name: "DamDcm", key: "wde_wdeDamDcmSel", start: "1",
-      get: function() { return wdeDamDcmSel; }, set: wdeTGDamDcm, buttons: ["WDE_DAM_DCM", "wdeTGDamDcmButton"] },
+      get: function() { return wdeDig.damDcm; }, set: wdeTGDamDcm, buttons: ["WDE_DAM_DCM", "wdeTGDamDcmButton"] },
     { name: "RESel", key: "wde_RESTRICTION_NR", start: "2", field: "RESTRICTION_NR" },
     { name: "REList", key: "wde_RESTRICTION_LIST", start: "KpnI, BstBI, HindIII, BamHI", field: "RESTRICTION_LIST" },
     { name: "USName", key: "wde_USER_NAME", start: "User_Seq", field: "WDE_USER_NAME" },
@@ -563,9 +583,9 @@ const wdeSettings = [
       start: "10000,50;8000,50;6000,50;5000,50;4000,50;3000,150;2000,50;1500,50;1200,50;1000,150;900,50;800,50;700,50;600,50;500,150;400,50;300,50;200,50;100,50" },
     { name: "Load", key: "wde_DIGEST_AMOUNT", start: "500", field: "WDE_DIGEST_AMOUNT" },
     { name: "BandBlack", key: "wde_BandBlack", start: "0",
-      get: function() { return wdeDigVBandBlack; }, set: wdeTGDigGelBandBlack, buttons: ["WDE_DIG_BAND_BLACK"] },
+      get: function() { return wdeDig.bandsBlack; }, set: wdeTGDigGelBandBlack, buttons: ["WDE_DIG_BAND_BLACK"] },
     { name: "FeaturesDigest", key: "wde_FeaturesDigest", start: "1",
-      get: function() { return wdeDigVShowFeatures; }, set: wdeTGDigShowFeatures, buttons: ["WDE_DIG_SHOW_FEATURES"] },
+      get: function() { return wdeDig.showFeatures; }, set: wdeTGDigShowFeatures, buttons: ["WDE_DIG_SHOW_FEATURES"] },
     { name: "minORF", key: "wde_ORF_AS_NR", start: "10", field: "ORF_AS_NR" }
 ];
 
@@ -611,7 +631,7 @@ function wdeLoadLocalStorage(){
 
 window.wdeLoadFeatureLibData = wdeLoadFeatureLibData;
 function wdeLoadFeatureLibData(){
-    var ret = localStorage.getItem("wde_FeatureLibData");
+    const ret = localStorage.getItem("wde_FeatureLibData");
     if (ret !== null) {
         wdeFeatureLib = JSON.parse(ret);
     }
@@ -625,9 +645,9 @@ function wdeStoreFeatureLibData() {
 }
 
 function getHtmlTagValue(tag) {
-  var pageElement = document.getElementById(tag);
+  const pageElement = document.getElementById(tag);
   if (pageElement !== null) {
-    var tagName = pageElement.tagName.toLowerCase();
+    const tagName = pageElement.tagName.toLowerCase();
     if (tagName === 'textarea') {
       return pageElement.value;
     }
@@ -635,7 +655,7 @@ function getHtmlTagValue(tag) {
       return pageElement.options[pageElement.selectedIndex].value;
     }
     if (tagName === 'input') {
-      var type = pageElement.getAttribute('type').toLowerCase();
+      const type = pageElement.getAttribute('type').toLowerCase();
       if (type == 'checkbox') {
         if (pageElement.checked == true) {
           return "1";
@@ -653,12 +673,12 @@ function getHtmlTagValue(tag) {
 
 window.wdeLoadSetFile = wdeLoadSetFile;
 function wdeLoadSetFile(f){
-    var file = f.target.files[0];
+    const file = f.target.files[0];
     if (file) { // && file.type.match("text/*")) {
-        var reader = new FileReader();
+        const reader = new FileReader();
         reader.onload = function(event) {
-            var txt = event.target.result;
-            var regEx1 = /\r\n/g;
+            let txt = event.target.result;
+            const regEx1 = /\r\n/g;
             txt = txt.replace(regEx1, "\n");
             wdeStringToSettings(txt);
         }
@@ -711,21 +731,21 @@ function wdeDeleteLocalStorage(){
 
 window.wdeGetSeq = wdeGetSeq;
 function wdeGetSeq(){
-    return wdeMainSeq;
+    return wdeFile.seq;
 }
 
 window.wdeSetSeq = wdeSetSeq;
 function wdeSetSeq(seq){
     // Keeps the sequence, only bases from wdeCleanSeq(), and shows it in the main field
-    wdeMainSeq = seq;
-    window.frames['WDE_RTF'].document.body.innerHTML = wdeFormatSeq(seq, wdeZeroOne, wdeNumbers);
+    wdeFile.seq = seq;
+    window.frames['WDE_RTF'].document.body.innerHTML = wdeFormatSeq(seq, wdeView.zeroOne, wdeView.numbers);
 }
 
 window.wdeGetSelBases = wdeGetSelBases;
 function wdeGetSelBases(){
     // The selection in the main field as [start, end], the number of bases in front of both ends:
     // [20, 25] selects the bases 21 to 25, [20, 20] is the cursor behind base 20
-    var sel = window.frames['WDE_RTF'].getSelection();
+    const sel = window.frames['WDE_RTF'].getSelection();
     if (!sel || (sel.rangeCount == 0)) {
         return null;
     }
@@ -735,11 +755,11 @@ function wdeGetSelBases(){
 window.wdeRangeBases = wdeRangeBases;
 function wdeRangeBases(range){
     // The same numbers for any range of the main field
-    var doc = window.frames['WDE_RTF'].document;
-    var before = doc.createRange();
+    const doc = window.frames['WDE_RTF'].document;
+    const before = doc.createRange();
     before.selectNodeContents(doc.body);
     before.setEnd(range.startContainer, range.startOffset);
-    var start = wdeCleanSeq(before.toString()).length;
+    const start = wdeCleanSeq(before.toString()).length;
     if (range.collapsed) {
         return [start, start];
     }
@@ -751,16 +771,16 @@ window.wdeSetSelBases = wdeSetSelBases;
 function wdeSetSelBases(start, end, keepView){
     // Selects in the main field, start and end are the same as in wdeGetSelBases().
     // The field scrolls to this place, but not with keepView
-    var sel = window.frames['WDE_RTF'].getSelection();
+    const sel = window.frames['WDE_RTF'].getSelection();
     if (!sel) {
         return;
     }
-    var doc = window.frames['WDE_RTF'].document;
-    var range = doc.createRange();
+    const doc = window.frames['WDE_RTF'].document;
+    const range = doc.createRange();
     range.selectNodeContents(doc.getElementById("wdeStartNode") || doc.body);
     range.collapse(true);
-    var first = wdeFindBase(start + 1);
-    var last = wdeFindBase(end);
+    const first = wdeFindBase(start + 1);
+    const last = wdeFindBase(end);
     if (last) {
         range.setEnd(last[0], last[1] + 1);
     } else if (first) {
@@ -785,11 +805,11 @@ function wdeScrollToBase(place){
     if (!place) {
         return;
     }
-    var win = window.frames['WDE_RTF'];
-    var range = win.document.createRange();
+    const win = window.frames['WDE_RTF'];
+    const range = win.document.createRange();
     range.setStart(place[0], place[1]);
     range.setEnd(place[0], place[1] + 1);
-    var box = range.getBoundingClientRect();
+    const box = range.getBoundingClientRect();
     if (box.top < 0) {
         win.scrollBy(0, box.top - 30);
     } else if (box.bottom > win.innerHeight) {
@@ -803,15 +823,15 @@ function wdeFindBase(number){
     if (number < 1) {
         return null;
     }
-    var doc = window.frames['WDE_RTF'].document;
-    var walker = doc.createTreeWalker(doc.body, NodeFilter.SHOW_TEXT);
-    var place = null;
-    var count = 0;
+    const doc = window.frames['WDE_RTF'].document;
+    const walker = doc.createTreeWalker(doc.body, NodeFilter.SHOW_TEXT);
+    let place = null;
+    let count = 0;
     while (walker.nextNode()) {
         // Reading the text is slow, so only once for every node
-        var node = walker.currentNode;
-        var text = node.data;
-        for (var i = 0; i < text.length; i++) {
+        const node = walker.currentNode;
+        const text = node.data;
+        for (let i = 0; i < text.length; i++) {
             if (/[a-z]/i.test(text.charAt(i))) {
                 count++;
                 place = [node, i];
@@ -848,7 +868,7 @@ function wdeFinishEdit(seq, sel, keepView){
     // The end of every edit, shows the new sequence with the moved features. The found sites and the
     // feature selected on the features tab do not fit any more, the colors of the features stay.
     // sel is the new selection as in wdeGetSelBases() or null
-    var colored = wdeFEdisp;
+    const colored = wdeView.showFeatures;
     wdeSequenceModified();
     wdeFeatFocUpdate(-1);
     if (colored) {
@@ -863,18 +883,18 @@ function wdeFinishEdit(seq, sel, keepView){
 window.wdeKeepState = wdeKeepState;
 function wdeKeepState(){
     // Has to be called before every change of the sequence or the features, it is one step for undo
-    wdeUndoList.push(wdeCopyState());
-    if (wdeUndoList.length > 200) {
-        wdeUndoList.shift();
+    wdeStates.undo.push(wdeCopyState());
+    if (wdeStates.undo.length > 200) {
+        wdeStates.undo.shift();
     }
-    wdeRedoList = [];
+    wdeStates.redo = [];
 }
 
 window.wdeCopyState = wdeCopyState;
 function wdeCopyState(){
-    // The columns are described at wdeUndoList
-    var features = [];
-    for (var k = 0; k < wdeFeatures.length; k++) {
+    // The columns are described at wdeStates.undo
+    const features = [];
+    for (let k = 0; k < wdeFeatures.length; k++) {
         features[k] = wdeFeatures[k].slice(0);
     }
     return [wdeGetSeq(), features, wdeGetSelBases()];
@@ -882,18 +902,18 @@ function wdeCopyState(){
 
 window.wdeForgetStates = wdeForgetStates;
 function wdeForgetStates(){
-    wdeUndoList = [];
-    wdeRedoList = [];
+    wdeStates.undo = [];
+    wdeStates.redo = [];
 }
 
 window.wdeUndo = wdeUndo;
 function wdeUndo(){
-    wdeMoveState(wdeUndoList, wdeRedoList);
+    wdeMoveState(wdeStates.undo, wdeStates.redo);
 }
 
 window.wdeRedo = wdeRedo;
 function wdeRedo(){
-    wdeMoveState(wdeRedoList, wdeUndoList);
+    wdeMoveState(wdeStates.redo, wdeStates.undo);
 }
 
 window.wdeMoveState = wdeMoveState;
@@ -903,7 +923,7 @@ function wdeMoveState(from, to){
         return;
     }
     to.push(wdeCopyState());
-    var state = from.pop();
+    const state = from.pop();
     wdeFeatures = state[1];
     // Open the tab that shows the change
     if (state[0] == wdeGetSeq()) {
@@ -924,14 +944,14 @@ function wdeKeyDownEvent(e) {
     if (!(e.ctrlKey || e.metaKey) || e.altKey) {
         return;
     }
-    var key = e.key.toLowerCase();
-    var undo = (key == "z") && !e.shiftKey;
-    var redo = ((key == "z") && e.shiftKey) || ((key == "y") && !e.shiftKey);
+    const key = e.key.toLowerCase();
+    const undo = (key == "z") && !e.shiftKey;
+    const redo = ((key == "z") && e.shiftKey) || ((key == "y") && !e.shiftKey);
     if (!undo && !redo) {
         return;
     }
     // Text fields have their own undo
-    var field = e.target;
+    const field = e.target;
     if ((field.tagName == "TEXTAREA") || ((field.tagName == "INPUT") && (field.type == "text"))) {
         return;
     }
@@ -958,7 +978,7 @@ window.wdeCopyEvent  = wdeCopyEvent ;
 function wdeCopyEvent (e) {
     e.stopPropagation();
     e.preventDefault();
-    var selection = wdeCleanSeq(window.frames['WDE_RTF'].getSelection().toString());
+    const selection = wdeCleanSeq(window.frames['WDE_RTF'].getSelection().toString());
     e.clipboardData.setData('text/plain', selection);
 }
 
@@ -966,7 +986,7 @@ window.wdeCutEvent  = wdeCutEvent ;
 function wdeCutEvent (e) {
     e.stopPropagation();
     e.preventDefault();
-    var sel = wdeGetSelBases();
+    const sel = wdeGetSelBases();
     if (!sel || (sel[0] == sel[1])) {
         return;
     }
@@ -978,10 +998,10 @@ window.wdePasteEvent  = wdePasteEvent ;
 function wdePasteEvent (e) {
     e.stopPropagation();
     e.preventDefault();
-    var clipText = wdeFirstEntry(e.clipboardData.getData('text/plain'), ">", "FASTA");
+    let clipText = wdeFirstEntry(e.clipboardData.getData('text/plain'), ">", "FASTA");
     clipText = wdeRemoveFastaHeader(clipText);
-    var toPaste = wdeCleanSeqWarn(clipText);
-    var sel = wdeGetSelBases();
+    const toPaste = wdeCleanSeqWarn(clipText);
+    const sel = wdeGetSelBases();
     if (sel) {
         wdeReplaceBases(sel[0], sel[1], toPaste);
     }
@@ -997,17 +1017,17 @@ function wdeBeforeInputEvent(e) {
     }
     e.stopPropagation();
     e.preventDefault();
-    var sel = wdeGetSelBases();
+    const sel = wdeGetSelBases();
     if (!sel) {
         return;
     }
     if (e.inputType == "insertText") {
-        var bases = wdeCleanSeq(e.data || "");
+        const bases = wdeCleanSeq(e.data || "");
         if (bases != "") {
             wdeReplaceBases(sel[0], sel[1], bases);
         }
     } else if (/^delete/.test(e.inputType) && (e.inputType != "deleteByDrag")) {
-        var part = wdeBasesToDelete(e, sel);
+        const part = wdeBasesToDelete(e, sel);
         wdeReplaceBases(part[0], part[1], "");
     }
 }
@@ -1021,17 +1041,17 @@ function wdeInputEvent(e) {
         // The input aid is not finished
         return;
     }
-    var seq = wdeGetSeq();
-    var field = wdeCleanSeq(window.frames['WDE_RTF'].document.body.innerHTML);
-    var sel = wdeGetSelBases() || [0, 0];
-    var shorter = Math.min(seq.length, field.length);
+    const seq = wdeGetSeq();
+    const field = wdeCleanSeq(window.frames['WDE_RTF'].document.body.innerHTML);
+    const sel = wdeGetSelBases() || [0, 0];
+    const shorter = Math.min(seq.length, field.length);
     // Number of equal bases at the end, up to the cursor, then at the start
-    var atEnd = 0;
+    let atEnd = 0;
     while ((atEnd < shorter) && (atEnd < field.length - sel[1]) &&
            (seq.charAt(seq.length - 1 - atEnd) == field.charAt(field.length - 1 - atEnd))) {
         atEnd++;
     }
-    var atStart = 0;
+    let atStart = 0;
     while ((atStart < shorter - atEnd) && (seq.charAt(atStart) == field.charAt(atStart))) {
         atStart++;
     }
@@ -1050,7 +1070,7 @@ window.wdeBasesToDelete = wdeBasesToDelete;
 function wdeBasesToDelete(e, sel) {
     // Returns [start, end]: the selection, or what the key deletes next to the cursor.
     // With Ctrl it is more than one base, only the browser knows how much
-    var ranges = e.getTargetRanges();
+    const ranges = e.getTargetRanges();
     if ((sel[0] == sel[1]) && (ranges.length > 0)) {
         sel = wdeRangeBases(ranges[0]);
     }
@@ -1066,16 +1086,16 @@ function wdeBasesToDelete(e, sel) {
 
 window.wdeSendP3P = wdeSendP3P;
 function wdeSendP3P(){
-  var form = document.createElement("form");
+  const form = document.createElement("form");
   form.setAttribute("method", "post");
   form.setAttribute("action", uploadTargetP3P);
   form.setAttribute("target", "_blank");
-  var params = {};
+  const params = {};
   params['SEQUENCE_ID'] = getHtmlTagValue('SEQUENCE_ID');
   params['SEQUENCE_TEMPLATE'] = wdeGetSeq();
-  for(var key in params) {
+  for(const key in params) {
     if(params.hasOwnProperty(key)) {
-      var hiddenField = document.createElement("input");
+      const hiddenField = document.createElement("input");
       hiddenField.setAttribute("type", "hidden");
       hiddenField.setAttribute("name", key);
       hiddenField.setAttribute("value", params[key]);
@@ -1089,18 +1109,18 @@ function wdeSendP3P(){
 
 window.wdeNewWindow = wdeNewWindow;
 function wdeNewWindow(){
-    var win = window.open("index.html", '_blank');
+    const win = window.open("index.html", '_blank');
     win.focus();
 }
 
 window.wdeLoadFile = wdeLoadFile;
 function wdeLoadFile(f){
-    var file = f.target.files[0];
+    const file = f.target.files[0];
     if (file) { // && file.type.match("text/*")) {
-        var reader = new FileReader();
+        const reader = new FileReader();
         reader.onload = function(event) {
-            var txt = event.target.result;
-            var regEx1 = /\r\n/g;
+            let txt = event.target.result;
+            const regEx1 = /\r\n/g;
             txt = txt.replace(regEx1, "\n");
             // Empty lines in front would hide LOCUS or >
             txt = txt.replace(/^\s+/, "");
@@ -1117,18 +1137,28 @@ function wdeLoadFile(f){
     
 }
 
+window.wdeEmptyFile = wdeEmptyFile;
+function wdeEmptyFile() {
+    // The start without a file and in front of every new one, the names are explained at wdeFile
+    return {
+        name: "",
+        date: "",
+        molType: "DNA",
+        header: "ACCESSION   \nVERSION     \nSOURCE      .\n  ORGANISM  .\n",
+        seq: "",
+        circular: 1
+    };
+}
+
 window.wdeReadFile = wdeReadFile;
 function wdeReadFile(text, fileName) {
     wdeForgetStates();
     wdeCleanInputFields();
     wdeFeatures = [];
     wdeFeatFocUpdate(-1);
-    wdeMainSel = null;
-    // Forget the header of the file loaded before
-    wdeVGBAcc = "";
-    wdeVGBDBDate = "";
-    wdeVGBMolType = "DNA";
-    wdeVGBHeader = wdeVGBHeaderDef;
+    wdeView.selected = null;
+    // Forget everything of the file loaded before
+    wdeFile = wdeEmptyFile();
     wdeSequenceModified();
     // Only a GenBank file can tell that the sequence is a ring
     wdeTGCircularLinear(0);
@@ -1148,10 +1178,10 @@ function wdeReadFile(text, fileName) {
     if (/^LOCUS/.test(text)) {
         const entry = wdeReadGenBank(text);
         wdeTGCircularLinear(entry.circular);
-        wdeVGBAcc = entry.name;
-        wdeVGBDBDate = entry.date;
-        wdeVGBMolType = entry.molType;
-        wdeVGBHeader = entry.header;
+        wdeFile.name = entry.name;
+        wdeFile.date = entry.date;
+        wdeFile.molType = entry.molType;
+        wdeFile.header = entry.header;
         // The title can also be only a dot
         if (entry.title.length > 1) {
             document.getElementById('SEQUENCE_ID').value = entry.title;
@@ -1281,7 +1311,7 @@ function wdeParseLocus(line) {
 
 window.wdeProcessGenebank = wdeProcessGenebank;
 function wdeProcessGenebank(feat) {
-    for (var k = 0; k < feat.length; k++) {
+    for (let k = 0; k < feat.length; k++) {
         // Some files write join(complement(),complement())
         if (/^(join|order)\(complement\(/.test(feat[k][1])) {
             feat[k][1] = wdeLocTidy(feat[k][1]);
@@ -1290,8 +1320,8 @@ function wdeProcessGenebank(feat) {
         // Extract the note qualifier
         // Regular Expression . does not match newline use [\s\S] instead
         if (/\/note="[\s\S]+/g.test(feat[k][8])) {
-            var noteArr = wdeGenebankExtractNote(feat[k][8]);
-            var qNote = noteArr[0];
+            const noteArr = wdeGenebankExtractNote(feat[k][8]);
+            let qNote = noteArr[0];
             feat[k][8] = noteArr[1];
             const forColFound = /forCol\(([^\)]+)\)\s*/.exec(qNote);
             if (forColFound) {
@@ -1357,15 +1387,15 @@ function wdeProcessGenebank(feat) {
 
 window.wdeGenebankExtractNote = wdeGenebankExtractNote;
 function wdeGenebankExtractNote(featStr) {
-    var retVal = "";
-    var noteVal = "";
-    var inNote = 0;
-    var firstNote = 1;
+    let retVal = "";
+    let noteVal = "";
+    let inNote = 0;
+    let firstNote = 1;
     // Only /note=" without text and end
     if (featStr.length < 9) {
         return [noteVal,featStr];
     }
-    for (var i = 0; i < featStr.length ; i++) {
+    for (let i = 0; i < featStr.length ; i++) {
         // in nodes are double "" allowed...
         if (inNote && (featStr.charAt(i) == "\"")) {
             if (i == featStr.length - 1) {
@@ -1403,12 +1433,12 @@ function wdeGenebankExtractNote(featStr) {
 
 window.wdeLoadLibFile = wdeLoadLibFile;
 function wdeLoadLibFile(f){
-    var file = f.target.files[0];
+    const file = f.target.files[0];
     if (file) { // && file.type.match("text/*")) {
-        var reader = new FileReader();
+        const reader = new FileReader();
         reader.onload = function(event) {
-            var txt = event.target.result;
-            var regEx1 = /\r\n/g;
+            let txt = event.target.result;
+            const regEx1 = /\r\n/g;
             txt = txt.replace(regEx1, "\n");
             // Empty lines in front would hide LOCUS or >
             txt = txt.replace(/^\s+/, "");
@@ -1591,17 +1621,17 @@ window.wdeSaveGenBank = wdeSaveGenBank;
 function wdeSaveGenBank() {
     const title = document.getElementById('SEQUENCE_ID').value;
     // The date of the loaded file or the one of today
-    let date = wdeVGBDBDate;
+    let date = wdeFile.date;
     if (date == "") {
         date = "      " + wdeGenBankDate(new Date());
     }
     const content = wdeGenBankText({
-        name: wdeVGBAcc,
-        molType: wdeVGBMolType,
-        circular: wdeCircular,
+        name: wdeFile.name,
+        molType: wdeFile.molType,
+        circular: wdeFile.circular,
         date: date,
         title: title,
-        header: wdeVGBHeader,
+        header: wdeFile.header,
         features: wdeFeatures,
         seq: wdeGetSeq()
     });
@@ -1658,10 +1688,10 @@ function wdeSaveFile(fileName,content,type) {
     if (wdeInTestRun == 1) {
         return [fileName,content,type];
     }
-    var a = document.createElement("a");
+    const a = document.createElement("a");
     document.body.appendChild(a);
     a.style.display = "none";
-    var blob;
+    let blob;
     if (type == "html") {
         blob = new Blob([content], {type: "text/html"});
     } else if (type == "svg") {
@@ -1669,9 +1699,9 @@ function wdeSaveFile(fileName,content,type) {
     } else {
         blob = new Blob([content], {type: "text/plain"});
     }
-    var browser = wdeDetectBorwser();
+    const browser = wdeDetectBorwser();
     if (browser != "edge") {
-        var url = window.URL.createObjectURL(blob);
+        const url = window.URL.createObjectURL(blob);
         a.href = url;
         a.download = fileName;
         a.click();
@@ -1685,13 +1715,13 @@ function wdeSaveFile(fileName,content,type) {
 
 window.wdeModifySelection = wdeModifySelection;
 function wdeModifySelection(modifyFunction){
-    var sel = wdeGetSelBases();
+    const sel = wdeGetSelBases();
     if (!sel || (sel[0] == sel[1])) {
         return;
     }
     wdeKeepState();
-    var seq = wdeGetSeq();
-    var modified = modifyFunction(seq.substring(sel[0], sel[1]));
+    const seq = wdeGetSeq();
+    const modified = modifyFunction(seq.substring(sel[0], sel[1]));
     wdeSetSeq(seq.substring(0, sel[0]) + modified + seq.substring(sel[1]));
     wdeSetSelBases(sel[0], sel[1], true);
 }
@@ -1723,9 +1753,9 @@ function wdeUpexLow() {
 
 window.wdeUpexLowModify = wdeUpexLowModify;
 function wdeUpexLowModify(text) {
-    var retText = "";
-    for (var i = 0; i < text.length ; i++) {
-        var letter = text.charAt(i);
+    let retText = "";
+    for (let i = 0; i < text.length ; i++) {
+        const letter = text.charAt(i);
         if (letter == letter.toUpperCase()) {
             retText += letter.toLowerCase();
         } else {
@@ -1769,15 +1799,15 @@ function wdeRCompSel() {
 window.wdeRComp = wdeRComp;
 function wdeRComp(){
     wdeKeepState();
-    var seq = wdeGetSeq();
+    const seq = wdeGetSeq();
     // Flip the Features
-    var lastPos = seq.length + 1;
-    for (var k = 0; k < wdeFeatures.length; k++) {
+    const lastPos = seq.length + 1;
+    for (let k = 0; k < wdeFeatures.length; k++) {
         wdeFeatures[k][1] = wdeFeatRevCompLoc(wdeFeatures[k][1], lastPos, 0);
     }
     wdeFeatures.sort(wdeFeatListSort);
     // The same bases stay selected, now counted from the other end
-    var sel = wdeGetSelBases();
+    let sel = wdeGetSelBases();
     if (sel) {
         sel = [seq.length - sel[1], seq.length - sel[0]];
     }
@@ -2100,7 +2130,7 @@ window.wdeSequenceModified = wdeSequenceModified;
 function wdeSequenceModified(){
     // This function erases found RS and user seq info
     // to be used if the sequence is modified 
-    for (var k = 0; k < wdeEnzy.length; k++) {
+    for (let k = 0; k < wdeEnzy.length; k++) {
         wdeEnzy[k][3] = "-";
         wdeEnzy[k][4] = "";
         wdeEnzy[k][6] = "";
@@ -2109,11 +2139,11 @@ function wdeSequenceModified(){
     document.getElementById("WDE_USER_COUNT").innerHTML = "Hits: -";
     wdeUser[4] = "";
     wdeUser[6] = "";
-    wdeSeqHigh = [];
-    wdeREdisp = 0;
-    wdeSeqFeat = [];
-    wdeFEdisp = 0;
-    var lButton = document.getElementById("wdeFeatButton");
+    wdeView.siteNotes = [];
+    wdeView.showSites = 0;
+    wdeView.featChanges = [];
+    wdeView.showFeatures = 0;
+    const lButton = document.getElementById("wdeFeatButton");
     lButton.value = "Show Features";
     wdeDrawEnzymes();
 }
@@ -2121,9 +2151,9 @@ function wdeSequenceModified(){
 window.wdeHighlight = wdeHighlight;
 function wdeHighlight(){
     // Shows the selected restriction sites in the sequence or hides them again
-    wdeSeqHigh = [];
-    if (wdeREdisp) {
-        wdeREdisp = 0;
+    wdeView.siteNotes = [];
+    if (wdeView.showSites) {
+        wdeView.showSites = 0;
     } else {
         const chosen = wdeSelFoundCheck();
         // The own sequence of the user has the same columns as the enzymes
@@ -2134,8 +2164,8 @@ function wdeHighlight(){
             }
         }
         if (sites.length > 0) {
-            wdeSeqHigh = wdeSiteNotes(sites, wdeGetSeq().length);
-            wdeREdisp = 1;
+            wdeView.siteNotes = wdeSiteNotes(sites, wdeGetSeq().length);
+            wdeView.showSites = 1;
             browseTabFunctionality('WDE_main_tab');
         } else {
             browseTabFunctionality('WDE_restriction_sites');
@@ -2178,26 +2208,26 @@ function wdeFormatSeq(seq, zeroOne, numbers){
     document.getElementById('SEQUENCE_LENGTH').value = seq.length;
     // The marks only fit to the sequence they were made for
     let siteNotes = [];
-    if ((wdeREdisp != 0) && (wdeSeqHigh.length == seq.length)) {
-        siteNotes = wdeSeqHigh;
+    if ((wdeView.showSites != 0) && (wdeView.siteNotes.length == seq.length)) {
+        siteNotes = wdeView.siteNotes;
     }
     let colors = [];
-    if ((wdeFEdisp != 0) && (wdeSeqFeat.length == seq.length)) {
+    if ((wdeView.showFeatures != 0) && (wdeView.featChanges.length == seq.length)) {
         colors = new Array(seq.length).fill(null);
         for (let i = 0; i < seq.length; i++) {
-            if (wdeSeqFeat[i]) {
-                colors[i] = wdeFeatureColor(wdeFeatures, i, seq.length, wdeVFeatTransp);
+            if (wdeView.featChanges[i]) {
+                colors[i] = wdeFeatureColor(wdeFeatures, i, seq.length, wdeView.transparent);
             }
         }
     }
     const [html, info] = wdeSeqHTML(seq, zeroOne, numbers, siteNotes, colors);
-    wdeFeatInfo = info;
+    wdeView.info = info;
     return html;
 }
 
 window.wdeSeqHTML = wdeSeqHTML;
 function wdeSeqHTML(seq, zeroOne, numbers, siteNotes, colors) {
-    // Returns [HTML, info]: the sequence in lines of 80 bases and what a click on its colors shows, see wdeFeatInfo.
+    // Returns [HTML, info]: the sequence in lines of 80 bases and what a click on its colors shows, see wdeView.info.
     // siteNotes has the names of the restriction sites for every base, colors the result of wdeFeatureColor() for every
     // base where it changes and null for the others, or they are empty. Restriction sites are red and cover the features
     const info = [];
@@ -2271,7 +2301,7 @@ function wdeSeqHTML(seq, zeroOne, numbers, siteNotes, colors) {
 window.wdeFirstEntry = wdeFirstEntry;
 function wdeFirstEntry(text, startMark, format){
     // Every entry starts with a new line and startMark, ">" or "LOCUS"
-    var entries = text.trim().split("\n" + startMark);
+    const entries = text.trim().split("\n" + startMark);
     if (entries.length > 1) {
         alert("Found " + entries.length + " " + format + " entries!\n\nOnly the first one is used.");
     }
@@ -2281,7 +2311,7 @@ function wdeFirstEntry(text, startMark, format){
 window.wdeGenBankHasSeq = wdeGenBankHasSeq;
 function wdeGenBankHasSeq(text){
     // Only the first entry is loaded, so only this one counts
-    var first = text.split("\nLOCUS")[0];
+    const first = text.split("\nLOCUS")[0];
     // The line ORIGIN, then numbers and spaces, then at least one letter
     return /^ORIGIN.*\n[\s\d]*[a-zA-Z]/m.test(first);
 }
@@ -2295,7 +2325,7 @@ function wdeRemoveFastaHeader(text){
 window.wdeEscapeHTML = wdeEscapeHTML;
 function wdeEscapeHTML(text){
     // Show names as they are, & has to be the first
-    var retVal = text.replace(/&/g, "&amp;");
+    let retVal = text.replace(/&/g, "&amp;");
     retVal = retVal.replace(/</g, "&lt;");
     retVal = retVal.replace(/>/g, "&gt;");
     return retVal;
@@ -2318,9 +2348,9 @@ function wdeCleanSeq(seq){
 window.wdeCleanSeqWarn = wdeCleanSeqWarn;
 function wdeCleanSeqWarn(text){
     // Same result as wdeCleanSeq, but tells if letters were lost
-    var seq = wdeCleanSeq(text);
-    var letters = text.replace(/[^a-z]/gi, "");
-    var lost = letters.length - seq.length;
+    const seq = wdeCleanSeq(text);
+    const letters = text.replace(/[^a-z]/gi, "");
+    const lost = letters.length - seq.length;
     if (lost > 0) {
         alert("Removed " + lost + " letter(s) that are not DNA!\n\nPlease check the sequence.");
     }
@@ -2330,7 +2360,7 @@ function wdeCleanSeqWarn(text){
 window.wdeSelFeatSelMod  = wdeSelFeatSelMod ;
 function wdeSelFeatSelMod (sel) {
     wdeKeepState();
-    for (var k = 0; k < wdeFeatures.length; k++) {
+    for (let k = 0; k < wdeFeatures.length; k++) {
         if (sel == -1) {
             if (wdeFeatures[k][9] == 1) {
                 wdeFeatures[k][9] = 0;
@@ -2352,10 +2382,10 @@ function wdeSelFeatSelMod (sel) {
 
 window.wdeShowFeatures = wdeShowFeatures;
 function wdeShowFeatures(){
-    if (wdeFEdisp) {
-        wdeFEdisp = 0;
-        wdeSeqFeat = [];
-        wdeFeatInfo = [];
+    if (wdeView.showFeatures) {
+        wdeView.showFeatures = 0;
+        wdeView.featChanges = [];
+        wdeView.info = [];
         document.getElementById("wdeFeatButton").value = "Show Features";
     } else if (wdeMarkFeatures(wdeGetSeq().length)) {
         browseTabFunctionality('WDE_main_tab');
@@ -2369,11 +2399,11 @@ window.wdeMarkFeatures = wdeMarkFeatures;
 function wdeMarkFeatures(length){
     // Marks where the features start and end, the next repaint colors them.
     // Returns false without features to show
-    wdeSeqFeat = wdeFeatChanges(wdeFeatures, length);
-    if (wdeSeqFeat.length == 0) {
+    wdeView.featChanges = wdeFeatChanges(wdeFeatures, length);
+    if (wdeView.featChanges.length == 0) {
         return false;
     }
-    wdeFEdisp = 1;
+    wdeView.showFeatures = 1;
     document.getElementById("wdeFeatButton").value = "Hide Features";
     return true;
 }
@@ -2424,7 +2454,7 @@ function wdeFeatChanges(features, seqLength) {
 window.wdeUpdateColors = wdeUpdateColors;
 function wdeUpdateColors(){
     // Has to be called after every change of the features, the main field may show their colors
-    if (!wdeFEdisp) {
+    if (!wdeView.showFeatures) {
         return;
     }
     wdeKeepSelection();
@@ -2434,24 +2464,24 @@ function wdeUpdateColors(){
         // No feature is left to show
         wdeHideFeatures();
     }
-    if (wdeMainSel) {
-        wdeSetSelBases(wdeMainSel[0], wdeMainSel[1], true);
+    if (wdeView.selected) {
+        wdeSetSelBases(wdeView.selected[0], wdeView.selected[1], true);
     }
 }
 
 window.wdeHideFeatures = wdeHideFeatures;
 function wdeHideFeatures(){
     // Set Marks to nothing
-    var lButton = document.getElementById("wdeFeatButton");
-    wdeFEdisp = 0;
-    wdeFeatInfo = [];
+    const lButton = document.getElementById("wdeFeatButton");
+    wdeView.showFeatures = 0;
+    wdeView.info = [];
     lButton.value = "Show Features";
     wdeRepaint();
 }
 
 window.wdeFECleanPos = wdeFECleanPos;
 function wdeFECleanPos(loc) {
-    var posList = loc.replace(/[^,:]+:[^,]+/g, "");
+    let posList = loc.replace(/[^,:]+:[^,]+/g, "");
     posList = posList.replace(/\^/g, ".");
     posList = posList.replace(/\.+/g, ".");
     posList = posList.replace(/[^0-9,.]/g, "");
@@ -2517,22 +2547,22 @@ function wdeFeatureColor(features, pos, seqLength, transparent){
 
 window.wdeColorAddColor = wdeColorAddColor;
 function wdeColorAddColor(base, add, step) {
-    var div = step + 1;
-    var r = Math.floor(base[0] * (3 * div - 1) / (3 * div) + add[0] * 1 / (3 * div));
-    var g = Math.floor(base[1] * (3 * div - 1) / (3 * div) + add[1] * 1 / (3 * div));
-    var b = Math.floor(base[2] * (3 * div - 1) / (3 * div) + add[2] * 1 / (3 * div));
+    const div = step + 1;
+    const r = Math.floor(base[0] * (3 * div - 1) / (3 * div) + add[0] * 1 / (3 * div));
+    const g = Math.floor(base[1] * (3 * div - 1) / (3 * div) + add[1] * 1 / (3 * div));
+    const b = Math.floor(base[2] * (3 * div - 1) / (3 * div) + add[2] * 1 / (3 * div));
     return [r,g,b];
 }
 
 window.wdeColorHexToRgb = wdeColorHexToRgb;
 function wdeColorHexToRgb(hex) {
     // #f00 is short for #ff0000
-    var short = /^#?([a-f\d])([a-f\d])([a-f\d])$/i.exec(hex);
+    const short = /^#?([a-f\d])([a-f\d])([a-f\d])$/i.exec(hex);
     if (short) {
         hex = short[1] + short[1] + short[2] + short[2] + short[3] + short[3];
     }
-    var result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
-    var ret = [];
+    const result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
+    const ret = [];
     if (result) {
         ret[0] = parseInt(result[1], 16);
         ret[1] = parseInt(result[2], 16);
@@ -2550,7 +2580,7 @@ function wdeColorRgbToHex(r, g, b) {
 
 window.wdeColorSingRgbToHex = wdeColorSingRgbToHex;
 function wdeColorSingRgbToHex(c) {
-    var hex = c.toString(16);
+    const hex = c.toString(16);
     return hex.length == 1 ? "0" + hex : hex;
 }
 
@@ -2559,15 +2589,15 @@ function wdeFeatSortSize(a, b) {
     if (a[1] != b[1]) {
         return a[1] - b[1];
     } else {
-        var aa = wdeFeatTypeToInt(a[2]);
-        var bb = wdeFeatTypeToInt(b[2]);
+        const aa = wdeFeatTypeToInt(a[2]);
+        const bb = wdeFeatTypeToInt(b[2]);
         return aa - bb;
     }
 }
 
 window.wdeFeatTypeToInt = wdeFeatTypeToInt;
 function wdeFeatTypeToInt(featType) {
-    for (var k = 0; k < wdeFeatColor.length; k++) {
+    for (let k = 0; k < wdeFeatColor.length; k++) {
         if (wdeFeatColor[k][0] == featType) {
             return k;
         }
@@ -2583,11 +2613,11 @@ function wdeIsHexColor(col){
 
 window.wdeFinFeatureColor = wdeFinFeatureColor;
 function wdeFinFeatureColor(arr, feat){
-    var featName = ": " + arr[feat][2];
+    const featName = ": " + arr[feat][2];
     if (/complement/.test(arr[feat][1])) {
         // Reverse Section
         if ((arr[feat][5] == "D") || !(wdeIsHexColor(arr[feat][5]))) {
-            var retVal = wdeFinFeatColSeg(arr[feat]);
+            const retVal = wdeFinFeatColSeg(arr[feat]);
             return [retVal[2], retVal[0] + featName + " (Reverse)", feat];
         } else {
             return ["#" + arr[feat][5], arr[feat][0] + featName + " (Reverse)", feat];
@@ -2595,7 +2625,7 @@ function wdeFinFeatureColor(arr, feat){
     } else {
         // Forward Section
         if ((arr[feat][4] == "D") || !(wdeIsHexColor(arr[feat][4]))) {
-            var retVal = wdeFinFeatColSeg(arr[feat]);
+            const retVal = wdeFinFeatColSeg(arr[feat]);
             return [retVal[1], retVal[0] + featName + " (Forward)", feat];
         } else {
             return ["#" + arr[feat][4], arr[feat][0] + featName + " (Forward)", feat];
@@ -2608,15 +2638,15 @@ function wdeFinFeatColSeg(feat){
     if (feat[0] == "regulatory") {
         const classFound = /\/regulatory_class="([^"]+)"/.exec(feat[8]);
         if (classFound) {
-            var regClass = classFound[1];
-            for (var k = 0; k < wdeFeatRegColor.length; k++) {
+            const regClass = classFound[1];
+            for (let k = 0; k < wdeFeatRegColor.length; k++) {
                 if (wdeFeatRegColor[k][0] == regClass) {
                     return [wdeFeatRegColor[k][0], wdeFeatRegColor[k][1], wdeFeatRegColor[k][2]];
                 }
             }
         }
     }
-    for (var k = 0; k < wdeFeatColor.length; k++) {
+    for (let k = 0; k < wdeFeatColor.length; k++) {
         if (wdeFeatColor[k][0] == feat[0]) {
             return [wdeFeatColor[k][0], wdeFeatColor[k][1], wdeFeatColor[k][2]];
         }
@@ -2629,9 +2659,9 @@ function wdeFeatInfoUpdate(infoCount) {
     if (infoCount < 0) {
         document.getElementById('wdeInfoField').value = "";
     } else {
-        document.getElementById('wdeInfoField').value = wdeFeatInfo[infoCount][0];
-        if (wdeFeatInfo[infoCount][1] != -2) { // -2 is restriction site        
-            wdeFeatFocUpdate(wdeFeatInfo[infoCount][1]);
+        document.getElementById('wdeInfoField').value = wdeView.info[infoCount][0];
+        if (wdeView.info[infoCount][1] != -2) { // -2 is restriction site
+            wdeFeatFocUpdate(wdeView.info[infoCount][1]);
         }
     }
 }
@@ -2667,7 +2697,7 @@ function wdeEmptyFeature(loc) {
 
 window.wdeFeatFocRepaint = wdeFeatFocRepaint;
 function wdeFeatFocRepaint() {
-    window.frames['WDE_FEAT_L'].document.body.innerHTML = wdeFeatListHTML(wdeFeatures, wdeFeatTab.number, wdeZeroOne);
+    window.frames['WDE_FEAT_L'].document.body.innerHTML = wdeFeatListHTML(wdeFeatures, wdeFeatTab.number, wdeView.zeroOne);
     wdeTabFillFields(wdeFeatTab);
     wdeUpdateSetRev();
 }
@@ -2836,7 +2866,7 @@ function wdeAnnotateSequence() {
     wdeKeepState();
     const seq = wdeGetSeq();
     const add = function(feature, location) {
-        if (wdeCircular) {
+        if (wdeFile.circular) {
             location = wdeLocIntoRing(location, seq.length);
         }
         wdeAnnoAddFeature(feature, location);
@@ -2845,11 +2875,11 @@ function wdeAnnotateSequence() {
         const bases = wdeCleanSeq(feature[10]);
         const location = wdeLibLocation(feature);
         // Forward
-        for (const start of wdeFindTestInSeq(seq, bases, wdeCircular)) {
+        for (const start of wdeFindTestInSeq(seq, bases, wdeFile.circular)) {
             add(feature, wdeLibShiftByFirst(location, start)[0]);
         }
         // Reverse
-        for (const start of wdeFindTestInSeq(seq, wdeReverseComplement(bases), wdeCircular)) {
+        for (const start of wdeFindTestInSeq(seq, wdeReverseComplement(bases), wdeFile.circular)) {
             add(feature, wdeFeatRevCompLoc(location, bases.length + 1, start));
         }
     }
@@ -2861,12 +2891,12 @@ function wdeAnnotateSequence() {
 
 window.wdeAnnoAddFeature = wdeAnnoAddFeature;
 function wdeAnnoAddFeature(feat, locString) {
-    var myFeat = feat.slice(0);
+    const myFeat = feat.slice(0);
     myFeat[1] = locString;
     myFeat[10] = "";
-    var newPos = wdeFeatures.length;
+    const newPos = wdeFeatures.length;
     // Keep it unique
-    for (var k = 0; k < newPos; k++) {
+    for (let k = 0; k < newPos; k++) {
         if ((wdeFeatures[k][2] == myFeat[2]) && 
             (wdeFeatures[k][0] == myFeat[0]) && 
             (wdeFeatures[k][1] == myFeat[1]) && 
@@ -2908,7 +2938,7 @@ function wdeDeleteLib() {
 
 window.wdeSelAddLib = wdeSelAddLib;
 function wdeSelAddLib() {
-    const pos = wdeLibExtractFeature(wdeFeatTab.feature, wdeGetSeq(), wdeCircular);
+    const pos = wdeLibExtractFeature(wdeFeatTab.feature, wdeGetSeq(), wdeFile.circular);
     if (pos == -1) {
         return;
     }
@@ -2921,9 +2951,9 @@ function wdeSelAddLib() {
 
 window.wdeAllAddLib = wdeAllAddLib;
 function wdeAllAddLib() {
-    var seq = wdeGetSeq();
-    for (var k = 0; k < wdeFeatures.length; k++) {
-        wdeLibExtractFeature(wdeFeatures[k], seq, wdeCircular);
+    const seq = wdeGetSeq();
+    for (let k = 0; k < wdeFeatures.length; k++) {
+        wdeLibExtractFeature(wdeFeatures[k], seq, wdeFile.circular);
     }
     wdeTabSort(wdeLibTab, wdeFeatureLib, wdeLibListSort);
     wdeStoreFeatureLibData();
@@ -3037,7 +3067,7 @@ function wdeLibExtractFeature(feat, seq, circular) {
     }
     const loc = wdeLibShiftByFirst(place, "First");
     let seqExtr = source.substring(loc[1], loc[2]);
-    var pos = wdeFeatureLib.length;
+    const pos = wdeFeatureLib.length;
     if(/^complement\(/.test(loc[0])) {
         loc[0] = wdeFeatRevCompLoc(loc[0], (seqExtr.length + 1), 0);
         seqExtr = wdeReverseComplement(seqExtr);
@@ -3047,7 +3077,7 @@ function wdeLibExtractFeature(feat, seq, circular) {
     }
     // Keep it unique
     seqExtr = wdeSplitString60(seqExtr);    
-    for (var k = 0; k < wdeFeatureLib.length; k++) {
+    for (let k = 0; k < wdeFeatureLib.length; k++) {
         if ((wdeFeatureLib[k][2] == feat[2]) && 
             (wdeFeatureLib[k][0] == feat[0]) && 
             (wdeFeatureLib[k][1] == loc[0]) && 
@@ -3210,8 +3240,8 @@ function wdeSelFLibSeq() {
 
 window.wdeSplitString60 = wdeSplitString60;
 function wdeSplitString60(str) {
-    var retStr = "";
-    for (var i = 0 ; i < str.length ; i++) {
+    let retStr = "";
+    for (let i = 0 ; i < str.length ; i++) {
         if ((i % 60 == 0) && (i != 0)) {
             retStr += "\n";
         }
@@ -3230,15 +3260,15 @@ function wdeSetFFeatNew(loc) {
 window.wdeNewFeaturesFromSel = wdeNewFeaturesFromSel;
 function wdeNewFeaturesFromSel() {
     // Firefox can select several parts with the Ctrl key, they are joined
-    var parts = [];
-    var sel = window.frames['WDE_RTF'].getSelection();
-    for (var i = 0; i < sel.rangeCount; i++) {
-        var part = wdeRangeBases(sel.getRangeAt(i));
+    const parts = [];
+    const sel = window.frames['WDE_RTF'].getSelection();
+    for (let i = 0; i < sel.rangeCount; i++) {
+        const part = wdeRangeBases(sel.getRangeAt(i));
         if (part[0] != part[1]) {
             parts.push((part[0] + 1) + ".." + part[1]);
         }
     }
-    var loc = parts.join(",");
+    let loc = parts.join(",");
     if (parts.length > 1) {
         loc = "join(" + loc + ")";
     }
@@ -3301,8 +3331,8 @@ function wdeFeatListSort(a, b) {
         return lastB - lastA;
     }
     // Now the features have exactly the same size
-    var typeA = wdeFeatTypeToInt(a[0]);
-    var typeB = wdeFeatTypeToInt(b[0]);
+    const typeA = wdeFeatTypeToInt(a[0]);
+    const typeB = wdeFeatTypeToInt(b[0]);
     return typeB - typeA;
 }
 
@@ -3350,22 +3380,22 @@ function wdeFindUserSeq() {
         alert("At least 3 bp are required!");
         return;
     }
-    const found = wdeFindSites(wdeGetSeq().toLowerCase(), wdeUser[1], wdeCircular);
+    const found = wdeFindSites(wdeGetSeq().toLowerCase(), wdeUser[1], wdeFile.circular);
     wdeUser[3] = found.count;
     wdeUser[4] = found.positions;
     wdeUser[6] = found.cuts;
     document.getElementById("WDE_USER_COUNT").innerHTML = "Hits: " + wdeUser[3];
-    wdeREdisp = 0;
+    wdeView.showSites = 0;
     wdeRepaint();
 }
 
 window.wdeFindRE = wdeFindRE;
 function wdeFindRE() {
     // All sequence has to be lowercase to save the conversion later
-    var seqPure = wdeGetSeq().toLowerCase();
+    const seqPure = wdeGetSeq().toLowerCase();
     wdeFindREOnSeq(seqPure);
     wdeDrawEnzymes();
-    wdeREdisp = 0;
+    wdeView.showSites = 0;
     wdeRepaint();
 }
 
@@ -3374,14 +3404,14 @@ function wdeFindREOnSeq(seqPure) {
     // seqPure has to be lowercase. Every enzyme gets the sequence without the sites it can not cut because of
     // methylation, the letters are those of wdeEnzy[][5]
     const seqs = { N: seqPure, A: seqPure, C: seqPure, D: seqPure };
-    if (wdeDamDcmSel) {
-        seqs.A = wdeMaskMethyl(seqPure, /gatc/g, "gxxc", wdeCircular);
-        seqs.C = wdeMaskMethyl(seqPure, /ccagg/g, "cxaxg", wdeCircular);
-        seqs.C = wdeMaskMethyl(seqs.C, /cctgg/g, "cxtxg", wdeCircular);
-        seqs.D = wdeMaskMethyl(seqs.C, /gatc/g, "gxxc", wdeCircular);
+    if (wdeDig.damDcm) {
+        seqs.A = wdeMaskMethyl(seqPure, /gatc/g, "gxxc", wdeFile.circular);
+        seqs.C = wdeMaskMethyl(seqPure, /ccagg/g, "cxaxg", wdeFile.circular);
+        seqs.C = wdeMaskMethyl(seqs.C, /cctgg/g, "cxtxg", wdeFile.circular);
+        seqs.D = wdeMaskMethyl(seqs.C, /gatc/g, "gxxc", wdeFile.circular);
     }
     for (const enzyme of wdeEnzy) {
-        const found = wdeFindSites(seqs[enzyme[5]], enzyme[1], wdeCircular);
+        const found = wdeFindSites(seqs[enzyme[5]], enzyme[1], wdeFile.circular);
         enzyme[3] = found.count;
         enzyme[4] = found.positions;
         enzyme[6] = found.cuts;
@@ -3448,9 +3478,9 @@ function wdeMaskMethyl(seq, regEx, mask, circular) {
     seq = seq.replace(regEx, mask);
     if (circular) {
         // Also over the start: turn the ring by half, so that the start is in the middle, and back
-        var half = Math.floor(seq.length / 2);
-        var back = seq.length - half;
-        var turned = seq.substring(half) + seq.substring(0, half);
+        const half = Math.floor(seq.length / 2);
+        const back = seq.length - half;
+        let turned = seq.substring(half) + seq.substring(0, half);
         turned = turned.replace(regEx, mask);
         seq = turned.substring(back) + turned.substring(0, back);
     }
@@ -3460,13 +3490,13 @@ function wdeMaskMethyl(seq, regEx, mask, circular) {
 window.wdeSelREOutsidesSel = wdeSelREOutsidesSel;
 function wdeSelREOutsidesSel() {
     // Selects the enzymes with sites in the sequence, but without a complete site in the selection
-    var sel = wdeGetSelBases();
+    const sel = wdeGetSelBases();
     if (!sel) {
         return;
     }
     wdeFindREOnSeq(wdeGetSeq().toLowerCase());
-    var found = 0;
-    for (var k = 0; k < wdeEnzy.length; k++) {
+    let found = 0;
+    for (let k = 0; k < wdeEnzy.length; k++) {
         if ((wdeEnzy[k][3] > 0) && !wdeHasSiteInSel(wdeEnzy[k][4], sel)) {
             wdeEnzy[k][2] = 1;
             found++;
@@ -3475,7 +3505,7 @@ function wdeSelREOutsidesSel() {
         }
     }
     wdeDrawEnzymes();
-    wdeREdisp = 0;
+    wdeView.showSites = 0;
     if (found == 0) {
         wdeRepaint();
         browseTabFunctionality('WDE_restriction_sites');
@@ -3488,14 +3518,14 @@ function wdeSelREOutsidesSel() {
 window.wdeHasSiteInSel = wdeHasSiteInSel;
 function wdeHasSiteInSel(positions, sel) {
     // Is one of the sites completely selected? positions is wdeEnzy[][4], sel as in wdeGetSelBases()
-    var seqLength = wdeGetSeq().length;
-    var listArr = positions.split(";");
-    for (var i = 1; i < listArr.length; i++) {
-        var posAr = listArr[i].split(",");
-        var outside = 0;
-        for (var p = 0; p < parseInt(posAr[1]); p++) {
+    const seqLength = wdeGetSeq().length;
+    const listArr = positions.split(";");
+    for (let i = 1; i < listArr.length; i++) {
+        const posAr = listArr[i].split(",");
+        let outside = 0;
+        for (let p = 0; p < parseInt(posAr[1]); p++) {
             // Over the start of a ring it goes on with base 1
-            var curr = (parseInt(posAr[0]) - 1 + p) % seqLength;
+            const curr = (parseInt(posAr[0]) - 1 + p) % seqLength;
             if ((curr < sel[0]) || (curr >= sel[1])) {
                 outside++;
             }
@@ -3510,14 +3540,14 @@ function wdeHasSiteInSel(positions, sel) {
 
 window.wdeDigCutPosFor = wdeDigCutPosFor;
 function wdeDigCutPosFor(enz) {
-    var pureEnz = wdeCleanSeq(enz);
-    var reg = enz.split("/");
-    var retVal = "";
-    var regEx = /[a-zA-Z]/;
-    var pos;
+    const pureEnz = wdeCleanSeq(enz);
+    const reg = enz.split("/");
+    let retVal = "";
+    const regEx = /[a-zA-Z]/;
+    let pos;
     // Get the bracket positions
-    for (var k = 0; k < reg.length; k++) {
-        var line = reg[k].split("(");
+    for (let k = 0; k < reg.length; k++) {
+        const line = reg[k].split("(");
         if (line.length == 2) {
             pos = parseInt(line[1]);
             if (line[0].match(regEx)) {
@@ -3530,7 +3560,7 @@ function wdeDigCutPosFor(enz) {
     }
     // Get the ^ positions
     pos = 0;
-    for (var k = 0; k < enz.length; k++) {
+    for (let k = 0; k < enz.length; k++) {
         if (enz.charAt(k) == "^") {
             retVal += ";" + pos;
             k = enz.length;
@@ -3544,14 +3574,14 @@ function wdeDigCutPosFor(enz) {
 
 window.wdeDigCutPosRev = wdeDigCutPosRev;
 function wdeDigCutPosRev(enz) {
-    var pureEnz = wdeCleanSeq(enz);
-    var reg = enz.split("/");
-    var retVal = "";
-    var regEx = /[a-zA-Z]/;
-    var pos;
+    const pureEnz = wdeCleanSeq(enz);
+    const reg = enz.split("/");
+    let retVal = "";
+    const regEx = /[a-zA-Z]/;
+    let pos;
     // Get the bracket positions
-    for (var k = 0; k < reg.length; k++) {
-        var line = reg[k].split(")");
+    for (let k = 0; k < reg.length; k++) {
+        const line = reg[k].split(")");
         if (line.length == 2) {
             pos = parseInt(line[0]);
             if (line[1].match(regEx)) {
@@ -3564,7 +3594,7 @@ function wdeDigCutPosRev(enz) {
     }
     // Get the ^ positions
     pos = 0;
-    for (var k = enz.length - 1; k >= 0 ; k--) {
+    for (let k = enz.length - 1; k >= 0 ; k--) {
         if (enz.charAt(k) == "^") {
             retVal += ";" + pos;
             k = 0;
@@ -3578,10 +3608,10 @@ function wdeDigCutPosRev(enz) {
 
 window.wdeGetCutPos = wdeGetCutPos;
 function wdeGetCutPos(pos,cutDiff) {
-    var list = cutDiff.split(";");
-    var retVal = "";
-    for (var k = 1; k < list.length; k++) {
-        var i = pos + parseInt(list[k]);
+    const list = cutDiff.split(";");
+    let retVal = "";
+    for (let k = 1; k < list.length; k++) {
+        const i = pos + parseInt(list[k]);
         retVal += ";" + i;
     }
     return retVal;
@@ -3598,8 +3628,8 @@ window.wdeSelFoundCheck = wdeSelFoundCheck;
 function wdeSelFoundCheck() {
     // Every edit forgets the found sites, so search again if something is selected.
     // Returns how much is selected, the own sequence of the user counts like an enzyme
-    var sel = 0;
-    for (var k = 0; k < wdeEnzy.length; k++) {
+    let sel = 0;
+    for (let k = 0; k < wdeEnzy.length; k++) {
         if (wdeEnzy[k][2]) {
             sel++;
         }
@@ -3629,7 +3659,7 @@ function wdeSelEnzymes(checkBox, enzId) {
 
 window.wdeSelREdeselect = wdeSelREdeselect;
 function wdeSelREdeselect() {
-    for (var k = 0; k < wdeEnzy.length; k++) {
+    for (let k = 0; k < wdeEnzy.length; k++) {
         wdeEnzy[k][2] = 0;
     }
     wdeDrawEnzymes();
@@ -3637,14 +3667,14 @@ function wdeSelREdeselect() {
 
 window.wdeSelREselMLE = wdeSelREselMLE;
 function wdeSelREselMLE(sel) {
-    var rsNr = document.getElementById('RESTRICTION_NR').value;
+    const rsNr = document.getElementById('RESTRICTION_NR').value;
     wdeSelREsel(sel, rsNr);
 }
 
 window.wdeSelREsel = wdeSelREsel;
 function wdeSelREsel(sel, rsNr) {
     wdeEnzyFoundCheck();
-    for (var k = 0; k < wdeEnzy.length; k++) {
+    for (let k = 0; k < wdeEnzy.length; k++) {
         if (((sel == "L") && (wdeEnzy[k][3] < rsNr)) ||
             ((sel == "E") && (wdeEnzy[k][3] == rsNr)) ||
             ((sel == "M") && (wdeEnzy[k][3] > rsNr))){
@@ -3656,12 +3686,12 @@ function wdeSelREsel(sel, rsNr) {
 
 window.wdeSelREListDS = wdeSelREListDS;
 function wdeSelREListDS(sel) {
-    var rawList = document.getElementById('RESTRICTION_LIST').value;
-    var regEx = / /g;
-    var list = rawList.replace(regEx, "");
-    var listArr = list.split(",");
-    for (var k = 0; k < wdeEnzy.length; k++) {
-        for (var i = 0; i < listArr.length; i++) {
+    const rawList = document.getElementById('RESTRICTION_LIST').value;
+    const regEx = / /g;
+    const list = rawList.replace(regEx, "");
+    const listArr = list.split(",");
+    for (let k = 0; k < wdeEnzy.length; k++) {
+        for (let i = 0; i < listArr.length; i++) {
             if ((listArr[i].length > 3) && (wdeEnzy[k][0] == listArr[i])){
                 if (sel == "S"){
                     wdeEnzy[k][2] = 1;          
@@ -3676,9 +3706,9 @@ function wdeSelREListDS(sel) {
 
 window.wdeDrawEnzymes = wdeDrawEnzymes;
 function wdeDrawEnzymes() {
-    var enzyDoc = document.getElementById("WDE_enzymes_spacer");
-    var content = '<table border="0">';
-    var row = Math.ceil(wdeEnzy.length / 3);
+    const enzyDoc = document.getElementById("WDE_enzymes_spacer");
+    let content = '<table border="0">';
+    const row = Math.ceil(wdeEnzy.length / 3);
     content += "<tr>";
     content += "<th>Sel</th>";
     content += "<th>&nbsp;&nbsp;Hits</th>";
@@ -3698,14 +3728,14 @@ function wdeDrawEnzymes() {
     
 //  alert(wdeEnzy[1][0] + " - " + wdeEnzy[1][4]);
     
-    for (var i = 0; i < row; i++) {
+    for (let i = 0; i < row; i++) {
         content += "<tr>";
-        var bgRed1 = "";
-        var bgRed2 = "";
-        var bgRed3 = "";
-        var chBx1 = "";
-        var chBx2 = "";
-        var chBx3 = "";
+        let bgRed1 = "";
+        let bgRed2 = "";
+        let bgRed3 = "";
+        let chBx1 = "";
+        let chBx2 = "";
+        let chBx3 = "";
         if (wdeEnzy[i][2] != 0) {
             bgRed1 = ' bgcolor="red"';
             chBx1 = ' checked=""';
@@ -3750,8 +3780,8 @@ function wdeDrawEnzymes() {
 
 window.wdePrintEnzy = wdePrintEnzy;
 function wdePrintEnzy() {
-    var enzyDoc = document.getElementById("WDE_enzymes_spacer");
-    var printWindow = window.open('', '', 'left=0,top=0,width=800,height=600,toolbar=0,scrollbars=0,status=0');
+    const enzyDoc = document.getElementById("WDE_enzymes_spacer");
+    const printWindow = window.open('', '', 'left=0,top=0,width=800,height=600,toolbar=0,scrollbars=0,status=0');
     printWindow.document.write(enzyDoc.innerHTML);
     printWindow.document.close();
     printWindow.focus();
@@ -3763,7 +3793,7 @@ window.wdeDigHasFragments = wdeDigHasFragments;
 function wdeDigHasFragments() {
     // List and gel need fragments, otherwise the user gets a message
     wdeSelFoundCheck();
-    var digArr = wdeDigCleanDigList(wdeCircular);
+    const digArr = wdeDigCleanDigList(wdeFile.circular);
     if (!digArr) {
         // Nothing was selected, this message was already shown
         return false;
@@ -3781,8 +3811,8 @@ function wdeDigList() {
         return;
     }
     document.getElementById("WDE_DIGEST").style.height = "500px";
-    wdeDigUserChoice = "L";
-    window.frames['WDE_DIGEST'].document.body.innerHTML = wdeDigTable(wdeDigCleanDigList(wdeCircular), wdeZeroOne);
+    wdeDig.choice = "L";
+    window.frames['WDE_DIGEST'].document.body.innerHTML = wdeDigTable(wdeDigCleanDigList(wdeFile.circular), wdeView.zeroOne);
     browseTabFunctionality('WDE_digest');
 }
 
@@ -3920,15 +3950,15 @@ function wdeDigAsGelPic() {
         return;
     }
     document.getElementById("WDE_DIGEST").style.height = "500px";
-    wdeDigUserChoice = "G";
-    var retVal = wdeDigCreateSVG();
+    wdeDig.choice = "G";
+    const retVal = wdeDigCreateSVG();
     wdeDigShowSVG(retVal, 750, 450);
 }
 
 window.wdeDigCreateSVG = wdeDigCreateSVG;
 function wdeDigCreateSVG() {
     const marker = wdeDigMarker(document.getElementById('WDE_DIGEST_MARKER').value);
-    return wdeDigGelSVG(wdeDigCleanDigList(wdeCircular), marker, wdeDigVBandBlack);
+    return wdeDigGelSVG(wdeDigCleanDigList(wdeFile.circular), marker, wdeDig.bandsBlack);
 }
 
 window.wdeDigMarker = wdeDigMarker;
@@ -3973,12 +4003,12 @@ function wdeDigGelSVG(fragments, marker, bandsBlack) {
 
 window.wdeDigCleanBands = wdeDigCleanBands;
 function wdeDigCleanBands(arr) {
-    var retArr = [];
-    var lastBandPos = -1;
-    var weight = 0;
-    var count = 0;
-    for (var i = 0; i < arr.length; i++) {
-        var frag = parseInt(arr[i][0]);
+    const retArr = [];
+    let lastBandPos = -1;
+    let weight = 0;
+    let count = 0;
+    for (let i = 0; i < arr.length; i++) {
+        const frag = parseInt(arr[i][0]);
         if (frag > 99) {
             if (frag == lastBandPos) {
                 weight += parseInt(arr[i][5]);
@@ -3987,7 +4017,7 @@ function wdeDigCleanBands(arr) {
                 weight = parseInt(arr[i][5]);
             }
             // Strange Function to get the Position somehow correct
-            var pos = Math.floor( -450 * ( Math.log(frag) / Math.LN10) + 1900);
+            let pos = Math.floor( -450 * ( Math.log(frag) / Math.LN10) + 1900);
             if (pos < 50) {
                 pos = 50;
             }
@@ -4001,7 +4031,7 @@ function wdeDigCleanBands(arr) {
 
 window.wdeDigSVGBand = wdeDigSVGBand;
 function wdeDigSVGBand(xPos,yPos,color) {
-    var retVal = "<line x1='" + xPos + "' y1='" + yPos;
+    let retVal = "<line x1='" + xPos + "' y1='" + yPos;
     retVal += "' x2='" + (xPos + 130) + "' y2='" + yPos;
     retVal += "' style='stroke:rgb(" + color + "," + color + "," + color + ");stroke-width:8' />";
     return retVal; 
@@ -4009,16 +4039,16 @@ function wdeDigSVGBand(xPos,yPos,color) {
 
 window.wdeDigShowSVG = wdeDigShowSVG;
 function wdeDigShowSVG(svg, x, y) {
-    var retVal = svg;
+    let retVal = svg;
     // The SVG becomes an address inside of src="...", % has to be the first
     retVal = retVal.replace(/%/g, "%25");
     retVal = retVal.replace(/&/g, "%26");
     retVal = retVal.replace(/"/g, "%22");
-    var regEx1 = /</g;
+    const regEx1 = /</g;
     retVal = retVal.replace(regEx1, "%3C");
-    var regEx2 = />/g;
+    const regEx2 = />/g;
     retVal = retVal.replace(regEx2, "%3E");
-    var regEx3 = /#/g;
+    const regEx3 = /#/g;
     retVal = retVal.replace(regEx3, "%23");
     retVal = '<img src="data:image/svg+xml,' + retVal;
     retVal += '" alt="Digest-SVG" width="' + x + '" height="' + y +'">';
@@ -4028,27 +4058,27 @@ function wdeDigShowSVG(svg, x, y) {
 
 window.wdeSaveGel = wdeSaveGel;
 function wdeSaveGel() {
-    if (wdeDigUserChoice == "L") {
-        var content = window.frames['WDE_DIGEST'].document.body.innerHTML;
+    if (wdeDig.choice == "L") {
+        let content = window.frames['WDE_DIGEST'].document.body.innerHTML;
         content = "<html>\n<body>\n" + content + "\n</body>\n</html>\n";
-        var fileName = document.getElementById('SEQUENCE_ID').value + "_digest.html";
+        const fileName = document.getElementById('SEQUENCE_ID').value + "_digest.html";
         wdeSaveFile(fileName, content, "html");
     }
-    if ((wdeDigUserChoice == "G") && wdeDigHasFragments()) {
-        var content = wdeDigCreateSVG();
-        var fileName = document.getElementById('SEQUENCE_ID').value + "_gel.svg";
+    if ((wdeDig.choice == "G") && wdeDigHasFragments()) {
+        const content = wdeDigCreateSVG();
+        const fileName = document.getElementById('SEQUENCE_ID').value + "_gel.svg";
         wdeSaveFile(fileName, content, "svg");
     }
-    if ((wdeDigUserChoice == "U") || (wdeDigUserChoice == "M")) {
-        var content = wdeMapSVG(wdeDigUserChoice);
-        var fileName = document.getElementById('SEQUENCE_ID').value + "_map.svg";
+    if ((wdeDig.choice == "U") || (wdeDig.choice == "M")) {
+        const content = wdeMapSVG(wdeDig.choice);
+        const fileName = document.getElementById('SEQUENCE_ID').value + "_map.svg";
         wdeSaveFile(fileName, content[0], "svg");
     } 
 }
 
 window.wdePrintGel = wdePrintGel;
 function wdePrintGel() {
-    var printWindow = window.open('', '', 'left=0,top=0,width=800,height=600,toolbar=0,scrollbars=0,status=0');
+    const printWindow = window.open('', '', 'left=0,top=0,width=800,height=600,toolbar=0,scrollbars=0,status=0');
     printWindow.document.write(window.frames['WDE_DIGEST'].document.body.innerHTML);
     printWindow.document.close();
     printWindow.focus();
@@ -4059,11 +4089,11 @@ function wdePrintGel() {
 window.wdeDigMapDis = wdeDigMapDis;
 function wdeDigMapDis(unique) {
     if (unique == "U") {
-        wdeDigUserChoice = "U";
+        wdeDig.choice = "U";
     } else {
-        wdeDigUserChoice = "M";
+        wdeDig.choice = "M";
     }
-    var retVal = wdeMapSVG(unique);
+    const retVal = wdeMapSVG(unique);
     wdeDigShowSVG(retVal[0], 750, retVal[1]);
     if (retVal[1] > 500) {
          document.getElementById("WDE_DIGEST").style.height = (retVal[1] + 100) + "px";
@@ -4080,16 +4110,16 @@ function wdeMapSVG(unique) {
     const seqLength = wdeGetSeq().length;
     let fragments = [];
     if (wdeSelFoundCheck() > 0) {
-        fragments = wdeDigCleanDigList(wdeCircular);
+        fragments = wdeDigCleanDigList(wdeFile.circular);
     }
     let features = [];
-    if (wdeDigVShowFeatures) {
+    if (wdeDig.showFeatures) {
         features = wdeMapFeatures(wdeFeatures, seqLength);
     }
-    if (wdeCircular) {
-        return wdeMapRing(seqId, seqLength, fragments, features, wdeZeroOne);
+    if (wdeFile.circular) {
+        return wdeMapRing(seqId, seqLength, fragments, features, wdeView.zeroOne);
     } else {
-        return wdeMapLine(seqId, seqLength, fragments, features, wdeZeroOne);
+        return wdeMapLine(seqId, seqLength, fragments, features, wdeView.zeroOne);
     }
 }
 
@@ -4410,7 +4440,7 @@ window.wdeMapLineShape = wdeMapLineShape;
 function wdeMapLineShape(feature, from, to, y) {
     // A part of a feature below the line, 15 high, the head of an arrow is 39 high
     if (feature.isBox) {
-        let retVal = "<rect x='" + from + "' y='" + y + "' width='" + (to - from) + "' height='15' style='fill:";
+        const retVal = "<rect x='" + from + "' y='" + y + "' width='" + (to - from) + "' height='15' style='fill:";
         return retVal + feature.color + ";stroke:" + feature.color + ";stroke-width:5;' />";
     }
     let points = [];
@@ -4428,23 +4458,23 @@ window.wdeTransInSel = wdeTransInSel;
 function wdeTransInSel() {
     // Works from the main tab and from the translate tab
     wdeKeepSelection();
-    var sel = wdeMainSel;
+    const sel = wdeView.selected;
     if (!sel || (sel[0] == sel[1])) {
         alert("No sequence selected!\n\nSelect a part of the sequence on the main tab.");
         return;
     }
-    wdeVTransDNA = wdeGetSeq().substring(sel[0], sel[1]);
-    wdeVTransDNACirc = 0;
-    wdeVTransDNAStart = sel[0];
+    wdeTrans.seq = wdeGetSeq().substring(sel[0], sel[1]);
+    wdeTrans.circular = 0;
+    wdeTrans.start = sel[0];
     wdeSelTransTable();
     browseTabFunctionality('WDE_translate');
 }
 
 window.wdeTransInAll = wdeTransInAll;
 function wdeTransInAll() {
-    wdeVTransDNA = wdeGetSeq();
-    wdeVTransDNACirc = wdeCircular;
-    wdeVTransDNAStart = 0;
+    wdeTrans.seq = wdeGetSeq();
+    wdeTrans.circular = wdeFile.circular;
+    wdeTrans.start = 0;
     wdeSelTransTable();
     browseTabFunctionality('WDE_translate');
 }
@@ -4452,9 +4482,9 @@ function wdeTransInAll() {
 window.wdeDrawGeneticCode = wdeDrawGeneticCode;
 function wdeDrawGeneticCode() {
     // Populate the Code Selection
-    var select = document.getElementById('WDE_TRANS_CODE');
-    for (var k = 0; k < wdeTranslate.length; k++) {
-        var option = document.createElement( 'option' );
+    const select = document.getElementById('WDE_TRANS_CODE');
+    for (let k = 0; k < wdeTranslate.length; k++) {
+        const option = document.createElement( 'option' );
         option.value = k;
         option.text = wdeTranslate[k][0];
         if (k == 0) {
@@ -4468,13 +4498,13 @@ function wdeDrawGeneticCode() {
 
 window.wdeSelTransCode = wdeSelTransCode;
 function wdeSelTransCode() {
-    wdeVTransCode = document.getElementById("WDE_TRANS_CODE").value;
+    wdeTrans.code = document.getElementById("WDE_TRANS_CODE").value;
     wdeSelTransTable();
 }
 
 window.wdeSelTransTable = wdeSelTransTable;
 function wdeSelTransTable() {
-    document.getElementById("WDE_translate_spacer").innerHTML = wdeTransCodeTable(wdeVTransCode, wdeVTransLetter);
+    document.getElementById("WDE_translate_spacer").innerHTML = wdeTransCodeTable(wdeTrans.code, wdeTrans.letter);
     wdeTransDrawFrame();
 }
 
@@ -4537,29 +4567,29 @@ function wdeTransCodeTable(code, letter) {
 window.wdeTransDrawFrame = wdeTransDrawFrame;
 function wdeTransDrawFrame() {
     // Shows the proteins of all frames or the list of the ORFs
-    const seq = wdeVTransDNA;
+    const seq = wdeTrans.seq;
     if (seq.length < 1) {
         window.frames['WDE_TRANS'].document.body.innerHTML = "";
         return;
     }
     // Number of the first translated base
-    let firstNr = wdeVTransOrfStart;
-    if (wdeVTransOrfStart == 2) {
-        firstNr = wdeVTransDNAStart + wdeZeroOne;
+    let firstNr = wdeTrans.orfStart;
+    if (wdeTrans.orfStart == 2) {
+        firstNr = wdeTrans.start + wdeView.zeroOne;
     }
-    const frames = wdeTransFrames(seq, wdeVTransDNACirc, wdeVTransCode, wdeVTransLetter);
+    const frames = wdeTransFrames(seq, wdeTrans.circular, wdeTrans.code, wdeTrans.letter);
     let retVal = "";
-    if (wdeVTransOrfView) {
+    if (wdeTrans.orfView) {
         // The ORFs are named after the sequence, without spaces
         let seqName = document.getElementById('SEQUENCE_ID').value.trim().replace(/\s+/g, "_");
         if (seqName == "") {
             seqName = "ORF";
         }
         const minSize = document.getElementById('ORF_AS_NR').value;
-        const orfs = wdeTransSortOrfs(wdeTransFindOrfs(frames, seq.length, wdeVTransDNACirc), wdeVTransOrfSortSize);
+        const orfs = wdeTransSortOrfs(wdeTransFindOrfs(frames, seq.length, wdeTrans.circular), wdeTrans.orfSortSize);
         retVal = wdeTransOrfText(orfs, seqName, minSize, firstNr);
     } else {
-        retVal = wdeTransFrameText(seq, frames, wdeVTransDNACirc, wdeVTransFrameNr, wdeVTransRevComp, firstNr);
+        retVal = wdeTransFrameText(seq, frames, wdeTrans.circular, wdeTrans.frameNr, wdeTrans.revComp, firstNr);
     }
     window.frames['WDE_TRANS'].document.body.innerHTML = "<pre>" + retVal + "</pre>";
 }
@@ -4834,22 +4864,22 @@ function wdeTransHmlPart(codons) {
 
 window.wdeSaveTrans = wdeSaveTrans;
 function wdeSaveTrans() {
-    var content = window.frames['WDE_TRANS'].document.body.innerHTML;
-    if (wdeVTransOrfView) {
+    let content = window.frames['WDE_TRANS'].document.body.innerHTML;
+    if (wdeTrans.orfView) {
         // The plain text, the names can contain characters like < and &
         content = window.frames['WDE_TRANS'].document.body.textContent;
-        var fileName = document.getElementById('SEQUENCE_ID').value + "_translation.fa";
+        const fileName = document.getElementById('SEQUENCE_ID').value + "_translation.fa";
         wdeSaveFile(fileName, content, "text");
     } else {
         content = "<html>\n<body>\n" + content + "\n</body>\n</html>\n";
-        var fileName = document.getElementById('SEQUENCE_ID').value + "_translation.html";
+        const fileName = document.getElementById('SEQUENCE_ID').value + "_translation.html";
         wdeSaveFile(fileName, content, "html");
     }
 };
 
 window.wdePrintTrans = wdePrintTrans;
 function wdePrintTrans() {
-    var printWindow = window.open('', '', 'left=0,top=0,width=800,height=600,toolbar=0,scrollbars=0,status=0');
+    const printWindow = window.open('', '', 'left=0,top=0,width=800,height=600,toolbar=0,scrollbars=0,status=0');
     printWindow.document.write(window.frames['WDE_TRANS'].document.body.innerHTML);
     printWindow.document.close();
     printWindow.focus();
@@ -4864,7 +4894,7 @@ function wdePrintTrans() {
 // Functions for the code table and translation
 window.wdeNumberToBase = wdeNumberToBase;
 function wdeNumberToBase(seq){
-    var retSeq = "";
+    let retSeq = "";
     switch (seq) {
         case 0: retSeq = "U";
             break;
@@ -4880,7 +4910,7 @@ function wdeNumberToBase(seq){
 
 window.wdeBaseToNumber = wdeBaseToNumber;
 function wdeBaseToNumber(seq){
-    var retSeq = 0;
+    let retSeq = 0;
     switch (seq) {
         case "U": retSeq = 0;
             break;
@@ -4904,28 +4934,28 @@ function wdeBaseToNumber(seq){
 
 window.wdeTranslateTripToAs = wdeTranslateTripToAs;
 function wdeTranslateTripToAs(one, two, tre, bas){
-    var a = wdeBaseToNumber(one);
-    var b = wdeBaseToNumber(two);
-    var c = wdeBaseToNumber(tre);    
-    var pos = a * 16 + b *4 + c;
+    const a = wdeBaseToNumber(one);
+    const b = wdeBaseToNumber(two);
+    const c = wdeBaseToNumber(tre);
+    const pos = a * 16 + b *4 + c;
     return wdeTranslate[bas][1].charAt(pos);
 }
 
 window.wdeTranslateTripToStart = wdeTranslateTripToStart;
 function wdeTranslateTripToStart(one, two, tre, bas){
-    var a = wdeBaseToNumber(one);
-    var b = wdeBaseToNumber(two);
-    var c = wdeBaseToNumber(tre);    
-    var pos = a * 16 + b *4 + c;
+    const a = wdeBaseToNumber(one);
+    const b = wdeBaseToNumber(two);
+    const c = wdeBaseToNumber(tre);
+    const pos = a * 16 + b *4 + c;
     return wdeTranslate[bas][2].charAt(pos);
 }
 
 // Translates single letter code to tree letter code
 window.wdeProteinOneThree = wdeProteinOneThree;
 function wdeProteinOneThree(seqIn){
-    var seq = seqIn.toLowerCase();
-    var retSeq = "";
-    for (var i = 0; i < seq.length ; i++) {
+    const seq = seqIn.toLowerCase();
+    let retSeq = "";
+    for (let i = 0; i < seq.length ; i++) {
         switch (seq.charAt(i)) {
             case "g": retSeq += "Gly";
                 break;
@@ -4981,8 +5011,8 @@ function wdeProteinOneThree(seqIn){
 // if every base it stands for is allowed by the site: r fits r, d, v and n
 window.wdeRetAmbiqutyOnly = wdeRetAmbiqutyOnly;
 function wdeRetAmbiqutyOnly(seq){
-    var retSeq = "";
-    for (var i = 0; i < seq.length ; i++) {
+    let retSeq = "";
+    for (let i = 0; i < seq.length ; i++) {
         switch (seq.charAt(i)) {
             case "a": retSeq += "a";
                 break;
@@ -5055,8 +5085,8 @@ function wdeRetAmbiqutyOnly(seq){
 
 window.wdeReverseComplement = wdeReverseComplement;
 function wdeReverseComplement(seq){
-    var revComp = "";
-    for (var i = seq.length; i >= 0 ; i--) {
+    let revComp = "";
+    for (let i = seq.length; i >= 0 ; i--) {
         switch (seq.charAt(i)) {
             case "a": revComp += "t";
                 break;
@@ -5129,24 +5159,24 @@ function wdeReverseComplement(seq){
 
 window.wdeSetDamDcmMeth = wdeSetDamDcmMeth;
 function wdeSetDamDcmMeth() {
-    var dam = ["AlwI","BcgI","BclI","BsaBI","BspDI","BspEI",
-               "BspHI","ClaI","DpnII","EciI","HphI","Hpy188I",
-               "Hpy188III","MboI","MboII","NdeII","NruI","TaqI",
-               "XbaI"];
-    var dcm = ["Acc65I","AlwNI","ApaI","Asp718I","AvaII","BsaI",
-               "EaeI","MscI","NlaIV","PflMI","PpuMI","PspGI","PspOMI",
-               "Sau96I","ScrFI","SexAI","StuI","StyD4I"];
-    var isDam;
-    var isDcm;
-    for (var k = 0; k < wdeEnzy.length; k++) {
+    const dam = ["AlwI","BcgI","BclI","BsaBI","BspDI","BspEI",
+                 "BspHI","ClaI","DpnII","EciI","HphI","Hpy188I",
+                 "Hpy188III","MboI","MboII","NdeII","NruI","TaqI",
+                 "XbaI"];
+    const dcm = ["Acc65I","AlwNI","ApaI","Asp718I","AvaII","BsaI",
+                 "EaeI","MscI","NlaIV","PflMI","PpuMI","PspGI","PspOMI",
+                 "Sau96I","ScrFI","SexAI","StuI","StyD4I"];
+    let isDam;
+    let isDcm;
+    for (let k = 0; k < wdeEnzy.length; k++) {
         isDam = false;
         isDcm = false;
-        for (var i = 0; i < dam.length; i++) {
+        for (let i = 0; i < dam.length; i++) {
             if (dam[i] == wdeEnzy[k][0]){
                 isDam = true;
             }
         }
-        for (var i = 0; i < dcm.length; i++) {
+        for (let i = 0; i < dcm.length; i++) {
             if (dcm[i] == wdeEnzy[k][0]){
                 isDcm = true;
             }
@@ -5199,10 +5229,10 @@ function wdeSwitchButton(id, sel, current, values, texts) {
 
 window.wdeTGCircularLinear = wdeTGCircularLinear;
 function wdeTGCircularLinear(sel){
-    const before = wdeCircular;
-    wdeCircular = wdeSwitchButton("wdeCircularButton", sel, wdeCircular, [1, 0], ["Circular", "Linear"]);
+    const before = wdeFile.circular;
+    wdeFile.circular = wdeSwitchButton("wdeCircularButton", sel, wdeFile.circular, [1, 0], ["Circular", "Linear"]);
     // Only a ring has sites over its start, so what was found has to be searched again
-    const changed = (wdeCircular != before);
+    const changed = (wdeFile.circular != before);
     if (changed && (wdeEnzy[0][3] != "-")) {
         wdeFindRE();
     }
@@ -5213,11 +5243,11 @@ function wdeTGCircularLinear(sel){
 
 window.wdeTGDamDcm = wdeTGDamDcm;
 function wdeTGDamDcm(sel) {
-    const before = wdeDamDcmSel;
-    wdeDamDcmSel = wdeNextValue(sel, wdeDamDcmSel, [1, 0]);
-    document.getElementById("WDE_DAM_DCM").checked = (wdeDamDcmSel == 1);
+    const before = wdeDig.damDcm;
+    wdeDig.damDcm = wdeNextValue(sel, wdeDig.damDcm, [1, 0]);
+    document.getElementById("WDE_DAM_DCM").checked = (wdeDig.damDcm == 1);
     // Methylation decides which sites can be cut, so what was found has to be searched again
-    const changed = (wdeDamDcmSel != before);
+    const changed = (wdeDig.damDcm != before);
     if (changed && (wdeEnzy[0][3] != "-")) {
         wdeFindRE();
     }
@@ -5225,8 +5255,8 @@ function wdeTGDamDcm(sel) {
 
 window.wdeTGDigGelBandBlack = wdeTGDigGelBandBlack;
 function wdeTGDigGelBandBlack(sel,rPaint){
-    wdeDigVBandBlack = wdeSwitchButton("WDE_DIG_BAND_BLACK", sel, wdeDigVBandBlack, [1, 0],
-                                       ["Simulate Bands Density", "Draw Bands Black"]);
+    wdeDig.bandsBlack = wdeSwitchButton("WDE_DIG_BAND_BLACK", sel, wdeDig.bandsBlack, [1, 0],
+                                        ["Simulate Bands Density", "Draw Bands Black"]);
     if (rPaint) {
         wdeDigAsGelPic();
     }
@@ -5234,17 +5264,17 @@ function wdeTGDigGelBandBlack(sel,rPaint){
 
 window.wdeTGDigShowFeatures = wdeTGDigShowFeatures;
 function wdeTGDigShowFeatures(sel,rPaint){
-    wdeDigVShowFeatures = wdeSwitchButton("WDE_DIG_SHOW_FEATURES", sel, wdeDigVShowFeatures, [1, 0],
+    wdeDig.showFeatures = wdeSwitchButton("WDE_DIG_SHOW_FEATURES", sel, wdeDig.showFeatures, [1, 0],
                                           ["Hide Features", "Show Features"]);
     if (rPaint) {
-        wdeDigMapDis(wdeDigUserChoice);
+        wdeDigMapDis(wdeDig.choice);
     }
 }
 
 window.wdeTGFeaturesTransp = wdeTGFeaturesTransp;
 function wdeTGFeaturesTransp(sel,rPaint){
-    wdeVFeatTransp = wdeSwitchButton("wdeFeatTransparent", sel, wdeVFeatTransp, [1, 0],
-                                     ["Solid Features", "Transparent Features"]);
+    wdeView.transparent = wdeSwitchButton("wdeFeatTransparent", sel, wdeView.transparent, [1, 0],
+                                          ["Solid Features", "Transparent Features"]);
     if (rPaint) {
         wdeRepaint();
     }
@@ -5252,7 +5282,7 @@ function wdeTGFeaturesTransp(sel,rPaint){
 
 window.wdeTGOrfSort = wdeTGOrfSort;
 function wdeTGOrfSort(sel,rPaint){
-    wdeVTransOrfSortSize = wdeSwitchButton("wdeTransOrfSortButton", sel, wdeVTransOrfSortSize, [1, 0],
+    wdeTrans.orfSortSize = wdeSwitchButton("wdeTransOrfSortButton", sel, wdeTrans.orfSortSize, [1, 0],
                                            ["Sort ORFs by Position", "Sort ORFs by Size"]);
     if (rPaint) {
         wdeSelTransTable();
@@ -5261,7 +5291,7 @@ function wdeTGOrfSort(sel,rPaint){
 
 window.wdeTGOrfView = wdeTGOrfView;
 function wdeTGOrfView(sel,rPaint){
-    wdeVTransOrfView = wdeSwitchButton("wdeTransOrfViewButton", sel, wdeVTransOrfView, [1, 0],
+    wdeTrans.orfView = wdeSwitchButton("wdeTransOrfViewButton", sel, wdeTrans.orfView, [1, 0],
                                        ["View Frame Translation", "View ORF List"]);
     if (rPaint) {
         wdeSelTransTable();
@@ -5270,7 +5300,7 @@ function wdeTGOrfView(sel,rPaint){
 
 window.wdeTGTransFrameNr = wdeTGTransFrameNr;
 function wdeTGTransFrameNr(sel,rPaint){
-    wdeVTransFrameNr = wdeSwitchButton("wdeTransFrameNrButton", sel, wdeVTransFrameNr, [6, 3, 1],
+    wdeTrans.frameNr = wdeSwitchButton("wdeTransFrameNrButton", sel, wdeTrans.frameNr, [6, 3, 1],
                                        ["6 Frame", "3 Frame", "1 Frame"]);
     if (rPaint) {
         wdeSelTransTable();
@@ -5279,7 +5309,7 @@ function wdeTGTransFrameNr(sel,rPaint){
 
 window.wdeTGTransOrfStart = wdeTGTransOrfStart;
 function wdeTGTransOrfStart(sel,rPaint){
-    wdeVTransOrfStart = wdeSwitchButton("wdeTransOrfStartButton", sel, wdeVTransOrfStart, [2, 0, 1],
+    wdeTrans.orfStart = wdeSwitchButton("wdeTransOrfStartButton", sel, wdeTrans.orfStart, [2, 0, 1],
                                         ["Seq", "0", "1"]);
     if (rPaint) {
         wdeSelTransTable();
@@ -5288,7 +5318,7 @@ function wdeTGTransOrfStart(sel,rPaint){
 
 window.wdeTGTransRevComp = wdeTGTransRevComp;
 function wdeTGTransRevComp(sel,rPaint){
-    wdeVTransRevComp = wdeSwitchButton("wdeTransRevCompButton", sel, wdeVTransRevComp, [1, 0], ["Yes", "No"]);
+    wdeTrans.revComp = wdeSwitchButton("wdeTransRevCompButton", sel, wdeTrans.revComp, [1, 0], ["Yes", "No"]);
     if (rPaint) {
         wdeSelTransTable();
     }
@@ -5296,7 +5326,7 @@ function wdeTGTransRevComp(sel,rPaint){
 
 window.wdeTGTransTreeOne = wdeTGTransTreeOne;
 function wdeTGTransTreeOne(sel,rPaint){
-    wdeVTransLetter = wdeSwitchButton("wdeTransTreeOneButton", sel, wdeVTransLetter, [1, 0],
+    wdeTrans.letter = wdeSwitchButton("wdeTransTreeOneButton", sel, wdeTrans.letter, [1, 0],
                                       ["3 Letter Code", "1 Letter Code"]);
     if (rPaint) {
         wdeSelTransTable();
@@ -5311,7 +5341,7 @@ function wdeTGUserSel(sel) {
 
 window.wdeTGViewNumbers = wdeTGViewNumbers;
 function wdeTGViewNumbers(sel,rPaint){
-    wdeNumbers = wdeNextValue(sel, wdeNumbers, [1, 0]);
+    wdeView.numbers = wdeNextValue(sel, wdeView.numbers, [1, 0]);
     if (rPaint) {
         wdeRepaint();
     }
@@ -5319,7 +5349,7 @@ function wdeTGViewNumbers(sel,rPaint){
 
 window.wdeTGViewZeroOne = wdeTGViewZeroOne;
 function wdeTGViewZeroOne(sel,rPaint){
-    wdeZeroOne = wdeSwitchButton("cmdZeroOneButton", sel, wdeZeroOne, [1, 0], ["1", "0"]);
+    wdeView.zeroOne = wdeSwitchButton("cmdZeroOneButton", sel, wdeView.zeroOne, [1, 0], ["1", "0"]);
     if (rPaint) {
         wdeRepaint();
         wdeFeatFocRepaint();
@@ -5328,20 +5358,20 @@ function wdeTGViewZeroOne(sel,rPaint){
 
 window.wdeUpdateButtonsToDef = wdeUpdateButtonsToDef;
 function wdeUpdateButtonsToDef() {
-    wdeTGCircularLinear(wdeCircular);
-    wdeTGDamDcm(wdeDamDcmSel);
-    wdeTGDigGelBandBlack(wdeDigVBandBlack,0);
-    wdeTGDigShowFeatures(wdeDigVShowFeatures,0);
-    wdeTGFeaturesTransp(wdeVFeatTransp, 0);
-    wdeTGOrfSort(wdeVTransOrfSortSize,0);
-    wdeTGOrfView(wdeVTransOrfView,0);
-    wdeTGTransFrameNr(wdeVTransFrameNr,0);
-    wdeTGTransOrfStart(wdeVTransOrfStart,0);
-    wdeTGTransRevComp(wdeVTransRevComp,0);
-    wdeTGTransTreeOne(wdeVTransLetter,0);
+    wdeTGCircularLinear(wdeFile.circular);
+    wdeTGDamDcm(wdeDig.damDcm);
+    wdeTGDigGelBandBlack(wdeDig.bandsBlack,0);
+    wdeTGDigShowFeatures(wdeDig.showFeatures,0);
+    wdeTGFeaturesTransp(wdeView.transparent, 0);
+    wdeTGOrfSort(wdeTrans.orfSortSize,0);
+    wdeTGOrfView(wdeTrans.orfView,0);
+    wdeTGTransFrameNr(wdeTrans.frameNr,0);
+    wdeTGTransOrfStart(wdeTrans.orfStart,0);
+    wdeTGTransRevComp(wdeTrans.revComp,0);
+    wdeTGTransTreeOne(wdeTrans.letter,0);
     wdeTGUserSel(wdeUser[2]);
-    wdeTGViewNumbers(wdeNumbers,0);
-    wdeTGViewZeroOne(wdeZeroOne,0);
+    wdeTGViewNumbers(wdeView.numbers,0);
+    wdeTGViewZeroOne(wdeView.zeroOne,0);
 }
 
 window.wdeCleanInputFields = wdeCleanInputFields;
@@ -5354,7 +5384,7 @@ function wdeCleanInputFields() {
 
 window.wdeLoadSampleFile = wdeLoadSampleFile;
 function wdeLoadSampleFile() {
-    var sampleSeq = "LOCUS       SYNPBR322               4361 bp    DNA     circular SYN 30-SEP-2008\n" +
+    const sampleSeq = "LOCUS       SYNPBR322               4361 bp    DNA     circular SYN 30-SEP-2008\n" +
     "DEFINITION  pBR322\n" +
     "ACCESSION   J01749 K00005 L08654 M10282 M10283 M10286 M10356 M10784 M10785\n" +
     "            M10786 M33694 V01119\n" +
