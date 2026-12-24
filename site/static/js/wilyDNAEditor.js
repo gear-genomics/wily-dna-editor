@@ -34,7 +34,7 @@
 // OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 // Set here the Version
-const wdeVVersion = "1.4.1";
+const wdeVVersion = "1.5.0";
 
 // Link to Primer3Plus
 const uploadTargetP3P = "https://www.primer3plus.com/primer3plus/api/v1/upload";
@@ -4114,7 +4114,7 @@ function wdeMapSVG(unique) {
     }
     let features = [];
     if (wdeDig.showFeatures) {
-        features = wdeMapFeatures(wdeFeatures, seqLength);
+        features = wdeMapFeatures(wdeFeatures, seqLength, wdeFile.circular);
     }
     if (wdeFile.circular) {
         return wdeMapRing(seqId, seqLength, fragments, features, wdeView.zeroOne);
@@ -4127,11 +4127,16 @@ function wdeMapSVG(unique) {
 // text at y needs the space from y - 40 to y + 20
 
 window.wdeMapFeatures = wdeMapFeatures;
-function wdeMapFeatures(features, seqLength) {
+function wdeMapFeatures(features, seqLength, circular) {
     // The features that are shown on the map. size is the number of bases of all parts together
     const shown = [];
     for (let k = 0; k < features.length; k++) {
-        const location = wdeFECleanPos(features[k][1]);
+        let counted = features[k][1];
+        if (circular) {
+            // join(390..400,1..10) over the start of a ring of 400 bases is 390..410 here
+            counted = wdeLocOverStart(features[k][1], seqLength);
+        }
+        const location = wdeFECleanPos(counted);
         if ((features[k][9] == 0) || (location == "")) {
             continue;
         }
@@ -4163,12 +4168,18 @@ function wdeMapFeatures(features, seqLength) {
             // It would only cover the whole map
             continue;
         }
+        // The last base for the name, 10 and not 410
+        let lastInRing = last;
+        if (counted != features[k][1]) {
+            lastInRing -= seqLength;
+        }
         shown.push({
             name: features[k][2],
             parts: parts,
             size: size,
             first: first,
             last: last,
+            lastInRing: lastInRing,
             color: wdeFinFeatureColor(features, k)[0],
             isBox: (features[k][6] == "box"),
             isReverse: /complement\(.+\)/.test(features[k][1])
@@ -4179,7 +4190,7 @@ function wdeMapFeatures(features, seqLength) {
 
 window.wdeMapName = wdeMapName;
 function wdeMapName(feature, zeroOne) {
-    return feature.name + "(" + (feature.first - 1 + zeroOne) + ".." + (feature.last - 1 + zeroOne) + ")";
+    return feature.name + "(" + (feature.first - 1 + zeroOne) + ".." + (feature.lastInRing - 1 + zeroOne) + ")";
 }
 
 window.wdeMapPart = wdeMapPart;
@@ -4215,6 +4226,44 @@ function wdeMapText(x, y, color, anchor, content) {
     return retVal + wdeEscapeHTML(content) + "</text>";
 }
 
+window.wdeMapWrap = wdeMapWrap;
+function wdeMapWrap(name, letters) {
+    // A name with more letters is cut into lines, at spaces and in front of its bases like (1..20)
+    if (name.length <= letters) {
+        return [name];
+    }
+    const lines = [""];
+    const add = function(text, gap) {
+        const last = lines.length - 1;
+        if (lines[last] == "") {
+            lines[last] = text;
+        } else if (lines[last].length + gap.length + text.length <= letters) {
+            lines[last] += gap + text;
+        } else {
+            lines.push(text);
+        }
+    };
+    let bases = "";
+    const basesFound = /\(\d+\.\.\d+\)$/.exec(name);
+    if (basesFound) {
+        bases = basesFound[0];
+        name = name.substring(0, basesFound.index);
+    }
+    for (let word of name.split(" ")) {
+        while (word.length > letters) {
+            add(word.substring(0, letters), " ");
+            word = word.substring(letters);
+        }
+        if (word != "") {
+            add(word, " ");
+        }
+    }
+    if (bases != "") {
+        add(bases, "");
+    }
+    return lines;
+}
+
 window.wdeMapPolyline = wdeMapPolyline;
 function wdeMapPolyline(points, color, fill) {
     // points are pairs of x and y
@@ -4234,8 +4283,17 @@ window.wdeMapRing = wdeMapRing;
 function wdeMapRing(seqId, seqLength, fragments, features, zeroOne) {
     // The map of a circular sequence. The names of cuts and features stand around the ring
     let retVal = "<circle cx='0' cy='0' r='450' stroke='black' stroke-width='6' fill='white' />";
-    retVal += wdeMapText(0, -70, "black", "middle", seqId);
-    retVal += wdeMapText(0, 70, "black", "middle", seqLength + " bp");
+    // The name in the middle has space for 30 letters and 5 lines
+    const title = wdeMapWrap(seqId, 30);
+    if (title.length > 5) {
+        title.length = 5;
+        title[4] = title[4].substring(0, 27) + "...";
+    }
+    const halfTitle = 25 * (title.length - 1);
+    for (let k = 0; k < title.length; k++) {
+        retVal += wdeMapText(0, 50 * k - 70 - halfTitle, "black", "middle", title[k]);
+    }
+    retVal += wdeMapText(0, 70 + halfTitle, "black", "middle", seqLength + " bp");
     const marks = [];
     for (const fragment of fragments) {
         marks.push({ place: fragment[2], name: (fragment[2] - 1 + zeroOne) + " " + fragment[1], color: "#000000" });
@@ -4256,7 +4314,11 @@ function wdeMapRing(seqId, seqLength, fragments, features, zeroOne) {
             }
             retVal += wdeMapRingShape(feature, from, to);
         }
-        const place = Math.floor((feature.first + feature.last) / 2);
+        let place = Math.floor((feature.first + feature.last) / 2);
+        if (place > seqLength) {
+            // Behind the start of the ring
+            place -= seqLength;
+        }
         const angle = 2 * Math.PI * place / seqLength;
         retVal += wdeMapPolyline([wdeMapPoint(430, angle), wdeMapPoint(455, angle)], feature.color, "none");
         marks.push({ place: place, name: wdeMapName(feature, zeroOne), color: feature.color });
@@ -4312,7 +4374,7 @@ function wdeMapRingNames(marks, seqLength) {
         mark.quarter = Math.min(3, Math.floor(4 * mark.place / seqLength));
     }
     marks.sort(wdeMapSortMarks);
-    // In every quarter the names begin at the middle and go up (-1) or down (1), every one needs 50
+    // In every quarter the names begin at the middle and go up (-1) or down (1), every line needs 50
     const lastY = [60, -10, -10, 60];
     const directions = [-1, 1, 1, -1];
     let top = -500;
@@ -4322,15 +4384,18 @@ function wdeMapRingNames(marks, seqLength) {
         const direction = directions[mark.quarter];
         const angle = 2 * Math.PI * mark.place / seqLength;
         const [x, ringY] = wdeMapPoint(500, angle);
+        // The map ends at 1000, a letter is 24 wide. y is the middle of all lines of the name
+        const lines = wdeMapWrap(mark.name, Math.floor((970 - Math.abs(x)) / 24));
+        const half = 25 * (lines.length - 1);
         let y = ringY;
-        if (y * direction < lastY[mark.quarter] * direction + 50) {
-            y = lastY[mark.quarter] + 50 * direction;
+        if (y * direction < lastY[mark.quarter] * direction + 50 + half) {
+            y = lastY[mark.quarter] + (50 + half) * direction;
         }
-        lastY[mark.quarter] = y;
+        lastY[mark.quarter] = y + half * direction;
         if ((mark.quarter == 0) || (mark.quarter == 3)) {
-            top = Math.min(top, y);
+            top = Math.min(top, y - half);
         } else {
-            bottom = Math.max(bottom, y);
+            bottom = Math.max(bottom, y + half);
         }
         // The first two quarters are on the right side
         let side = -1;
@@ -4340,7 +4405,9 @@ function wdeMapRingNames(marks, seqLength) {
             anchor = "begin";
         }
         retVal += wdeMapPolyline([wdeMapPoint(450, angle), wdeMapPoint(475, angle), [x, y], [x + 20 * side, y]], mark.color, "none");
-        retVal += wdeMapText(x + 30 * side, y + 10, mark.color, anchor, mark.name);
+        for (let k = 0; k < lines.length; k++) {
+            retVal += wdeMapText(x + 30 * side, y - half + 50 * k + 10, mark.color, anchor, lines[k]);
+        }
     }
     return [retVal, top, bottom];
 }
@@ -4376,8 +4443,10 @@ function wdeMapLine(seqId, seqLength, fragments, features, zeroOne) {
         return Math.round(1250 * base / seqLength - 750);
     }
     let retVal = "<line x1='-750' y1='200' x2='500' y2='200' style='stroke:rgb(0,0,0);stroke-width:8' />";
-    retVal += wdeMapText(-125, 270, "black", "middle", seqId + " (" + zeroOne + ".." + (seqLength - 1 + zeroOne) + ")");
-    let top = -700;
+    const title = seqId + " (" + zeroOne + ".." + (seqLength - 1 + zeroOne) + ")";
+    const halfTitle = 25 * title.length / 2;
+    retVal += wdeMapText(wdeMapInside(-125 - halfTitle, title) + halfTitle, 270, "black", "middle", title);
+    let top = 200;
     let bottom = 300;
     const cutRows = [-1500];
     for (const fragment of fragments.slice(0).sort(wdeDigSortPos)) {

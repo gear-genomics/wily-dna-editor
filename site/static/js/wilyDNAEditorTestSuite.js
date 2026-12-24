@@ -448,6 +448,14 @@ function wdeTestAll() {
     wdeTestAddToOutput(testName + " - ");
     wdeTestOutComp(wdeTestDataString_097(), wdeTestLibraryRing(), "No", testName, downloadDiff);
 
+    testName = "Long names and free space on the maps";
+    wdeTestAddToOutput(testName + " - ");
+    wdeTestOutComp(wdeTestDataString_098(), wdeTestMapNames(), "No", testName, downloadDiff);
+
+    testName = "Features over the start of a ring on the map";
+    wdeTestAddToOutput(testName + " - ");
+    wdeTestOutComp(wdeTestDataString_099(), wdeTestMapOverStart(), "No", testName, downloadDiff);
+
     wdeSelREdeselect();
     wdeTGUserSel(0);
 
@@ -3127,6 +3135,113 @@ function wdeTestLibraryRing() {
     wdeTGCircularLinear(1);
     wdeFeatureLib = library;
     wdeLibFocUpdate(-1);
+    return out;
+}
+
+window.wdeTestMapNames = wdeTestMapNames;
+function wdeTestMapNames() {
+    // The maps go from -1000 to 1000 and a letter is 24 wide. On the ring a name that would go over the edge is cut
+    // into lines, and also a title without space in the middle
+    const show = function(svg, what) {
+        // The height of the picture, then every text with its start, its end and its height
+        const map = new DOMParser().parseFromString(svg, "image/svg+xml");
+        const view = map.documentElement.getAttribute("viewBox").split(" ");
+        let lines = what + ", from " + view[1] + " to " + (Number(view[1]) + Number(view[3])) + "\n";
+        for (const text of map.getElementsByTagName("text")) {
+            const width = 24 * text.textContent.length;
+            let start = Number(text.getAttribute("x"));
+            if (text.getAttribute("text-anchor") == "middle") {
+                start -= width / 2;
+            }
+            if (text.getAttribute("text-anchor") == "end") {
+                start -= width;
+            }
+            lines += "  " + text.textContent + ": " + start + " to " + (start + width) + " at " + text.getAttribute("y") + "\n";
+        }
+        return lines;
+    };
+    const features = [["gene","1..3","a name at the top of the ring that is too long for one line","U","D","D","D","","",1],
+                      ["gene","90..110","a name that is much too long for one line","U","D","D","D","","",1],
+                      ["gene","125..127","a second long name","U","D","D","D","","",1],
+                      ["gene","197..199","a name at the bottom that is also too long for one line","U","D","D","D","","",1],
+                      ["gene","290..310","short","U","D","D","D","","",1],
+                      ["gene","295..315","anextremelylongnamewithoutanyspace","U","D","D","D","","",1]];
+    wdeSelREdeselect();
+    wdeTGUserSel(0);
+    wdeTGDigShowFeatures(1, 0);
+    wdeTGCircularLinear(1);
+    wdeTestLoadSeq("A very long name for a new gene that needs two lines", "acgt".repeat(100), features);
+    let out = show(wdeMapSVG('S')[0], "Ring");
+    wdeTestLoadSeq("word ".repeat(40), "acgt".repeat(100), []);
+    out += show(wdeMapSVG('S')[0], "Ring with a title of 200 letters");
+    // Without cuts nothing is above the line at 200, the first name of a cut is at 150
+    wdeTGCircularLinear(0);
+    wdeTestLoadSeq("y".repeat(67), "acgt".repeat(100), []);
+    out += show(wdeMapSVG('S')[0], "Line without cuts, long title");
+    wdeTestFindSites("ac".repeat(47) + "GAATTC", ["EcoRI"]);
+    document.getElementById('SEQUENCE_ID').value = "short";
+    out += show(wdeMapSVG('S')[0], "Line with one cut");
+    wdeTGCircularLinear(1);
+    return out;
+}
+
+window.wdeTestMapOverStart = wdeTestMapOverStart;
+function wdeTestMapOverStart() {
+    // In a ring of 400 bases base 1 comes behind base 400. Every feature is alone on its map
+    const draw = function(location) {
+        wdeTestLoadSeq("Ring", "acgt".repeat(100), [["gene",location,"gene","U","D","D","D","","",1]]);
+        return new DOMParser().parseFromString(wdeMapSVG('S')[0], "image/svg+xml");
+    };
+    const lastText = function(map) {
+        const texts = map.getElementsByTagName("text");
+        return texts[texts.length - 1];
+    };
+    const basesTo = function(point) {
+        // The number of bases from the top of the ring to a point like "0,-450"
+        const [x, y] = point.split(/[ ,]/).map(Number);
+        const turn = Math.atan2(x, -y) / (2 * Math.PI);
+        return (Math.round(400 * turn) + 400) % 400;
+    };
+    const show = function(location) {
+        const map = draw(location);
+        const lines = map.getElementsByTagName("polyline");
+        if (lines.length == 0) {
+            return "  " + location + ": not on the map\n";
+        }
+        let shown = "  " + location + ":";
+        for (const path of map.getElementsByTagName("path")) {
+            // The first and the fourth point of an arrow are its ends
+            const points = path.getAttribute("d").match(/-?\d+ -?\d+(?= [ALZ])/g);
+            shown += " from " + basesTo(points[0]) + " to " + basesTo(points[3]) + ",";
+        }
+        // The second line goes from the ring to the name
+        const name = lastText(map);
+        shown += " " + name.textContent + " at " + basesTo(lines[1].getAttribute("points").split(" ")[0]);
+        // On the left side of the ring a name ends at its line
+        if (name.getAttribute("text-anchor") == "end") {
+            return shown + " left\n";
+        } else {
+            return shown + " right\n";
+        }
+    };
+    wdeSelREdeselect();
+    wdeTGUserSel(0);
+    wdeTGDigShowFeatures(1, 0);
+    wdeTGCircularLinear(1);
+    let out = "Ring:\n";
+    for (const location of ["join(390..400,1..10)", "complement(join(390..400,1..30))", "join(complement(1..30),complement(390..400))",
+                            "join(380..395,25..40)", "join(300..340,390..400,1..20)", "join(395..400,1)", "join(400,1..9)",
+                            "20..60", "join(200..400,1..199)", "1..400"]) {
+        out += show(location);
+    }
+    out += "Index from 0:\n";
+    wdeTGViewZeroOne(0, 0);
+    out += show("join(390..400,1..10)");
+    wdeTGViewZeroOne(1, 0);
+    // A line has no start to go over
+    wdeTGCircularLinear(0);
+    out += "Line:\n  " + lastText(draw("join(380..395,25..40)")).textContent + "\n";
+    wdeTGCircularLinear(1);
     return out;
 }
 
@@ -12941,11 +13056,13 @@ function wdeTestDataString_022() {
     var str = "<img src=\"data:image/svg+xml,%3Csvg xmlns='http:/" +
     "/www.w3.org/2000/svg' viewBox='-1000 -950 2000 1830'%3E%3Cci" +
     "rcle cx='0' cy='0' r='450' stroke='black' stroke-width='6' f" +
-    "ill='white' /%3E%3Ctext x='0' y='-70' font-family='Courier' " +
+    "ill='white' /%3E%3Ctext x='0' y='-95' font-family='Courier' " +
     "font-size='40' fill='black' text-anchor='middle'%3EHepatitis" +
-    " B Virus, complete sequence.%3C/text%3E%3Ctext x='0' y='70' " +
-    "font-family='Courier' font-size='40' fill='black' text-ancho" +
-    "r='middle'%3E3182 bp%3C/text%3E%3Cpath d='M 309 -299 A 430 4" +
+    " B Virus, complete%3C/text%3E%3Ctext x='0' y='-45' font-fami" +
+    "ly='Courier' font-size='40' fill='black' text-anchor='middle" +
+    "'%3Esequence.%3C/text%3E%3Ctext x='0' y='95' font-family='Co" +
+    "urier' font-size='40' fill='black' text-anchor='middle'%3E31" +
+    "82 bp%3C/text%3E%3Cpath d='M 309 -299 A 430 4" +
     "30 0 1 1 -246 -353 L -257 -369 L -219 -358 L -223 -320 L -23" +
     "5 -336 A 410 410 0 1 0 295 -285 Z' style='fill:%23ff3333;str" +
     "oke:%23ff3333;stroke-width:5;' /%3E%3Cpolyline points='-55,4" +
@@ -13177,11 +13294,13 @@ window.wdeTestDataString_023 = wdeTestDataString_023;
 function wdeTestDataString_023() {
     var str = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='-" +
     "1000 -950 2000 1830'><circle cx='0' cy='0' r='450' stroke='b" +
-    "lack' stroke-width='6' fill='white' /><text x='0' y='-70' fo" +
+    "lack' stroke-width='6' fill='white' /><text x='0' y='-95' fo" +
     "nt-family='Courier' font-size='40' fill='black' text-anchor=" +
-    "'middle'>Hepatitis B Virus, complete sequence.</text><text x" +
-    "='0' y='70' font-family='Courier' font-size='40' fill='black" +
-    "' text-anchor='middle'>3182 bp</text><path d='M 309 -299 A 4" +
+    "'middle'>Hepatitis B Virus, complete</text><text x='0' y='-4" +
+    "5' font-family='Courier' font-size='40' fill='black' text-an" +
+    "chor='middle'>sequence.</text><text x='0' y='95' font-family" +
+    "='Courier' font-size='40' fill='black' text-anchor='middle'>" +
+    "3182 bp</text><path d='M 309 -299 A 4" +
     "30 430 0 1 1 -246 -353 L -257 -369 L -219 -358 L -223 -320 L" +
     " -235 -336 A 410 410 0 1 0 295 -285 Z' style='fill:#ff3333;s" +
     "troke:#ff3333;stroke-width:5;' /><polyline points='-55,426 -" +
@@ -13583,11 +13702,13 @@ window.wdeTestDataString_025 = wdeTestDataString_025;
 function wdeTestDataString_025() {
     var str = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='-" +
     "1000 -950 2000 1830'><circle cx='0' cy='0' r='450' stroke='b" +
-    "lack' stroke-width='6' fill='white' /><text x='0' y='-70' fo" +
+    "lack' stroke-width='6' fill='white' /><text x='0' y='-95' fo" +
     "nt-family='Courier' font-size='40' fill='black' text-anchor=" +
-    "'middle'>Hepatitis B Virus, complete sequence.</text><text x" +
-    "='0' y='70' font-family='Courier' font-size='40' fill='black" +
-    "' text-anchor='middle'>3182 bp</text><polyline points='446,-" +
+    "'middle'>Hepatitis B Virus, complete</text><text x='0' y='-4" +
+    "5' font-family='Courier' font-size='40' fill='black' text-an" +
+    "chor='middle'>sequence.</text><text x='0' y='95' font-family" +
+    "='Courier' font-size='40' fill='black' text-anchor='middle'>" +
+    "3182 bp</text><polyline points='446,-" +
     "60 471,-63 496,-66 516,-66' style='stroke:#000000;stroke-wid" +
     "th:5;fill:none' /><text x='526' y='-56' font-family='Courier" +
     "' font-size='40' fill='#000000' text-anchor='begin'>728 MfeI" +
@@ -20465,7 +20586,8 @@ function wdeTestDataString_052() {
     var str = 'Circular map:\n' +
     'Seq A&B <C> "D" 50% - black\n' +
     '60 bp - black\n' +
-    'A&B <C> "D" 50%(11..30) - #ff3333\n' +
+    'A&B <C> "D" 50% - #ff3333\n' +
+    '(11..30) - #ff3333\n' +
     '5\'->3\' <E>(41..50) - #FF0000\n' +
     'three(52..58) - #6464ff\n' +
     'Linear map:\n' +
@@ -20948,7 +21070,8 @@ function wdeTestDataString_076() {
     "Map:\n" +
     "Sites - black\n" +
     "29 bp - black\n" +
-    "7 my;site,1 <b> & x(1) - #000000\n" +
+    "7 my;site,1 <b> & - #000000\n" +
+    "x(1) - #000000\n" +
     "16 EcoRI(1) - #000000\n" +
     "Linear map:\n" +
     "Sites (1..29) - black\n" +
@@ -21424,6 +21547,61 @@ function wdeTestDataString_097() {
     "  gap: complement(join(12..14,18..20,1..5))\n" +
     "  over: join(16..20,1..5)\n" +
     "Annotated as linear: 0 features\n";
+    return str;
+}
+
+window.wdeTestDataString_098 = wdeTestDataString_098;
+function wdeTestDataString_098() {
+    var str = "Ring, from -630 to 620\n" +
+    "  A very long name for a new: -312 to 312 at -95\n" +
+    "  gene that needs two lines: -300 to 300 at -45\n" +
+    "  400 bp: -72 to 72 at 95\n" +
+    "  a name at the top of the ring that is: 46 to 934 at -515\n" +
+    "  too long for one line(1..3): 46 to 694 at -465\n" +
+    "  a name that is much: 530 to 986 at 50\n" +
+    "  too long for one: 530 to 914 at 100\n" +
+    "  line(90..110): 530 to 842 at 150\n" +
+    "  a second long name: 489 to 921 at 200\n" +
+    "  (125..127): 489 to 729 at 250\n" +
+    "  a name at the bottom that is also too: 46 to 934 at 485\n" +
+    "  long for one line(197..199): 46 to 694 at 535\n" +
+    "  short(290..310): -890 to -530 at 10\n" +
+    "  anextremelylongname: -984 to -528 at -140\n" +
+    "  withoutanyspace: -888 to -528 at -90\n" +
+    "  (295..315): -768 to -528 at -40\n" +
+    "Ring with a title of 200 letters, from -600 to 600\n" +
+    "  word word word word word word: -348 to 348 at -170\n" +
+    "  word word word word word word: -348 to 348 at -120\n" +
+    "  word word word word word word: -348 to 348 at -70\n" +
+    "  word word word word word word: -348 to 348 at -20\n" +
+    "  word word word word word wo...: -360 to 360 at 30\n" +
+    "  400 bp: -72 to 72 at 170\n" +
+    "Line without cuts, long title, from 100 to 400\n" +
+    "  yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy (1..400): -952 to 872 at 270\n" +
+    "Line with one cut, from 0 to 400\n" +
+    "  short (1..100): -293 to 43 at 270\n" +
+    "  95 EcoRI(1): 428 to 692 at 150\n" +
+    "  100 End: 490 to 658 at 100\n";
+    return str;
+}
+
+window.wdeTestDataString_099 = wdeTestDataString_099;
+function wdeTestDataString_099() {
+    var str = "Ring:\n" +
+    "  join(390..400,1..10): from 389 to 9, gene(390..10) at 0 left\n" +
+    "  complement(join(390..400,1..30)): from 389 to 29, gene(390..30) at 10 right\n" +
+    "  join(complement(1..30),complement(390..400)): from 389 to 29, gene(390..30) at 10 right\n" +
+    "  join(380..395,25..40): from 379 to 394, from 24 to 39, gene(380..40) at 10 right\n" +
+    "  join(300..340,390..400,1..20): from 299 to 339, from 389 to 19, gene(300..20) at 360 left\n" +
+    "  join(395..400,1): from 394 to 0, gene(395..1) at 398 left\n" +
+    "  join(400,1..9): from 399 to 8, gene(400..9) at 4 right\n" +
+    "  20..60: from 19 to 59, gene(20..60) at 40 right\n" +
+    "  join(200..400,1..199): not on the map\n" +
+    "  1..400: not on the map\n" +
+    "Index from 0:\n" +
+    "  join(390..400,1..10): from 389 to 9, gene(389..9) at 0 left\n" +
+    "Line:\n" +
+    "  gene(25..395)\n";
     return str;
 }
 
