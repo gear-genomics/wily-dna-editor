@@ -1,5 +1,9 @@
 #!/usr/local/bin/perl -w
 
+# The first step to a new array_features_curated.txt: makes a table with all feature keys, but without colors.
+# Reads features_def.txt, the feature table of INSDC, and writes array_features.txt, both in the current directory.
+# The colors and shapes have to be filled in by hand. Attention: Create_Array_from_Features.pl writes the same file.
+
 use strict;
 use warnings;
 

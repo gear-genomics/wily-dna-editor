@@ -1,5 +1,10 @@
 #!/usr/local/bin/perl -w
 
+# Makes the function wdePopulateEnzmes() of wilyDNAEditor.js, the table of the restriction enzymes.
+# Reads allenz.txt from REBASE (http://rebase.neb.com) and writes array_temp.txt, both in the current directory.
+# Every enzyme has eight numbered lines there. Used are <1> the name, <5> the site with its cuts and <7> the letters
+# of the companies that sell it.
+
 use strict;
 use warnings;
 

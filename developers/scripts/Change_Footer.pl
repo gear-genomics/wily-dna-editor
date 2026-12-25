@@ -1,3 +1,6 @@
+# Copies an HTML page and puts another line in the place of the line <div id="WDE_footer">. The pages of today have
+# another footer (wde_footer_bar), so they are only copied.
+
 use strict;
 use warnings;
 

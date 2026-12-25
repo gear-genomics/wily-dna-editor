@@ -1,5 +1,9 @@
 #!/usr/local/bin/perl -w
 
+# Makes the function wdePopulateTranslation() of wilyDNAEditor.js, the table of the genetic codes.
+# Reads gc.prt from NCBI and writes array_trans.txt, both in the current directory.
+# The first code is not in the file: the standard code with ATG as the only start codon.
+
 use strict;
 use warnings;
 
@@ -59,7 +63,7 @@ foreach (@arr) {
             $trans = "";
             $start = "";
         }
-        # Just to be save:
+        # Just to be save: wdeTranslateTripToAs() finds a codon by its number, so the order of the bases has to stay
         if ($_ =~ /Base1/) {
             if ( $_ ne "  -- Base1  TTTTTTTTTTTTTTTTCCCCCCCCCCCCCCCCAAAAAAAAAAAAAAAAGGGGGGGGGGGGGGGG") {
                 print "Alert: $name Base 1 Error\n";

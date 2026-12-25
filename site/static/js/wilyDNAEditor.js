@@ -33,13 +33,34 @@
 // (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 // OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-// Set here the Version
+// The whole program of the Wily DNA Editor, index.html only has its fields and buttons.
+// The file code_introduction.md explains how it works.
+//
+// Lines like "// ----- Undo -----" divide the program into sections. The comment at the start of a function tells
+// what it does. The line window.name = name in front of it says that it is global: the test suite calls the
+// functions by these names, so they have to stay.
+//
+// Words in the names and comments:
+//   main field     the sequence on the main tab, the iframe WDE_RTF
+//   feature        a described part of the sequence like a gene. Its tag is the name that is shown
+//   location, loc  the place of a feature as text like complement(join(1..20,40..60)), always counted from 1
+//   site, RE, RS   where a restriction enzyme (RE) binds, the restriction site (RS)
+//   cut            where it cuts, as the number of bases in front of this place
+//   ring           a circular sequence. Behind its last base comes the first one again: "over the start"
+//   ORF            open reading frame, a part that can be a protein, from a start codon to the next stop codon
+//   AS             amino acid
+//   TG             in names: toggle, switches a button to its next value
+//   Foc            in names: focus, the feature that is chosen on its tab
+
+// Set here the version, and also in about.html and behind ?v= in index.html
 const wdeVVersion = "1.5.0";
 
 // Link to Primer3Plus
 const uploadTargetP3P = "https://www.primer3plus.com/primer3plus/api/v1/upload";
 
-// Everything Wily has to remember stands here, what belongs together in one object
+// ----- State: everything Wily has to remember -----
+// What belongs together stands in one object. Functions that calculate get these values as parameters, only those
+// behind buttons and events read them here
 
 // The open file, the names are the same as in wdeParseGenBank() and wdeGenBankText()
 //   name:     from the LOCUS line, with the spaces behind it
@@ -119,40 +140,39 @@ let wdeFeatureLib = [];
 // [][3] = tag source
 //           U = user supplied
 //           E = extracted from feature
+//           D = the user pressed "Set Default", the same as E
 // [][4] = forward color (D for default)
 // [][5] = reverse color (D for default)
-// [][6] = draw shape (D for default)
-//           A = arrow
-//           B = box
-// [][7] = Note with wde tags stripped 
-// [][8] = all other qualifiers
+// [][6] = draw shape: arrow, box or D for default, that is an arrow
+// [][7] = Note with wde tags stripped, like /note="text"
+// [][8] = all other qualifiers, the lines of the file with \n behind each. In a typed text the last \n can be missing
 // [][9] = 1 show feature / 0 hide feature
 // [][10] = sequence if used in library function
 const wdeEnzy = [];
 // [][0] = name
 // [][1] = sequence
 // [][2] = Selected
-// [][3] = Number of occurences in sequence
-// [][4] = Positions, always counted from 1
+// [][3] = Number of occurences in sequence, "-" before the search
+// [][4] = Positions, always counted from 1. The text ;11,6;40,6 means two sites of 6 bases at 11 and 40
 // [][5] = Dam/Dcm:
 //       N = no Dam/Dcm
 //       A = Dam
 //       C = Dcm
 //       D = Dam and Dcm
-// [][6] = Cut positions in forward
+// [][6] = Cut positions in forward. The text ;11;40 means two cuts behind 11 and 40 bases
 let wdeUser = [];
 // same as wdeEnzy[] with the user seq
 
 // Tables that never change, the functions wdePopulate...() at the end of this file fill them
 const wdeTranslate = [];
 // [][0] = name
-// [][1] = translation
-// [][2] = start
+// [][1] = translation, one letter for each of the 64 codons, see wdeTranslateTripToAs()
+// [][2] = start, the same with M for every start codon
 const wdeFeatColor = [];
 // [][0] = key
 // [][1] = forward color
 // [][2] = reverse color
-// [][3] = shape
+// [][3] = shape, not used: the map draws every feature without an own shape as arrow
 const wdeFeatRegColor = [];
 // same as wdeFeatColor[] for the classes of regulatory features
 
@@ -160,12 +180,16 @@ const wdeFeatRegColor = [];
 let testInstr = 0; // 1 = its script is loaded
 let wdeInTestRun = 0; // 1 = it is running, then saving gives the text back instead of a file
 
+// ----- Start and tabs -----
+
+// The program starts when the browser has read the page
 document.addEventListener("DOMContentLoaded", function() {
   wdeActivateStartup();
   wdeCountUp();
   browseTabFunctionality('WDE_main_tab');
 });
 
+// The sequence is only in the memory of this page, so the browser asks before it closes or reloads it
 window.addEventListener("beforeunload", function(e) {
   const seq = wdeGetSeq();
   if (seq != "") {
@@ -174,9 +198,9 @@ window.addEventListener("beforeunload", function(e) {
   }
 });
 
-// Display Functions
 window.browseTabFunctionality = browseTabFunctionality;
 function browseTabFunctionality(tab) {
+  // Opens a tab and hides all others, tab is the id of its div
   wdeKeepSelection();
   browseTabSelect(tab,'WDE_sel_main_tab','WDE_main_tab');
   browseTabSelect(tab,'WDE_sel_restriction_sites','WDE_restriction_sites');
@@ -192,6 +216,8 @@ function browseTabFunctionality(tab) {
 }
 
 function browseTabSelect(sel,btn,tab) {
+  // Shows one tab if it is the chosen one (sel), else hides it. btn is the id of its button in the menu. The button
+  // of the open tab lies over the line below, so both look like one piece
   const button = document.getElementById(btn);
   const tabField = document.getElementById(tab);
   if (sel == tab) {
@@ -218,8 +244,14 @@ function wdeKeepSelection() {
     }
 }
 
+// ----- Load the test suite -----
+
 window.wdeLoadTestSeq = wdeLoadTestSeq;
 function wdeLoadTestSeq(size) {
+    // The buttons for developers on the tab Settings. size is SF or LF for the small or large FASTA test sequence, SG
+    // or LG for the GenBank ones, TG compares the sequence with the large GenBank one, TA runs all tests. All this is
+    // in the script of the test suite. It is loaded now and needs some time, so its functions are called again and
+    // again until they are there
     window.frames['WDE_TEST_OUT'].document.body.innerHTML = "<pre>\nLoading Test Scripts...\n</pre>";
     wdeLoadTestScripts();
     if (size == "SF") {
@@ -245,6 +277,8 @@ function wdeLoadTestSeq(size) {
 
 window.wdeKeepTryingFunction = wdeKeepTryingFunction;
 function wdeKeepTryingFunction(funct, cont) {
+    // Calls the function with the name funct, cont are its parameters as text. While the script is loading this
+    // fails, then it tries again
     try {
         eval(funct + "(" + cont + ");");
     } 
@@ -255,6 +289,8 @@ function wdeKeepTryingFunction(funct, cont) {
 
 window.wdeKeepTryingAllTests = wdeKeepTryingAllTests;
 function wdeKeepTryingAllTests() {
+    // The same for wdeTestAll(), but only the error that it does not exist yet leads to the next try. Safari has
+    // other words for it than the other browsers. Every other error is shown
     try {
         wdeTestAll();
     } 
@@ -272,6 +308,7 @@ function wdeKeepTryingAllTests() {
 
 window.wdeLoadTestScripts = wdeLoadTestScripts;
 function wdeLoadTestScripts() {
+    // Adds the script of the test suite to the page, but only once
     if (testInstr == 0) {
         const scriptBlock = document.createElement('script');
         scriptBlock.setAttribute("type","text/javascript");
@@ -281,8 +318,13 @@ function wdeLoadTestScripts() {
     }
 }
 
+// ----- Connect the page with the program -----
+
 window.wdeDetectBorwser = wdeDetectBorwser;
 function wdeDetectBorwser() {
+    // Returns edge, firefox, chrome or safari. The order counts: Edge also calls itself Chrome and Safari, and Chrome
+    // also Safari. The Edge of today writes Edg without e, so it is found as chrome. That is right, it saves files in
+    // the same way
     const browser = window.navigator.userAgent.toLowerCase();
     if (browser.indexOf("edge") != -1) {
         return "edge";
@@ -300,8 +342,6 @@ function wdeDetectBorwser() {
     return browser;
 }
 
-// Wily Functions
-
 // Usage counter, one call per page load, sends only the version
 // (see cgi_bin/wdeStatisticsCountOne.cgi)
 window.wdeCountUp = wdeCountUp;
@@ -314,7 +354,9 @@ function wdeCountUp(){
 
 window.wdeActivateStartup = wdeActivateStartup;
 function wdeActivateStartup(){
-    window.frames['WDE_RTF'].document.designMode = 'On';
+    // Connects the fields and lists with their functions, fills the tables and draws everything once. The order
+    // counts: the lists need the tables, and the stored settings take the place of the start values
+    window.frames['WDE_RTF'].document.designMode = 'On'; // The user can write into this iframe
     window.frames['WDE_RTF'].document.body.setAttribute("spellcheck", "false");
     wdeUser = ["User_Seq", "AGC^MGCT", 0 , "-", "", "N", ""];
     wdeUpdateButtonsToDef();
@@ -539,6 +581,7 @@ function wdeFeatListClickEvent(e) {
 
 window.wdeLibListClickEvent = wdeLibListClickEvent;
 function wdeLibListClickEvent(e) {
+    // Selects an entry of the library
     const cell = e.target.closest('[data-library]');
     if (cell) {
         wdeLibFocUpdate(Number(cell.dataset.library));
@@ -547,14 +590,18 @@ function wdeLibListClickEvent(e) {
 
 window.wdeEnzyClickEvent = wdeEnzyClickEvent;
 function wdeEnzyClickEvent(e) {
+    // The check boxes in the table of the enzymes
     const checkBox = e.target.closest('[data-enzyme]');
     if (checkBox) {
         wdeSelEnzymes(checkBox, Number(checkBox.dataset.enzyme));
     }
 }
 
+// ----- Settings -----
+
 window.wdeSaveSetFile = wdeSaveSetFile;
 function wdeSaveSetFile() {
+    // Saves the settings as text file, wdeLoadSetFile() reads it again
     const content = wdeSettingsToString();
     const fileName = "Wily_DNA_Editor_Settings.txt";
     wdeSaveFile(fileName, content, "text");
@@ -620,6 +667,7 @@ function wdeStoreSetting(setting) {
 
 window.wdeLoadLocalStorage = wdeLoadLocalStorage;
 function wdeLoadLocalStorage(){
+    // Takes over what the browser has kept from the last time. What was never stored keeps its start value
     for (const setting of wdeSettings) {
         const value = localStorage.getItem(setting.key);
         if (value !== null) {
@@ -631,6 +679,7 @@ function wdeLoadLocalStorage(){
 
 window.wdeLoadFeatureLibData = wdeLoadFeatureLibData;
 function wdeLoadFeatureLibData(){
+    // Reads the library from the browser. "Reload Library" does it again, because another window can have changed it
     const ret = localStorage.getItem("wde_FeatureLibData");
     if (ret !== null) {
         wdeFeatureLib = JSON.parse(ret);
@@ -645,6 +694,7 @@ function wdeStoreFeatureLibData() {
 }
 
 function getHtmlTagValue(tag) {
+  // The value of any field of the page as text, a check box gives 1 or 0. null if there is no such field
   const pageElement = document.getElementById(tag);
   if (pageElement !== null) {
     const tagName = pageElement.tagName.toLowerCase();
@@ -673,6 +723,8 @@ function getHtmlTagValue(tag) {
 
 window.wdeLoadSetFile = wdeLoadSetFile;
 function wdeLoadSetFile(f){
+    // Reads the settings file that the user has chosen, f is the event of the file field. The browser reads a file in
+    // the background and calls onload when it is ready
     const file = f.target.files[0];
     if (file) { // && file.type.match("text/*")) {
         const reader = new FileReader();
@@ -690,6 +742,7 @@ function wdeLoadSetFile(f){
 
 window.wdeSettingsToString = wdeSettingsToString;
 function wdeSettingsToString(){
+    // The text of a settings file, one line like RESel=2 for every setting
     let txt = "";
     for (const setting of wdeSettings) {
         txt += setting.name + "=" + wdeGetSetting(setting) + "\n";
@@ -699,6 +752,7 @@ function wdeSettingsToString(){
 
 window.wdeStringToSettings = wdeStringToSettings;
 function wdeStringToSettings(txt){
+    // Takes over the lines of a settings file. Unknown names are skipped, missing ones stay as they are
     const lines = txt.replace(/\r\n/g, "\n").split("\n");
     for (const line of lines) {
         // Only the first = separates, the value can contain more
@@ -718,6 +772,7 @@ function wdeStringToSettings(txt){
 
 window.wdeResetInterface = wdeResetInterface;
 function wdeResetInterface(){
+    // Gives all settings their start value, also for the next start
     for (const setting of wdeSettings) {
         wdeSetSetting(setting, setting.start);
         wdeStoreSetting(setting);
@@ -726,11 +781,17 @@ function wdeResetInterface(){
 
 window.wdeDeleteLocalStorage = wdeDeleteLocalStorage;
 function wdeDeleteLocalStorage(){
+    // Deletes all that the browser keeps for this web address: the settings and the library, also of older versions
     localStorage.clear(); 
 }
 
+// ----- Sequence and selection in the main field -----
+// The sequence stands in wdeFile.seq, the main field only shows it. The browser knows a selection as places in the
+// HTML, with numbers, spaces and colors in between. Here it is [start, end], see wdeGetSelBases()
+
 window.wdeGetSeq = wdeGetSeq;
 function wdeGetSeq(){
+    // The only way to read the sequence, the text of the main field also has numbers and spaces
     return wdeFile.seq;
 }
 
@@ -754,7 +815,8 @@ function wdeGetSelBases(){
 
 window.wdeRangeBases = wdeRangeBases;
 function wdeRangeBases(range){
-    // The same numbers for any range of the main field
+    // The same numbers for any range of the main field: takes the text from its start up to both ends of the range and
+    // counts the bases in it
     const doc = window.frames['WDE_RTF'].document;
     const before = doc.createRange();
     before.selectNodeContents(doc.body);
@@ -784,6 +846,7 @@ function wdeSetSelBases(start, end, keepView){
     if (last) {
         range.setEnd(last[0], last[1] + 1);
     } else if (first) {
+        // end is 0, so this is the cursor in front of the first base
         range.setEnd(first[0], first[1]);
     }
     if (first && (start < end)) {
@@ -845,6 +908,8 @@ function wdeFindBase(number){
     return place;
 }
 
+// ----- Change the sequence -----
+
 window.wdeReplaceBases = wdeReplaceBases;
 function wdeReplaceBases(start, end, bases){
     // Replaces the bases behind start up to end, start and end are the same as in wdeGetSelBases().
@@ -880,9 +945,14 @@ function wdeFinishEdit(seq, sel, keepView){
     }
 }
 
+// ----- Undo -----
+// A state is a copy of the sequence, the features and the selection. Nobody has to know how to take a change back,
+// the state from before it is shown again
+
 window.wdeKeepState = wdeKeepState;
 function wdeKeepState(){
-    // Has to be called before every change of the sequence or the features, it is one step for undo
+    // Has to be called before every change of the sequence or the features, it is one step for undo.
+    // The last 200 are kept, and after a new change there is nothing to do again
     wdeStates.undo.push(wdeCopyState());
     if (wdeStates.undo.length > 200) {
         wdeStates.undo.shift();
@@ -892,7 +962,7 @@ function wdeKeepState(){
 
 window.wdeCopyState = wdeCopyState;
 function wdeCopyState(){
-    // The columns are described at wdeStates.undo
+    // The columns are described at wdeStates. The features are copied, because some changes write into the list itself
     const features = [];
     for (let k = 0; k < wdeFeatures.length; k++) {
         features[k] = wdeFeatures[k].slice(0);
@@ -902,17 +972,20 @@ function wdeCopyState(){
 
 window.wdeForgetStates = wdeForgetStates;
 function wdeForgetStates(){
+    // Empties both lists, a new file can not be taken back
     wdeStates.undo = [];
     wdeStates.redo = [];
 }
 
 window.wdeUndo = wdeUndo;
 function wdeUndo(){
+    // Takes the last change back
     wdeMoveState(wdeStates.undo, wdeStates.redo);
 }
 
 window.wdeRedo = wdeRedo;
 function wdeRedo(){
+    // Does the change again that was taken back last
     wdeMoveState(wdeStates.redo, wdeStates.undo);
 }
 
@@ -969,13 +1042,19 @@ function wdeKeyDownEvent(e) {
     }
 }
 
+// ----- Main field: draw it again, clipboard and keyboard -----
+// The browser must not change the text of the main field itself, the sequence and the features would not follow. So
+// these functions stop the browser and do the change with wdeReplaceBases()
+
 window.wdeRepaint = wdeRepaint;
 function wdeRepaint(){
+    // Draws the main field again, after a change of its colors or numbers
     wdeSetSeq(wdeGetSeq());
 }
 
 window.wdeCopyEvent  = wdeCopyEvent ;
 function wdeCopyEvent (e) {
+    // Only the bases go into the clipboard, without the numbers and spaces between them
     e.stopPropagation();
     e.preventDefault();
     const selection = wdeCleanSeq(window.frames['WDE_RTF'].getSelection().toString());
@@ -984,6 +1063,7 @@ function wdeCopyEvent (e) {
 
 window.wdeCutEvent  = wdeCutEvent ;
 function wdeCutEvent (e) {
+    // The selected bases go into the clipboard and are deleted
     e.stopPropagation();
     e.preventDefault();
     const sel = wdeGetSelBases();
@@ -996,6 +1076,8 @@ function wdeCutEvent (e) {
 
 window.wdePasteEvent  = wdePasteEvent ;
 function wdePasteEvent (e) {
+    // Puts the bases from the clipboard in the place of the selection. The text can be a FASTA file, then it is the
+    // sequence of the first entry
     e.stopPropagation();
     e.preventDefault();
     let clipText = wdeFirstEntry(e.clipboardData.getData('text/plain'), ">", "FASTA");
@@ -1045,7 +1127,8 @@ function wdeInputEvent(e) {
     const field = wdeCleanSeq(window.frames['WDE_RTF'].document.body.innerHTML);
     const sel = wdeGetSelBases() || [0, 0];
     const shorter = Math.min(seq.length, field.length);
-    // Number of equal bases at the end, up to the cursor, then at the start
+    // Number of equal bases at the end, up to the cursor, then at the start. The cursor stands behind the new bases:
+    // if the user writes an A into AAA, only the cursor tells which one is new
     let atEnd = 0;
     while ((atEnd < shorter) && (atEnd < field.length - sel[1]) &&
            (seq.charAt(seq.length - 1 - atEnd) == field.charAt(field.length - 1 - atEnd))) {
@@ -1084,8 +1167,12 @@ function wdeBasesToDelete(e, sel) {
     return [sel[0], Math.min(sel[1] + 1, wdeGetSeq().length)];
 }
 
+// ----- Primer3Plus and new window -----
+
 window.wdeSendP3P = wdeSendP3P;
 function wdeSendP3P(){
+  // Sends the sequence and its name to Primer3Plus. They are sent as a form, so the answer of the server opens as
+  // page in a new tab. Primer3Plus warns about every field it does not know
   const form = document.createElement("form");
   form.setAttribute("method", "post");
   form.setAttribute("action", uploadTargetP3P);
@@ -1109,12 +1196,16 @@ function wdeSendP3P(){
 
 window.wdeNewWindow = wdeNewWindow;
 function wdeNewWindow(){
+    // Opens a second Wily without a sequence
     const win = window.open("index.html", '_blank');
     win.focus();
 }
 
+// ----- Read files -----
+
 window.wdeLoadFile = wdeLoadFile;
 function wdeLoadFile(f){
+    // Opens the file that the user has chosen, f is the event of the file field, see wdeLoadSetFile()
     const file = f.target.files[0];
     if (file) { // && file.type.match("text/*")) {
         const reader = new FileReader();
@@ -1152,6 +1243,8 @@ function wdeEmptyFile() {
 
 window.wdeReadFile = wdeReadFile;
 function wdeReadFile(text, fileName) {
+    // Takes over a GenBank file, a FASTA file or plain bases, and forgets the file from before. Returns the text with
+    // the sequence, the caller cleans it and gives it to wdeSetSeq()
     wdeForgetStates();
     wdeCleanInputFields();
     wdeFeatures = [];
@@ -1237,6 +1330,7 @@ function wdeParseGenBank(text) {
                 header += line + "\n";
             }
         } else if (part == "features") {
+            // The columns of the format: a key begins in column 6, its location and the qualifiers in column 22
             const key = line.substring(5, 21);
             const value = line.substring(21);
             if (/[A-Za-z]/.test(key)) {
@@ -1311,6 +1405,9 @@ function wdeParseLocus(line) {
 
 window.wdeProcessGenebank = wdeProcessGenebank;
 function wdeProcessGenebank(feat) {
+    // Completes the features from wdeParseGenBank(). GenBank has no place for colors, shapes and names set by the
+    // user, so Wily writes them into the note, see wdeGenBankNote(). They are taken out of it here. All other
+    // features get their name from a qualifier
     for (let k = 0; k < feat.length; k++) {
         // Some files write join(complement(),complement())
         if (/^(join|order)\(complement\(/.test(feat[k][1])) {
@@ -1387,6 +1484,9 @@ function wdeProcessGenebank(feat) {
 
 window.wdeGenebankExtractNote = wdeGenebankExtractNote;
 function wdeGenebankExtractNote(featStr) {
+    // Takes the note out of the qualifiers of a feature and returns [note, qualifiers]. In the qualifiers a spacer
+    // keeps its place, wdeGenBankFeature() puts the note back there. Several notes become one, and "" inside of a
+    // note is a single "
     let retVal = "";
     let noteVal = "";
     let inNote = 0;
@@ -1433,6 +1533,7 @@ function wdeGenebankExtractNote(featStr) {
 
 window.wdeLoadLibFile = wdeLoadLibFile;
 function wdeLoadLibFile(f){
+    // The same as wdeLoadFile() for the library, which only reads GenBank files
     const file = f.target.files[0];
     if (file) { // && file.type.match("text/*")) {
         const reader = new FileReader();
@@ -1470,6 +1571,10 @@ function wdeReadLibFile(text) {
     wdeStoreFeatureLibData();
     wdeLibFocRepaint();
 }
+
+// ----- Write files -----
+// The functions with Text or GenBank in their name write the text and only use their parameters. Those with Save
+// collect the values and give the text to the browser
 
 window.wdeTagText = wdeTagText;
 function wdeTagText(name) {
@@ -1523,6 +1628,7 @@ function wdeGenBankFeature(feature, location) {
     while (content.length < 21) {
         content += " ";
     }
+    // A line of the file has up to 79 characters, 21 of them stand in front of the location. It is cut at its commas
     const parts = location.split(",");
     let line = "";
     for (let i = 0; i < parts.length; i++) {
@@ -1552,6 +1658,11 @@ function wdeGenBankFeature(feature, location) {
             qualifiers = note + "\n" + qualifiers;
         }
     }
+    // The user can have typed the last line without Enter behind it
+    if ((qualifiers != "") && !qualifiers.endsWith("\n")) {
+        qualifiers += "\n";
+    }
+    // Every line ends with \n, so behind the last one is only an empty text
     const lines = qualifiers.split("\n");
     for (let i = 0; i < lines.length - 1; i++) {
         content += "                     " + lines[i] + "\n";
@@ -1619,6 +1730,7 @@ function wdeGenBankText({ name, molType, circular, date, title, header, features
 
 window.wdeSaveGenBank = wdeSaveGenBank;
 function wdeSaveGenBank() {
+    // Saves the sequence with its features, the title is the name of the file
     const title = document.getElementById('SEQUENCE_ID').value;
     // The date of the loaded file or the one of today
     let date = wdeFile.date;
@@ -1659,6 +1771,7 @@ function wdeLibText(library, date) {
 
 window.wdeSaveLibFile = wdeSaveLibFile;
 function wdeSaveLibFile() {
+    // Saves the library, wdeLoadLibFile() reads it again
     const content = wdeLibText(wdeFeatureLib, wdeGenBankDate(new Date()));
     return wdeSaveFile("Feature_Library.gb", content, "text");
 }
@@ -1678,6 +1791,7 @@ function wdeFastaText(title, seq) {
 
 window.wdeSaveFasta = wdeSaveFasta;
 function wdeSaveFasta() {
+    // Saves only the title and the sequence, FASTA files have no features
     const title = document.getElementById('SEQUENCE_ID').value;
     const content = wdeFastaText(title, wdeGetSeq());
     return wdeSaveFile(title + ".fa", content, "text");
@@ -1685,6 +1799,8 @@ function wdeSaveFasta() {
 
 window.wdeSaveFile = wdeSaveFile;
 function wdeSaveFile(fileName,content,type) {
+    // Gives the content to the browser as a download: a link to it is added to the page, clicked and removed again.
+    // type is html, svg or text. In a test run nothing is saved, the test gets the parameters back
     if (wdeInTestRun == 1) {
         return [fileName,content,type];
     }
@@ -1707,14 +1823,19 @@ function wdeSaveFile(fileName,content,type) {
         a.click();
         window.URL.revokeObjectURL(url);
     } else {
+        // Edge up to version 18 has its own function for this
         window.navigator.msSaveBlob(blob, fileName);
     }
     a.remove();
     return "";
 };
 
+// ----- Buttons that change the sequence -----
+
 window.wdeModifySelection = wdeModifySelection;
 function wdeModifySelection(modifyFunction){
+    // Replaces the selected bases by the result of modifyFunction. It has to return the same number of bases, because
+    // the features are not moved
     const sel = wdeGetSelBases();
     if (!sel || (sel[0] == sel[1])) {
         return;
@@ -1725,6 +1846,8 @@ function wdeModifySelection(modifyFunction){
     wdeSetSeq(seq.substring(0, sel[0]) + modified + seq.substring(sel[1]));
     wdeSetSelBases(sel[0], sel[1], true);
 }
+
+// The buttons for upper and lower case, the functions with Modify at the end change the text
 
 window.wdeUpToLow = wdeUpToLow;
 function wdeUpToLow() {
@@ -1753,6 +1876,7 @@ function wdeUpexLow() {
 
 window.wdeUpexLowModify = wdeUpexLowModify;
 function wdeUpexLowModify(text) {
+    // Exchanges upper and lower case
     let retText = "";
     for (let i = 0; i < text.length ; i++) {
         const letter = text.charAt(i);
@@ -1767,6 +1891,8 @@ function wdeUpexLowModify(text) {
 
 window.wdeCopyPaste = wdeCopyPaste;
 function wdeCopyPaste() {
+    // The button only explains the keys, a button can not read the clipboard without a question of the browser
+
     // WDE_RTF.document.execCommand('bold',false,null);
     // WDE_RTF.document.execCommand('copy');
     alert("Due to security policy the Wily DNA Editor has limited clipboard access.\n\n" +
@@ -1782,6 +1908,7 @@ function wdeCopyPaste() {
 
 window.wdeRCompSel = wdeRCompSel;
 function wdeRCompSel() {
+    // Puts the other strand in the place of the selected bases, the features there turn with it
     const sel = wdeGetSelBases();
     if (!sel || (sel[0] == sel[1])) {
         return;
@@ -1798,6 +1925,7 @@ function wdeRCompSel() {
 
 window.wdeRComp = wdeRComp;
 function wdeRComp(){
+    // The same with the whole sequence and all features
     wdeKeepState();
     const seq = wdeGetSeq();
     // Flip the Features
@@ -1814,6 +1942,7 @@ function wdeRComp(){
     wdeFinishEdit(wdeReverseComplement(seq), sel, true);
 }
 
+// ----- The features follow the sequence -----
 // The next functions move the features when the sequence changes. They get the features and return a new list,
 // the given one stays as it is. The functions with Loc in front do the same for one location, a text like
 // complement(join(1..20,40..60))
@@ -1892,6 +2021,7 @@ function wdeNotePartial(note){
     return "/note=\"" + text + "partial\"";
 }
 
+// ----- Locations -----
 // A location taken apart by wdeLocParse(), wdeLocWrite() makes the text again:
 //   operator = join or order, for a location with several parts
 //   parts = in the order in which the feature is read. Every part has
@@ -1903,7 +2033,7 @@ function wdeNotePartial(note){
 
 window.wdeLocParse = wdeLocParse;
 function wdeLocParse(loc) {
-    // Returns null for a location that can not be understood
+    // Takes a location apart, null if it can not be understood
     loc = loc.replace(/\s+/g, "");
     const compFound = /^complement\((.+)\)$/.exec(loc);
     if (compFound) {
@@ -1969,7 +2099,8 @@ function wdeLocList(text) {
 
 window.wdeLocWrite = wdeLocWrite;
 function wdeLocWrite(location) {
-    // One complement() around everything if all parts are on the other strand, else one around each of them
+    // The text of a location: one complement() around everything if all parts are on the other strand, else one
+    // around each of them
     const isRev = location.parts.every(function(part) {
         return part.isRev;
     });
@@ -2114,6 +2245,7 @@ function wdeFeatRevCompLoc(loc,lastPos,offset){
     if (!location) {
         return loc;
     }
+    // The sign <5 means that the feature begins somewhere in front of base 5, after a turn it ends somewhere behind it
     const turnedSign = { "": "", "<": ">", ">": "<" };
     for (const part of location.parts) {
         // The other entry was not turned
@@ -2126,10 +2258,12 @@ function wdeFeatRevCompLoc(loc,lastPos,offset){
     return wdeLocWrite(location);
 }
 
+// ----- Main field: the sequence with its colors -----
+
 window.wdeSequenceModified = wdeSequenceModified;
 function wdeSequenceModified(){
-    // This function erases found RS and user seq info
-    // to be used if the sequence is modified 
+    // Forgets the found sites and switches all colors off. Has to be called when bases are added, deleted or turned,
+    // because then the places do not fit any more
     for (let k = 0; k < wdeEnzy.length; k++) {
         wdeEnzy[k][3] = "-";
         wdeEnzy[k][4] = "";
@@ -2298,9 +2432,12 @@ function wdeSeqHTML(seq, zeroOne, numbers, siteNotes, colors) {
     return ['<pre id="wdeStartNode"> ' + html + "</pre>", info];
 }
 
+// ----- Clean the text of files and fields -----
+
 window.wdeFirstEntry = wdeFirstEntry;
 function wdeFirstEntry(text, startMark, format){
-    // Every entry starts with a new line and startMark, ">" or "LOCUS"
+    // Returns the first entry of a file and tells the user if there are more. Every entry starts with a new line and
+    // startMark, ">" or "LOCUS"
     const entries = text.trim().split("\n" + startMark);
     if (entries.length > 1) {
         alert("Found " + entries.length + " " + format + " entries!\n\nOnly the first one is used.");
@@ -2333,7 +2470,8 @@ function wdeEscapeHTML(text){
 
 window.wdeCleanSeq = wdeCleanSeq;
 function wdeCleanSeq(seq){
-    // Remove all HTML tags
+    // Leaves only the bases of a text from a file, the clipboard or the main field, see wdeRetAmbiqutyOnly().
+    // The HTML tags have to go first, their letters would count as bases
     seq = seq.replace(/<span style="background-color: *[^" ]+">/ig, " ");
     seq = seq.replace(/<\/span>/g, " ");
     seq = seq.replace(/<pre[^>]*>/g, " ");
@@ -2357,8 +2495,11 @@ function wdeCleanSeqWarn(text){
     return seq;
 }
 
+// ----- Main field: the colors of the features -----
+
 window.wdeSelFeatSelMod  = wdeSelFeatSelMod ;
 function wdeSelFeatSelMod (sel) {
+    // The buttons above the list of the features: 1 = show all, 0 = show none, -1 = invert
     wdeKeepState();
     for (let k = 0; k < wdeFeatures.length; k++) {
         if (sel == -1) {
@@ -2382,6 +2523,7 @@ function wdeSelFeatSelMod (sel) {
 
 window.wdeShowFeatures = wdeShowFeatures;
 function wdeShowFeatures(){
+    // Switches the colors of the features in the main field on or off
     if (wdeView.showFeatures) {
         wdeView.showFeatures = 0;
         wdeView.featChanges = [];
@@ -2411,7 +2553,8 @@ function wdeMarkFeatures(length){
 window.wdeFeatChanges = wdeFeatChanges;
 function wdeFeatChanges(features, seqLength) {
     // For every base true, if a part of a shown feature begins there or has ended in front of it.
-    // The list is empty if there is no feature to show
+    // The list is empty if there is no feature to show.
+    // The color can only change at these bases, so only they need the slow wdeFeatureColor()
     const changes = new Array(seqLength).fill(false);
     let found = false;
     for (const feature of features) {
@@ -2471,7 +2614,7 @@ function wdeUpdateColors(){
 
 window.wdeHideFeatures = wdeHideFeatures;
 function wdeHideFeatures(){
-    // Set Marks to nothing
+    // Switches the colors of the features off
     const lButton = document.getElementById("wdeFeatButton");
     wdeView.showFeatures = 0;
     wdeView.info = [];
@@ -2481,6 +2624,8 @@ function wdeHideFeatures(){
 
 window.wdeFECleanPos = wdeFECleanPos;
 function wdeFECleanPos(loc) {
+    // Only the bases of a location, simple to cut with split(): 1.20,40.60 for complement(join(1..20,40..60)). Parts
+    // in other entries like J00194.1:100..202 are left out
     let posList = loc.replace(/[^,:]+:[^,]+/g, "");
     posList = posList.replace(/\^/g, ".");
     posList = posList.replace(/\.+/g, ".");
@@ -2547,6 +2692,8 @@ function wdeFeatureColor(features, pos, seqLength, transparent){
 
 window.wdeColorAddColor = wdeColorAddColor;
 function wdeColorAddColor(base, add, step) {
+    // Mixes the color add into the color base, both are [red, green, blue]. In step 0 add is one third of the result,
+    // then one sixth, one ninth and one twelfth, so the shortest feature has the strongest color
     const div = step + 1;
     const r = Math.floor(base[0] * (3 * div - 1) / (3 * div) + add[0] * 1 / (3 * div));
     const g = Math.floor(base[1] * (3 * div - 1) / (3 * div) + add[1] * 1 / (3 * div));
@@ -2556,7 +2703,7 @@ function wdeColorAddColor(base, add, step) {
 
 window.wdeColorHexToRgb = wdeColorHexToRgb;
 function wdeColorHexToRgb(hex) {
-    // #f00 is short for #ff0000
+    // Returns [red, green, blue], black for a wrong color. #f00 is short for #ff0000
     const short = /^#?([a-f\d])([a-f\d])([a-f\d])$/i.exec(hex);
     if (short) {
         hex = short[1] + short[1] + short[2] + short[2] + short[3] + short[3];
@@ -2575,17 +2722,20 @@ function wdeColorHexToRgb(hex) {
 
 window.wdeColorRgbToHex = wdeColorRgbToHex;
 function wdeColorRgbToHex(r, g, b) {
+    // The color as text: #ff0000 for 255, 0, 0
     return "#" + wdeColorSingRgbToHex(r) + wdeColorSingRgbToHex(g) + wdeColorSingRgbToHex(b);
 }
 
 window.wdeColorSingRgbToHex = wdeColorSingRgbToHex;
 function wdeColorSingRgbToHex(c) {
+    // One of the three numbers, always with two digits
     const hex = c.toString(16);
     return hex.length == 1 ? "0" + hex : hex;
 }
 
 window.wdeFeatSortSize = wdeFeatSortSize;
 function wdeFeatSortSize(a, b) {
+    // For sort() in wdeFeatureColor(): the shortest part first, at the same length by the type
     if (a[1] != b[1]) {
         return a[1] - b[1];
     } else {
@@ -2597,6 +2747,8 @@ function wdeFeatSortSize(a, b) {
 
 window.wdeFeatTypeToInt = wdeFeatTypeToInt;
 function wdeFeatTypeToInt(featType) {
+    // The number of a type in wdeFeatColor, its line there decides about the order in lists and files. Unknown types
+    // get the highest number
     for (let k = 0; k < wdeFeatColor.length; k++) {
         if (wdeFeatColor[k][0] == featType) {
             return k;
@@ -2613,6 +2765,8 @@ function wdeIsHexColor(col){
 
 window.wdeFinFeatureColor = wdeFinFeatureColor;
 function wdeFinFeatureColor(arr, feat){
+    // The color of the feature number feat in the list arr as [color, text for the info field, feat]. The user can
+    // set a color for each strand, without one or with a wrong one it is the color of the type
     const featName = ": " + arr[feat][2];
     if (/complement/.test(arr[feat][1])) {
         // Reverse Section
@@ -2635,6 +2789,8 @@ function wdeFinFeatureColor(arr, feat){
 
 window.wdeFinFeatColSeg = wdeFinFeatColSeg;
 function wdeFinFeatColSeg(feat){
+    // The colors for the type of a feature as [type, forward color, reverse color]. A regulatory feature has those of
+    // its class like promoter. Unknown types are red
     if (feat[0] == "regulatory") {
         const classFound = /\/regulatory_class="([^"]+)"/.exec(feat[8]);
         if (classFound) {
@@ -2656,6 +2812,8 @@ function wdeFinFeatColSeg(feat){
 
 window.wdeFeatInfoUpdate = wdeFeatInfoUpdate;
 function wdeFeatInfoUpdate(infoCount) {
+    // Shows in the info field what was clicked, infoCount is the number in wdeView.info. A feature is also chosen on
+    // the tab Features
     if (infoCount < 0) {
         document.getElementById('wdeInfoField').value = "";
     } else {
@@ -2666,13 +2824,18 @@ function wdeFeatInfoUpdate(infoCount) {
     }
 }
 
+// ----- Tabs Features and Feature Library: lists and fields -----
+// Both tabs have a list above and the fields of the chosen feature below. The fields show a copy of it (tab.feature)
+
 window.wdeFeatFocUpdate = wdeFeatFocUpdate;
 function wdeFeatFocUpdate(feat) {
+    // Chooses a feature by its number, -1 for none. Also draws the list again
     wdeTabChoose(wdeFeatTab, wdeFeatures, feat);
 }
 
 window.wdeLibFocUpdate = wdeLibFocUpdate;
 function wdeLibFocUpdate(feat) {
+    // The same for the library
     wdeTabChoose(wdeLibTab, wdeFeatureLib, feat);
 }
 
@@ -2697,6 +2860,7 @@ function wdeEmptyFeature(loc) {
 
 window.wdeFeatFocRepaint = wdeFeatFocRepaint;
 function wdeFeatFocRepaint() {
+    // Draws the list and the fields of the tab Features
     window.frames['WDE_FEAT_L'].document.body.innerHTML = wdeFeatListHTML(wdeFeatures, wdeFeatTab.number, wdeView.zeroOne);
     wdeTabFillFields(wdeFeatTab);
     wdeUpdateSetRev();
@@ -2704,6 +2868,7 @@ function wdeFeatFocRepaint() {
 
 window.wdeLibFocRepaint = wdeLibFocRepaint;
 function wdeLibFocRepaint() {
+    // Draws the list and the fields of the tab Feature Library
     window.frames['WDE_LIB_L'].document.body.innerHTML = wdeLibListHTML(wdeFeatureLib, wdeLibTab.number);
     wdeTabFillFields(wdeLibTab);
     wdeTabField(wdeLibTab, "SEQ").value = wdeLibTab.feature[10];
@@ -2861,8 +3026,11 @@ function wdeNoteText(note) {
     return note;
 }
 
+// ----- Feature library -----
+
 window.wdeAnnotateSequence = wdeAnnotateSequence;
 function wdeAnnotateSequence() {
+    // Looks for the features of the library on both strands of the sequence and adds one for every place it finds
     wdeKeepState();
     const seq = wdeGetSeq();
     const add = function(feature, location) {
@@ -2891,6 +3059,7 @@ function wdeAnnotateSequence() {
 
 window.wdeAnnoAddFeature = wdeAnnoAddFeature;
 function wdeAnnoAddFeature(feat, locString) {
+    // Adds a copy of a library feature with this location, but only if it is not there yet
     const myFeat = feat.slice(0);
     myFeat[1] = locString;
     myFeat[10] = "";
@@ -2931,6 +3100,7 @@ function wdeFindTestInSeq(seq, test, circular){
 
 window.wdeDeleteLib = wdeDeleteLib;
 function wdeDeleteLib() {
+    // Also deletes the library kept in the browser, only a saved file can bring it back
     wdeFeatureLib = [];
     wdeStoreFeatureLibData();
     wdeLibFocUpdate(-1);
@@ -2938,6 +3108,7 @@ function wdeDeleteLib() {
 
 window.wdeSelAddLib = wdeSelAddLib;
 function wdeSelAddLib() {
+    // Copies the chosen feature with its bases into the library and chooses it there
     const pos = wdeLibExtractFeature(wdeFeatTab.feature, wdeGetSeq(), wdeFile.circular);
     if (pos == -1) {
         return;
@@ -2951,6 +3122,7 @@ function wdeSelAddLib() {
 
 window.wdeAllAddLib = wdeAllAddLib;
 function wdeAllAddLib() {
+    // Copies all features with their bases into the library
     const seq = wdeGetSeq();
     for (let k = 0; k < wdeFeatures.length; k++) {
         wdeLibExtractFeature(wdeFeatures[k], seq, wdeFile.circular);
@@ -3057,11 +3229,15 @@ function wdeLocIntoRing(loc, seqLength) {
 
 window.wdeLibExtractFeature = wdeLibExtractFeature;
 function wdeLibExtractFeature(feat, seq, circular) {
+    // Copies a feature with its bases into the library. There its bases count from 1, and a reverse feature is turned
+    // to forward. Returns its number, or -1 if it was not added: a source, less than 6 bases or already in the
+    // library
     let place = feat[1];
     let source = seq;
     if (circular) {
         place = wdeLocOverStart(feat[1], seq.length);
         if (place != feat[1]) {
+            // The feature goes over the start, so its last bases are in a second round
             source = seq + seq;
         }
     }
@@ -3114,8 +3290,11 @@ function wdeLibShiftByFirst(loc, offset){
     return [moved, back, Math.max(...bases)];
 }
 
+// ----- Tabs Features and Feature Library: check boxes, fields and buttons -----
+
 window.wdeSelFeatures = wdeSelFeatures;
 function wdeSelFeatures(checkBox, enzId) {
+    // The check box in the list, shows or hides the feature with the number enzId
     wdeKeepState();
     if (checkBox.checked) {
         wdeFeatures[enzId][9] = 1;
@@ -3127,27 +3306,32 @@ function wdeSelFeatures(checkBox, enzId) {
     wdeUpdateColors();
 }
 
-// The fields and buttons, tab is wdeFeatTab or wdeLibTab
+// The fields and buttons, tab is wdeFeatTab or wdeLibTab. A change is only in tab.feature, the copy in the fields,
+// "Save Changes" puts it into the list. D means the default
 
 window.wdeSelFFeatMTag = wdeSelFFeatMTag;
 function wdeSelFFeatMTag(tab) {
+    // A name from the user (U) is saved in the note of the file
     tab.feature[2] = wdeTabField(tab, "TAG").value;
     tab.feature[3] = "U";
 }
 
 window.wdeSetFFeatTagDef = wdeSetFFeatTagDef;
 function wdeSetFFeatTagDef(tab) {
+    // The name is not saved any more. It stays until the file is opened again, then it comes from a qualifier
     tab.feature[3] = "D";
 }
 
 window.wdeSelFFeatType = wdeSelFFeatType;
 function wdeSelFFeatType(tab) {
+    // The default colors and the field for the regulatory type depend on the type
     tab.feature[0] = wdeFeatColor[wdeTabField(tab, "TYPE").value][0];
     tab.repaint();
 }
 
 window.wdeSelFFeatRegType = wdeSelFFeatRegType;
 function wdeSelFFeatRegType(tab) {
+    // The regulatory type is a qualifier in the file, so it is changed there
     const regType = wdeFeatRegColor[wdeTabField(tab, "REG_TYPE").value][0];
     const qualifier = '/regulatory_class="' + regType + '"';
     if (/\/regulatory_class="[^"]+"/.test(tab.feature[8])) {
@@ -3160,6 +3344,7 @@ function wdeSelFFeatRegType(tab) {
 
 window.wdeSelFFeatLoc = wdeSelFFeatLoc;
 function wdeSelFFeatLoc(tab) {
+    // The field counts from 1 like the file, only the list follows the index of the main tab
     tab.feature[1] = wdeTabField(tab, "LOC").value;
     wdeUpdateSetRev();
 }
@@ -3195,40 +3380,47 @@ function wdeUpdateSetRev() {
 
 window.wdeSetFFeatForVar = wdeSetFFeatForVar;
 function wdeSetFFeatForVar(tab) {
+    // The forward color chosen by the user, it is kept without the #
     tab.feature[4] = wdeTabField(tab, "FCOL").value.replace(/#+/g, "");
     tab.repaint();
 }
 
 window.wdeSetFFeatForDef = wdeSetFFeatForDef;
 function wdeSetFFeatForDef(tab) {
+    // The forward color of the type again
     tab.feature[4] = "D";
     tab.repaint();
 }
 
 window.wdeSetFFeatRevVar = wdeSetFFeatRevVar;
 function wdeSetFFeatRevVar(tab) {
+    // The same for the reverse color
     tab.feature[5] = wdeTabField(tab, "RCOL").value.replace(/#+/g, "");
     tab.repaint();
 }
 
 window.wdeSetFFeatRevDef = wdeSetFFeatRevDef;
 function wdeSetFFeatRevDef(tab) {
+    // The reverse color of the type again
     tab.feature[5] = "D";
     tab.repaint();
 }
 
 window.wdeSelFFeatRegShape = wdeSelFFeatRegShape;
 function wdeSelFFeatRegShape(tab) {
+    // The shape on the map
     tab.feature[6] = wdeFeatShapes[wdeTabField(tab, "SHAPE").value];
 }
 
 window.wdeSelFFeatNote = wdeSelFFeatNote;
 function wdeSelFFeatNote(tab) {
+    // The note is kept as it stands in the file, wdeNoteText() takes the text out again
     tab.feature[7] = '/note="' + wdeTabField(tab, "NOTE").value + '"';
 }
 
 window.wdeSelFFeatQualif = wdeSelFFeatQualif;
 function wdeSelFFeatQualif(tab) {
+    // All other qualifiers, written as in the file
     tab.feature[8] = wdeTabField(tab, "QUALIF").value;
 }
 
@@ -3240,6 +3432,7 @@ function wdeSelFLibSeq() {
 
 window.wdeSplitString60 = wdeSplitString60;
 function wdeSplitString60(str) {
+    // Cuts a text into lines of 60 characters
     let retStr = "";
     for (let i = 0 ; i < str.length ; i++) {
         if ((i % 60 == 0) && (i != 0)) {
@@ -3252,6 +3445,7 @@ function wdeSplitString60(str) {
 
 window.wdeSetFFeatNew = wdeSetFFeatNew;
 function wdeSetFFeatNew(loc) {
+    // Empties the fields for a new feature with this location
     wdeFeatTab.feature = wdeEmptyFeature(loc);
     wdeFeatTab.number = -1;
     wdeFeatFocRepaint();
@@ -3259,7 +3453,8 @@ function wdeSetFFeatNew(loc) {
 
 window.wdeNewFeaturesFromSel = wdeNewFeaturesFromSel;
 function wdeNewFeaturesFromSel() {
-    // Firefox can select several parts with the Ctrl key, they are joined
+    // Fills the location of a new feature with the selected bases. Firefox can select several parts with the Ctrl key,
+    // they are joined
     const parts = [];
     const sel = window.frames['WDE_RTF'].getSelection();
     for (let i = 0; i < sel.rangeCount; i++) {
@@ -3278,6 +3473,7 @@ function wdeNewFeaturesFromSel() {
 
 window.wdeSetFFeatSave = wdeSetFFeatSave;
 function wdeSetFFeatSave() {
+    // The button Save Changes of the tab Features
     if (wdeFeatTab.feature[1].trim() == "") {
         alert("The feature has no location!\n\nNothing was saved.");
         return;
@@ -3290,6 +3486,7 @@ function wdeSetFFeatSave() {
 
 window.wdeSetFLibSave = wdeSetFLibSave;
 function wdeSetFLibSave() {
+    // The button Save Changes of the tab Feature Library
     if (wdeCleanSeq(wdeLibTab.feature[10]) == "") {
         alert("The feature has no sequence!\n\nNothing was saved.");
         return;
@@ -3321,6 +3518,7 @@ function wdeTabSort(tab, list, sort) {
 
 window.wdeFeatListSort = wdeFeatListSort;
 function wdeFeatListSort(a, b) {
+    // For sort(): the order of the features in the list and in saved files, by their first base
     const [firstA, lastA] = wdeLocRange(a[1]);
     const [firstB, lastB] = wdeLocRange(b[1]);
     if (firstA != firstB) {
@@ -3330,7 +3528,7 @@ function wdeFeatListSort(a, b) {
     if (lastA != lastB) {
         return lastB - lastA;
     }
-    // Now the features have exactly the same size
+    // Now the features have exactly the same size. The higher number comes first, so a gene stands in front of its CDS
     const typeA = wdeFeatTypeToInt(a[0]);
     const typeB = wdeFeatTypeToInt(b[0]);
     return typeB - typeA;
@@ -3338,6 +3536,7 @@ function wdeFeatListSort(a, b) {
 
 window.wdeLibListSort = wdeLibListSort;
 function wdeLibListSort(a, b) {
+    // For sort(): the library by name, then the short sequences first, then by type
     if(a[2].toLowerCase() == b[2].toLowerCase()) {
         if(a[10].length == b[10].length) {
             return a[0].localeCompare(b[0]);
@@ -3355,6 +3554,7 @@ function wdeLibListSort(a, b) {
 
 window.wdeSetFFeatDel = wdeSetFFeatDel;
 function wdeSetFFeatDel() {
+    // Deletes the chosen feature
     if ((wdeFeatTab.number > -1) && (wdeFeatTab.number < wdeFeatures.length)) {
         wdeKeepState();
         wdeFeatures.splice(wdeFeatTab.number, 1);
@@ -3365,6 +3565,7 @@ function wdeSetFFeatDel() {
 
 window.wdeSetFLibDel = wdeSetFLibDel;
 function wdeSetFLibDel() {
+    // Deletes the chosen feature of the library, Ctrl+Z does not bring it back
     if ((wdeLibTab.number > -1) && (wdeLibTab.number < wdeFeatureLib.length)) {
         wdeFeatureLib.splice(wdeLibTab.number, 1);
     }
@@ -3372,8 +3573,12 @@ function wdeSetFLibDel() {
     wdeStoreFeatureLibData();
 }
 
+// ----- Search restriction sites -----
+
 window.wdeFindUserSeq = wdeFindUserSeq;
 function wdeFindUserSeq() {
+    // Searches the own sequence of the user. wdeUser has the same columns as an enzyme, so digest, map and marks
+    // treat it like one more enzyme
     wdeUser[1] = document.getElementById('WDE_USER_SEQ').value;
     wdeUser[0] = document.getElementById('WDE_USER_NAME').value;
     if (wdeCleanSeq(wdeUser[1]).length < 3) {
@@ -3391,6 +3596,7 @@ function wdeFindUserSeq() {
 
 window.wdeFindRE = wdeFindRE;
 function wdeFindRE() {
+    // Searches the sites of all enzymes and shows their number in the table.
     // All sequence has to be lowercase to save the conversion later
     const seqPure = wdeGetSeq().toLowerCase();
     wdeFindREOnSeq(seqPure);
@@ -3405,6 +3611,8 @@ function wdeFindREOnSeq(seqPure) {
     // methylation, the letters are those of wdeEnzy[][5]
     const seqs = { N: seqPure, A: seqPure, C: seqPure, D: seqPure };
     if (wdeDig.damDcm) {
+        // Dam methylates the a of gatc, Dcm the second c of ccagg and cctgg. This happens on both strands, and an x
+        // stands for both: the t of gatc has the other a as partner
         seqs.A = wdeMaskMethyl(seqPure, /gatc/g, "gxxc", wdeFile.circular);
         seqs.C = wdeMaskMethyl(seqPure, /ccagg/g, "cxaxg", wdeFile.circular);
         seqs.C = wdeMaskMethyl(seqs.C, /cctgg/g, "cxtxg", wdeFile.circular);
@@ -3540,6 +3748,10 @@ function wdeHasSiteInSel(positions, sel) {
 
 window.wdeDigCutPosFor = wdeDigCutPosFor;
 function wdeDigCutPosFor(enz) {
+    // Where an enzyme cuts if its site is found as it is written: the number of bases from the start of the site to
+    // the cut, with a ; in front of each. G^AATTC gives ;1, GAGGAG(10/8) gives ;16 and (9/12)ACNNNNNCTCC(10/7) gives
+    // ;-9;21. The brackets have the cuts of both strands, the first number is the one of the upper strand, which
+    // counts here
     const pureEnz = wdeCleanSeq(enz);
     const reg = enz.split("/");
     let retVal = "";
@@ -3574,6 +3786,8 @@ function wdeDigCutPosFor(enz) {
 
 window.wdeDigCutPosRev = wdeDigCutPosRev;
 function wdeDigCutPosRev(enz) {
+    // The same if the site is found on the other strand. Then it is read from its end, and the second number belongs
+    // to the strand that is the upper one now: GAGGAG(10/8) gives ;-8 and (9/12)ACNNNNNCTCC(10/7) gives ;23;-7
     const pureEnz = wdeCleanSeq(enz);
     const reg = enz.split("/");
     let retVal = "";
@@ -3608,6 +3822,7 @@ function wdeDigCutPosRev(enz) {
 
 window.wdeGetCutPos = wdeGetCutPos;
 function wdeGetCutPos(pos,cutDiff) {
+    // The cuts of a site with pos bases in front of it: behind 10 bases ;1 becomes ;11
     const list = cutDiff.split(";");
     let retVal = "";
     for (let k = 1; k < list.length; k++) {
@@ -3617,8 +3832,11 @@ function wdeGetCutPos(pos,cutDiff) {
     return retVal;
 }
 
+// ----- Choose enzymes -----
+
 window.wdeEnzyFoundCheck = wdeEnzyFoundCheck;
 function wdeEnzyFoundCheck() {
+    // Searches the enzymes if that has not been done since the last edit
     if (wdeEnzy[0][3] == "-") {
         wdeFindRE();
     }
@@ -3648,6 +3866,7 @@ function wdeSelFoundCheck() {
 
 window.wdeSelEnzymes = wdeSelEnzymes;
 function wdeSelEnzymes(checkBox, enzId) {
+    // The check box in the table, chooses the enzyme with the number enzId or not
     if (checkBox.checked) {
         wdeEnzy[enzId][2] = 1;
         
@@ -3659,6 +3878,7 @@ function wdeSelEnzymes(checkBox, enzId) {
 
 window.wdeSelREdeselect = wdeSelREdeselect;
 function wdeSelREdeselect() {
+    // Deselects all enzymes, only the own sequence of the user keeps its check box
     for (let k = 0; k < wdeEnzy.length; k++) {
         wdeEnzy[k][2] = 0;
     }
@@ -3667,12 +3887,14 @@ function wdeSelREdeselect() {
 
 window.wdeSelREselMLE = wdeSelREselMLE;
 function wdeSelREselMLE(sel) {
+    // The buttons More (M), Exact (E) and Less (L), they use the number in the field beside them
     const rsNr = document.getElementById('RESTRICTION_NR').value;
     wdeSelREsel(sel, rsNr);
 }
 
 window.wdeSelREsel = wdeSelREsel;
 function wdeSelREsel(sel, rsNr) {
+    // Also selects the enzymes with more (M), exactly (E) or less (L) than rsNr sites, the others stay as they are
     wdeEnzyFoundCheck();
     for (let k = 0; k < wdeEnzy.length; k++) {
         if (((sel == "L") && (wdeEnzy[k][3] < rsNr)) ||
@@ -3686,6 +3908,7 @@ function wdeSelREsel(sel, rsNr) {
 
 window.wdeSelREListDS = wdeSelREListDS;
 function wdeSelREListDS(sel) {
+    // Selects (S) or deselects (D) the enzymes in the text field, like KpnI, BamHI. No name has less than 4 letters
     const rawList = document.getElementById('RESTRICTION_LIST').value;
     const regEx = / /g;
     const list = rawList.replace(regEx, "");
@@ -3706,6 +3929,8 @@ function wdeSelREListDS(sel) {
 
 window.wdeDrawEnzymes = wdeDrawEnzymes;
 function wdeDrawEnzymes() {
+    // Draws the table of all enzymes, the selected ones are red. It has three columns that are read from top to
+    // bottom, so the enzymes i, i + row and i + 2 * row stand side by side
     const enzyDoc = document.getElementById("WDE_enzymes_spacer");
     let content = '<table border="0">';
     const row = Math.ceil(wdeEnzy.length / 3);
@@ -3780,6 +4005,7 @@ function wdeDrawEnzymes() {
 
 window.wdePrintEnzy = wdePrintEnzy;
 function wdePrintEnzy() {
+    // The browser always prints a whole page, so the table gets a window of its own for this moment
     const enzyDoc = document.getElementById("WDE_enzymes_spacer");
     const printWindow = window.open('', '', 'left=0,top=0,width=800,height=600,toolbar=0,scrollbars=0,status=0');
     printWindow.document.write(enzyDoc.innerHTML);
@@ -3788,6 +4014,8 @@ function wdePrintEnzy() {
     printWindow.print();
     printWindow.close();
 }
+
+// ----- Digest: fragments, list and gel -----
 
 window.wdeDigHasFragments = wdeDigHasFragments;
 function wdeDigHasFragments() {
@@ -3807,6 +4035,7 @@ function wdeDigHasFragments() {
 
 window.wdeDigList = wdeDigList;
 function wdeDigList() {
+    // The button Digest as List
     if (!wdeDigHasFragments()) {
         return;
     }
@@ -3928,6 +4157,7 @@ function wdeDigFragments(cuts, seqLength, circular, amount) {
 
 window.wdeDigSortPos = wdeDigSortPos;
 function wdeDigSortPos(a, b) {
+    // For sort(): the cuts in the order of the sequence
     if (a[2] != b[2]) {
         return a[2] - b[2];
     } else {
@@ -3937,6 +4167,7 @@ function wdeDigSortPos(a, b) {
 
 window.wdeDigSortFrag = wdeDigSortFrag;
 function wdeDigSortFrag(a, b) {
+    // For sort(): the longest fragment first
     if (a[0] != b[0]) {
         return b[0] - a[0];
     } else {
@@ -3946,6 +4177,7 @@ function wdeDigSortFrag(a, b) {
 
 window.wdeDigAsGelPic = wdeDigAsGelPic;
 function wdeDigAsGelPic() {
+    // The button Digest as Gel Picture
     if (!wdeDigHasFragments()) {
         return;
     }
@@ -3957,6 +4189,7 @@ function wdeDigAsGelPic() {
 
 window.wdeDigCreateSVG = wdeDigCreateSVG;
 function wdeDigCreateSVG() {
+    // The gel with the selected enzymes and the marker from the page
     const marker = wdeDigMarker(document.getElementById('WDE_DIGEST_MARKER').value);
     return wdeDigGelSVG(wdeDigCleanDigList(wdeFile.circular), marker, wdeDig.bandsBlack);
 }
@@ -4003,6 +4236,8 @@ function wdeDigGelSVG(fragments, marker, bandsBlack) {
 
 window.wdeDigCleanBands = wdeDigCleanBands;
 function wdeDigCleanBands(arr) {
+    // The bands of one lane as [y, weight] for fragments with the longest first. Fragments of the same length are one
+    // band. Those below 100 bases are left out, they have run out of the gel
     const retArr = [];
     let lastBandPos = -1;
     let weight = 0;
@@ -4016,7 +4251,8 @@ function wdeDigCleanBands(arr) {
             } else {
                 weight = parseInt(arr[i][5]);
             }
-            // Strange Function to get the Position somehow correct
+            // The shorter a fragment is the farther it runs, and what counts is the factor: with a tenth of the length
+            // it runs 450 farther. 10000 bases are at 100, 1000 at 550 and 100 at 1000
             let pos = Math.floor( -450 * ( Math.log(frag) / Math.LN10) + 1900);
             if (pos < 50) {
                 pos = 50;
@@ -4031,6 +4267,7 @@ function wdeDigCleanBands(arr) {
 
 window.wdeDigSVGBand = wdeDigSVGBand;
 function wdeDigSVGBand(xPos,yPos,color) {
+    // One band, color is its gray from 0 (black) to 255 (white)
     let retVal = "<line x1='" + xPos + "' y1='" + yPos;
     retVal += "' x2='" + (xPos + 130) + "' y2='" + yPos;
     retVal += "' style='stroke:rgb(" + color + "," + color + "," + color + ");stroke-width:8' />";
@@ -4039,6 +4276,7 @@ function wdeDigSVGBand(xPos,yPos,color) {
 
 window.wdeDigShowSVG = wdeDigShowSVG;
 function wdeDigShowSVG(svg, x, y) {
+    // Shows a picture with the width x and the height y on the tab Digest
     let retVal = svg;
     // The SVG becomes an address inside of src="...", % has to be the first
     retVal = retVal.replace(/%/g, "%25");
@@ -4058,6 +4296,7 @@ function wdeDigShowSVG(svg, x, y) {
 
 window.wdeSaveGel = wdeSaveGel;
 function wdeSaveGel() {
+    // Saves what the tab Digest shows: the list as HTML, the gel or the map as SVG
     if (wdeDig.choice == "L") {
         let content = window.frames['WDE_DIGEST'].document.body.innerHTML;
         content = "<html>\n<body>\n" + content + "\n</body>\n</html>\n";
@@ -4078,6 +4317,7 @@ function wdeSaveGel() {
 
 window.wdePrintGel = wdePrintGel;
 function wdePrintGel() {
+    // Prints what the tab Digest shows, see wdePrintEnzy()
     const printWindow = window.open('', '', 'left=0,top=0,width=800,height=600,toolbar=0,scrollbars=0,status=0');
     printWindow.document.write(window.frames['WDE_DIGEST'].document.body.innerHTML);
     printWindow.document.close();
@@ -4086,8 +4326,11 @@ function wdePrintGel() {
     printWindow.close();
 }
 
+// ----- Map -----
+
 window.wdeDigMapDis = wdeDigMapDis;
 function wdeDigMapDis(unique) {
+    // The buttons Map and Map + Unique ("U")
     if (unique == "U") {
         wdeDig.choice = "U";
     } else {
@@ -4190,6 +4433,7 @@ function wdeMapFeatures(features, seqLength, circular) {
 
 window.wdeMapName = wdeMapName;
 function wdeMapName(feature, zeroOne) {
+    // The name on the map with the first and the last base, like tet(86..1276)
     return feature.name + "(" + (feature.first - 1 + zeroOne) + ".." + (feature.lastInRing - 1 + zeroOne) + ")";
 }
 
@@ -4221,6 +4465,7 @@ function wdeMapPart(part) {
 
 window.wdeMapText = wdeMapText;
 function wdeMapText(x, y, color, anchor, content) {
+    // A text of the SVG. anchor tells which part of it is at x: begin, middle or end
     let retVal = "<text x='" + x + "' y='" + y;
     retVal += "' font-family='Courier' font-size='40' fill='" + color + "' text-anchor='" + anchor + "'>";
     return retVal + wdeEscapeHTML(content) + "</text>";
@@ -4374,7 +4619,9 @@ function wdeMapRingNames(marks, seqLength) {
         mark.quarter = Math.min(3, Math.floor(4 * mark.place / seqLength));
     }
     marks.sort(wdeMapSortMarks);
-    // In every quarter the names begin at the middle and go up (-1) or down (1), every line needs 50
+    // In every quarter the names begin at the middle and go up (-1) or down (1), every line needs 50.
+    // A name without space is moved on in this direction. So the names keep the order of their places, and no line to
+    // the ring crosses another one
     const lastY = [60, -10, -10, 60];
     const directions = [-1, 1, 1, -1];
     let top = -500;
@@ -4453,6 +4700,7 @@ function wdeMapLine(seqId, seqLength, fragments, features, zeroOne) {
         const x = place(fragment[2]);
         const name = (fragment[2] - 1 + zeroOne) + " " + fragment[1];
         const nameX = wdeMapInside(x - 10, name);
+        // The names get a gap of 40 % of their length behind them
         const row = wdeMapFreeRow(cutRows, nameX, nameX + Math.round(1.4 * 25 * name.length));
         const y = 150 - 50 * row;
         top = Math.min(top, y);
@@ -4523,9 +4771,11 @@ function wdeMapLineShape(feature, from, to, y) {
     return wdeMapPolyline(points, feature.color, feature.color);
 }
 
+// ----- Translate -----
+
 window.wdeTransInSel = wdeTransInSel;
 function wdeTransInSel() {
-    // Works from the main tab and from the translate tab
+    // Translates the selected bases. Works from the main tab and from the translate tab
     wdeKeepSelection();
     const sel = wdeView.selected;
     if (!sel || (sel[0] == sel[1])) {
@@ -4541,6 +4791,7 @@ function wdeTransInSel() {
 
 window.wdeTransInAll = wdeTransInAll;
 function wdeTransInAll() {
+    // Translates the whole sequence, a ring also over its start
     wdeTrans.seq = wdeGetSeq();
     wdeTrans.circular = wdeFile.circular;
     wdeTrans.start = 0;
@@ -4550,7 +4801,7 @@ function wdeTransInAll() {
 
 window.wdeDrawGeneticCode = wdeDrawGeneticCode;
 function wdeDrawGeneticCode() {
-    // Populate the Code Selection
+    // Fills the list of the genetic codes and draws the table of the first one
     const select = document.getElementById('WDE_TRANS_CODE');
     for (let k = 0; k < wdeTranslate.length; k++) {
         const option = document.createElement( 'option' );
@@ -4567,12 +4818,14 @@ function wdeDrawGeneticCode() {
 
 window.wdeSelTransCode = wdeSelTransCode;
 function wdeSelTransCode() {
+    // The user has chosen another genetic code
     wdeTrans.code = document.getElementById("WDE_TRANS_CODE").value;
     wdeSelTransTable();
 }
 
 window.wdeSelTransTable = wdeSelTransTable;
 function wdeSelTransTable() {
+    // Draws the table of the genetic code and the translation, also after a click on a button of the tab
     document.getElementById("WDE_translate_spacer").innerHTML = wdeTransCodeTable(wdeTrans.code, wdeTrans.letter);
     wdeTransDrawFrame();
 }
@@ -4595,6 +4848,7 @@ function wdeTransCodeTable(code, letter) {
                 content += "<td rowspan='4'>&nbsp;" + wdeNumberToBase(k) + "&nbsp;&nbsp;&nbsp;</td>";
             }
             for (let i = 0 ; i < 4 ; i++) {
+                // k is the first letter, i goes over the columns with the second one, j over the lines with the third
                 const one = wdeNumberToBase(k);
                 const two = wdeNumberToBase(i);
                 const tre = wdeNumberToBase(j);
@@ -4684,6 +4938,7 @@ function wdeTransFrames(seq, circular, code, letter) {
     for (let i = 0; i < text.length - 2; i++) {
         const triplet = text.substring(i, i + 3);
         frames[i % 3].codons.push(wdeTransCodon(triplet, i, code, letter));
+        // On the other strand the same three bases are read from the last one
         frames[i % 3 + 3].codons.push(wdeTransCodon(wdeReverseComplement(triplet), (i + 2) % seq.length, code, letter));
     }
     for (let k = 0; k < 6; k++) {
@@ -4725,7 +4980,8 @@ function wdeTransCodon(triplet, place, code, letter) {
 
 window.wdeTransNextFrame = wdeTransNextFrame;
 function wdeTransNextFrame(k, seqLength) {
-    // The frame that goes on after frame k over the start of a ring
+    // The frame that goes on after frame k over the start of a ring. Behind the end the place p of a codon becomes
+    // p - seqLength. The other strand is read down to the start, in front of it p becomes p + seqLength
     if (k < 3) {
         return (k + 3 - seqLength % 3) % 3;
     } else {
@@ -4737,6 +4993,8 @@ window.wdeTransMarkOrfs = wdeTransMarkOrfs;
 function wdeTransMarkOrfs(frames, seqLength, circular) {
     // Marks the codons between a start and the next stop
     if (circular) {
+        // An ORF without a stop at the end of its frame goes on in the next one. So find out first which frames begin
+        // inside of an ORF
         for (let k = 0; k < 6; k++) {
             let inOrf = false;
             for (const codon of frames[k].reading) {
@@ -4933,6 +5191,7 @@ function wdeTransHmlPart(codons) {
 
 window.wdeSaveTrans = wdeSaveTrans;
 function wdeSaveTrans() {
+    // Saves what the tab shows: the ORFs as FASTA file, the frames as HTML with their colors
     let content = window.frames['WDE_TRANS'].document.body.innerHTML;
     if (wdeTrans.orfView) {
         // The plain text, the names can contain characters like < and &
@@ -4948,6 +5207,7 @@ function wdeSaveTrans() {
 
 window.wdePrintTrans = wdePrintTrans;
 function wdePrintTrans() {
+    // Prints what the tab Translate shows, see wdePrintEnzy()
     const printWindow = window.open('', '', 'left=0,top=0,width=800,height=600,toolbar=0,scrollbars=0,status=0');
     printWindow.document.write(window.frames['WDE_TRANS'].document.body.innerHTML);
     printWindow.document.close();
@@ -4956,13 +5216,11 @@ function wdePrintTrans() {
     printWindow.close();
 }
 
-//////////////////////////////////////////////////////////////////////
-// Now only the reverse complementation and enzyme functions follow //
-//////////////////////////////////////////////////////////////////////
+// ----- Genetic code and single bases -----
 
-// Functions for the code table and translation
 window.wdeNumberToBase = wdeNumberToBase;
 function wdeNumberToBase(seq){
+    // The four bases in the order of the genetic codes in wdeTranslate
     let retSeq = "";
     switch (seq) {
         case 0: retSeq = "U";
@@ -4979,6 +5237,7 @@ function wdeNumberToBase(seq){
 
 window.wdeBaseToNumber = wdeBaseToNumber;
 function wdeBaseToNumber(seq){
+    // The opposite of wdeNumberToBase(). T is not in the list, it gets 0 like U
     let retSeq = 0;
     switch (seq) {
         case "U": retSeq = 0;
@@ -5003,6 +5262,9 @@ function wdeBaseToNumber(seq){
 
 window.wdeTranslateTripToAs = wdeTranslateTripToAs;
 function wdeTranslateTripToAs(one, two, tre, bas){
+    // The amino acid for a codon, bas is the number of the genetic code. A genetic code is a text with one letter for
+    // each of the 64 codons in the order UUU, UUC, UUA, UUG, UCU to GGG: the first base counts 16, the second 4, the
+    // third 1
     const a = wdeBaseToNumber(one);
     const b = wdeBaseToNumber(two);
     const c = wdeBaseToNumber(tre);
@@ -5012,6 +5274,7 @@ function wdeTranslateTripToAs(one, two, tre, bas){
 
 window.wdeTranslateTripToStart = wdeTranslateTripToStart;
 function wdeTranslateTripToStart(one, two, tre, bas){
+    // The same for the start codons: M for a start, - for all others
     const a = wdeBaseToNumber(one);
     const b = wdeBaseToNumber(two);
     const c = wdeBaseToNumber(tre);
@@ -5019,7 +5282,7 @@ function wdeTranslateTripToStart(one, two, tre, bas){
     return wdeTranslate[bas][2].charAt(pos);
 }
 
-// Translates single letter code to tree letter code
+// Translates single letter code to three letter code
 window.wdeProteinOneThree = wdeProteinOneThree;
 function wdeProteinOneThree(seqIn){
     const seq = seqIn.toLowerCase();
@@ -5073,13 +5336,9 @@ function wdeProteinOneThree(seqIn){
     return retSeq;
 }
 
-// Sequences have to be of same length
-// Seq1 is expected to be ATGC
-// x masks methylation sites and returns allways false
-// seq1 is from the sequence, seq2 from the site. An ambiguous base of the sequence only fits
-// if every base it stands for is allowed by the site: r fits r, d, v and n
 window.wdeRetAmbiqutyOnly = wdeRetAmbiqutyOnly;
 function wdeRetAmbiqutyOnly(seq){
+    // Leaves only the letters that stand for bases, also those for several bases like R for A or G. U becomes T
     let retSeq = "";
     for (let i = 0; i < seq.length ; i++) {
         switch (seq.charAt(i)) {
@@ -5154,6 +5413,8 @@ function wdeRetAmbiqutyOnly(seq){
 
 window.wdeReverseComplement = wdeReverseComplement;
 function wdeReverseComplement(seq){
+    // The other strand in its own reading direction: from the last base to the first one, and every base is replaced
+    // by its partner. R (A or G) has the partner Y (T or C)
     let revComp = "";
     for (let i = seq.length; i >= 0 ; i--) {
         switch (seq.charAt(i)) {
@@ -5228,6 +5489,8 @@ function wdeReverseComplement(seq){
 
 window.wdeSetDamDcmMeth = wdeSetDamDcmMeth;
 function wdeSetDamDcmMeth() {
+    // Adds the columns 5 and 6 to wdeEnzy. Which enzymes methylation blocks is not in the table from REBASE, so a new
+    // one has to be added to these lists. They are also in developers/notes/Dam.txt
     const dam = ["AlwI","BcgI","BclI","BsaBI","BspDI","BspEI",
                  "BspHI","ClaI","DpnII","EciI","HphI","Hpy188I",
                  "Hpy188III","MboI","MboII","NdeII","NruI","TaqI",
@@ -5268,12 +5531,14 @@ function wdeSetDamDcmMeth() {
 }
 
 
-//////////////////////////////////////////////////////////////////////
-// The following functions modify the global values triggered       //
-// usually by interface buttons. Possible Values:                   //
-//    == -1   -> toggles between the variables                      //
-//    >=  0   -> sets variable to provided value                    //
-//////////////////////////////////////////////////////////////////////
+// ----- Switches: buttons that go through a few values -----
+// The following functions modify the values at the top of this file, usually triggered by interface buttons.
+// Possible values of sel:
+//    == -1   -> goes on to the next value
+//    >=  0   -> sets the provided value
+// With rPaint the change is drawn at once. Some buttons show the current value (Circular, 6 Frame), others what a
+// click does (Hide Features, Draw Bands Black)
+
 window.wdeNextValue = wdeNextValue;
 function wdeNextValue(sel, current, values) {
     // The new value of a button that goes through values: sel, or with -1 (a click) the one behind current
@@ -5298,6 +5563,7 @@ function wdeSwitchButton(id, sel, current, values, texts) {
 
 window.wdeTGCircularLinear = wdeTGCircularLinear;
 function wdeTGCircularLinear(sel){
+    // Main tab: the sequence is a ring or linear
     const before = wdeFile.circular;
     wdeFile.circular = wdeSwitchButton("wdeCircularButton", sel, wdeFile.circular, [1, 0], ["Circular", "Linear"]);
     // Only a ring has sites over its start, so what was found has to be searched again
@@ -5312,6 +5578,7 @@ function wdeTGCircularLinear(sel){
 
 window.wdeTGDamDcm = wdeTGDamDcm;
 function wdeTGDamDcm(sel) {
+    // Restriction sites: Dam/Dcm methylation protects sites or not
     const before = wdeDig.damDcm;
     wdeDig.damDcm = wdeNextValue(sel, wdeDig.damDcm, [1, 0]);
     document.getElementById("WDE_DAM_DCM").checked = (wdeDig.damDcm == 1);
@@ -5324,6 +5591,7 @@ function wdeTGDamDcm(sel) {
 
 window.wdeTGDigGelBandBlack = wdeTGDigGelBandBlack;
 function wdeTGDigGelBandBlack(sel,rPaint){
+    // Gel: all bands black, or the darker the more DNA they have
     wdeDig.bandsBlack = wdeSwitchButton("WDE_DIG_BAND_BLACK", sel, wdeDig.bandsBlack, [1, 0],
                                         ["Simulate Bands Density", "Draw Bands Black"]);
     if (rPaint) {
@@ -5333,6 +5601,7 @@ function wdeTGDigGelBandBlack(sel,rPaint){
 
 window.wdeTGDigShowFeatures = wdeTGDigShowFeatures;
 function wdeTGDigShowFeatures(sel,rPaint){
+    // Map: with or without the features
     wdeDig.showFeatures = wdeSwitchButton("WDE_DIG_SHOW_FEATURES", sel, wdeDig.showFeatures, [1, 0],
                                           ["Hide Features", "Show Features"]);
     if (rPaint) {
@@ -5342,6 +5611,7 @@ function wdeTGDigShowFeatures(sel,rPaint){
 
 window.wdeTGFeaturesTransp = wdeTGFeaturesTransp;
 function wdeTGFeaturesTransp(sel,rPaint){
+    // Main tab: mixed colors where features overlap, or only the color of the shortest one
     wdeView.transparent = wdeSwitchButton("wdeFeatTransparent", sel, wdeView.transparent, [1, 0],
                                           ["Solid Features", "Transparent Features"]);
     if (rPaint) {
@@ -5351,6 +5621,7 @@ function wdeTGFeaturesTransp(sel,rPaint){
 
 window.wdeTGOrfSort = wdeTGOrfSort;
 function wdeTGOrfSort(sel,rPaint){
+    // List of the ORFs: by size or by position
     wdeTrans.orfSortSize = wdeSwitchButton("wdeTransOrfSortButton", sel, wdeTrans.orfSortSize, [1, 0],
                                            ["Sort ORFs by Position", "Sort ORFs by Size"]);
     if (rPaint) {
@@ -5360,6 +5631,7 @@ function wdeTGOrfSort(sel,rPaint){
 
 window.wdeTGOrfView = wdeTGOrfView;
 function wdeTGOrfView(sel,rPaint){
+    // The list of the ORFs or the frames
     wdeTrans.orfView = wdeSwitchButton("wdeTransOrfViewButton", sel, wdeTrans.orfView, [1, 0],
                                        ["View Frame Translation", "View ORF List"]);
     if (rPaint) {
@@ -5369,6 +5641,7 @@ function wdeTGOrfView(sel,rPaint){
 
 window.wdeTGTransFrameNr = wdeTGTransFrameNr;
 function wdeTGTransFrameNr(sel,rPaint){
+    // Translate 6, 3 or 1 frames
     wdeTrans.frameNr = wdeSwitchButton("wdeTransFrameNrButton", sel, wdeTrans.frameNr, [6, 3, 1],
                                        ["6 Frame", "3 Frame", "1 Frame"]);
     if (rPaint) {
@@ -5378,6 +5651,7 @@ function wdeTGTransFrameNr(sel,rPaint){
 
 window.wdeTGTransOrfStart = wdeTGTransOrfStart;
 function wdeTGTransOrfStart(sel,rPaint){
+    // Count the translated bases like in the whole sequence (2), from 0 or from 1
     wdeTrans.orfStart = wdeSwitchButton("wdeTransOrfStartButton", sel, wdeTrans.orfStart, [2, 0, 1],
                                         ["Seq", "0", "1"]);
     if (rPaint) {
@@ -5387,6 +5661,7 @@ function wdeTGTransOrfStart(sel,rPaint){
 
 window.wdeTGTransRevComp = wdeTGTransRevComp;
 function wdeTGTransRevComp(sel,rPaint){
+    // Translate: with or without the bases of the other strand
     wdeTrans.revComp = wdeSwitchButton("wdeTransRevCompButton", sel, wdeTrans.revComp, [1, 0], ["Yes", "No"]);
     if (rPaint) {
         wdeSelTransTable();
@@ -5395,6 +5670,7 @@ function wdeTGTransRevComp(sel,rPaint){
 
 window.wdeTGTransTreeOne = wdeTGTransTreeOne;
 function wdeTGTransTreeOne(sel,rPaint){
+    // Amino acids with three letters or with one
     wdeTrans.letter = wdeSwitchButton("wdeTransTreeOneButton", sel, wdeTrans.letter, [1, 0],
                                       ["3 Letter Code", "1 Letter Code"]);
     if (rPaint) {
@@ -5404,12 +5680,14 @@ function wdeTGTransTreeOne(sel,rPaint){
 
 window.wdeTGUserSel = wdeTGUserSel;
 function wdeTGUserSel(sel) {
+    // The check box of the own sequence
     wdeUser[2] = wdeNextValue(sel, wdeUser[2], [1, 0]);
     document.getElementById("WDE_USER_SEL").checked = (wdeUser[2] == 1);
 }
 
 window.wdeTGViewNumbers = wdeTGViewNumbers;
 function wdeTGViewNumbers(sel,rPaint){
+    // Main field: with or without numbers and spaces
     wdeView.numbers = wdeNextValue(sel, wdeView.numbers, [1, 0]);
     if (rPaint) {
         wdeRepaint();
@@ -5418,6 +5696,7 @@ function wdeTGViewNumbers(sel,rPaint){
 
 window.wdeTGViewZeroOne = wdeTGViewZeroOne;
 function wdeTGViewZeroOne(sel,rPaint){
+    // The first base has the number 1 or 0, in the main field, in lists and on maps
     wdeView.zeroOne = wdeSwitchButton("cmdZeroOneButton", sel, wdeView.zeroOne, [1, 0], ["1", "0"]);
     if (rPaint) {
         wdeRepaint();
@@ -5427,6 +5706,7 @@ function wdeTGViewZeroOne(sel,rPaint){
 
 window.wdeUpdateButtonsToDef = wdeUpdateButtonsToDef;
 function wdeUpdateButtonsToDef() {
+    // Lets all buttons show the start values of the variables, nothing is drawn
     wdeTGCircularLinear(wdeFile.circular);
     wdeTGDamDcm(wdeDig.damDcm);
     wdeTGDigGelBandBlack(wdeDig.bandsBlack,0);
@@ -5445,14 +5725,18 @@ function wdeUpdateButtonsToDef() {
 
 window.wdeCleanInputFields = wdeCleanInputFields;
 function wdeCleanInputFields() {
+    // Empties the fields of the main tab for a new file
     document.getElementById('wdeInfoField').value = "";
     document.getElementById('SEQUENCE_ID').value = "";
     document.getElementById('SEQUENCE_LENGTH').value = "";
     wdeHideFeatures();
 }
 
+// ----- Example file -----
+
 window.wdeLoadSampleFile = wdeLoadSampleFile;
 function wdeLoadSampleFile() {
+    // The button Load Example, the plasmid pBR322
     const sampleSeq = "LOCUS       SYNPBR322               4361 bp    DNA     circular SYN 30-SEP-2008\n" +
     "DEFINITION  pBR322\n" +
     "ACCESSION   J01749 K00005 L08654 M10282 M10283 M10286 M10356 M10784 M10785\n" +
@@ -5613,13 +5897,11 @@ function wdeLoadSampleFile() {
     wdeSetSeq(wdeCleanSeq(wdeReadFile(sampleSeq, "Sample File")));
 }
 
-//////////////////////////////////////////////////////////////////////
-// The following functions are created using the perl scripts       //
-// So do not modify here, modify the scripts in the extra folder!!! //
-//                                                                  //
-// Attention: The Order is used to sort the features for            //
-// display, in the feature list and while writing genebank files    // 
-//////////////////////////////////////////////////////////////////////
+// ----- Generated tables -----
+// The following functions are created by the perl scripts in developers/scripts.
+// So do not modify them here, change the input of the scripts and run them again!
+//
+// Attention: The order is used to sort the features for display, in the feature list and while writing GenBank files
 window.wdePopulateFeatureColors = wdePopulateFeatureColors;
 function wdePopulateFeatureColors() {
     wdeFeatColor[0]=["CDS","#2db300","#2db300","arrow"];

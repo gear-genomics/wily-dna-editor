@@ -25,6 +25,8 @@ Download Program and Source Code
 
 Open http://0.0.0.0:8000/ in your browser.
 
+[code_introduction.md](code_introduction.md) explains how the code works, for everybody who wants to understand or change it.
+
 The Wily DNA Editor can do basic DNA/RNA operations
 ---------------------------------------------------
 

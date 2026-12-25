@@ -34,12 +34,14 @@ The suite runs only inside a browser: Settings tab, "Run Tests For All Functions
 - Single tests cannot be selected: `wdeTestAll()` is one sequence, and tests reuse the state left by earlier ones.
 - Prefer Firefox: only Firefox forgets the selection of the hidden main field, so only there the test for it can fail.
 - Expected results are literal HTML, SVG, JSON and GenBank strings in `wdeTestDataString_NNN()`, so any change to generated markup fails a test. The checkbox next to the button downloads expected (`_A_LIB`) and current (`_B_CUR`) output; the `if (0)` blocks in `wdeTestOutComp()` write a new expected string.
+- Every test has a comment above its `testName` in `wdeTestAll()` that tells what it tests. A new test gets one too.
 - File download and upload are not covered; `developers/notes/test_results.txt` lists the manual check.
 
 ## Architecture
 
 `site/index.html` contains all tabs, `static/js/wilyDNAEditor.js` all logic. `static/js/wilyDNAEditorTestSuite.js` is loaded at run time. Styles are in `wilyDNAEditor.css`; `gear.css` is not used by any page.
 
+- **`code_introduction.md`** explains the program to readers who know neither JavaScript nor biology. It has to match the code: when a name, a section heading (`// ----- ... -----`) or a value of its examples changes, change it there too and measure the values again.
 - **Global names are the interface.** `wilyDNAEditor.js` is a classic script, not a module. The test suite looks up functions and the variables at the top of the file by name. Follow the `window.name = name;` pattern for new functions and keep existing names, including misspelled ones such as `wdePopulateEnzmes`.
 - **No JavaScript in the HTML.** `wdeConnectPage()` connects the tabs, buttons and fields of `index.html` with their functions. A new button gets an id, the name of its function plus `Button`, and a line there.
 - **Generated lists** carry numbers in data attributes like `data-feature="3"` instead of handlers. One click function for every list reads them, for example `wdeFeatListClickEvent()`.

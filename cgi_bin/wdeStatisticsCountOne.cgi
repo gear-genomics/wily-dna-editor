@@ -48,6 +48,7 @@ STAT_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "statistics_
 
 
 def read_version():
+    # The version in the address of the call, "unknown" if there is none
     query = urllib.parse.parse_qs(os.environ.get("QUERY_STRING", ""))
     values = query.get("version", [""])
     version = values[0]
@@ -58,6 +59,7 @@ def read_version():
 
 
 def count_one(version):
+    # Adds one line to the file of this month
     now = datetime.datetime.now()
     file_name = os.path.join(STAT_DIR, now.strftime("wilydnaeditor_%Y_%m.csv"))
     line = now.strftime("%Y-%m-%d,%H:%M:%S") + "," + version + "\n"

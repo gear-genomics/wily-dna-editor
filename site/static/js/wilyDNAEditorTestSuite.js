@@ -33,14 +33,33 @@
 // (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 // OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-var wdeTestOutput;
-var wdeTestFailed;
-var wdeTestPRString = "";
-var wdeTestLastTime;
+// The tests of the Wily DNA Editor. The button "Run Tests For All Functions" on the tab Settings loads this file and
+// starts wdeTestAll().
+//
+// Every test does something with the program and compares the result with an expected text:
+//   testName = "name in the output";
+//   wdeTestAddToOutput(testName + " - ");
+//   wdeTestOutComp(expected text, current text, filter, testName, downloadDiff);
+// The comment above each test in wdeTestAll() tells what it tests. Short tests stand there completely, the others are
+// in a function of their own that returns the result as text. The expected texts are in the functions
+// wdeTestDataString_NNN() at the end of this file.
+//
+// Many tests go on with the file or the selection that the test before has left. So they always run all together and in
+// this order.
+
+var wdeTestOutput; // The text in the frame Test Output
+var wdeTestFailed; // 1 = at least one test has failed
+var wdeTestPRString = ""; // A text to be shown as code, see wdeTestPRStringAsFunction()
+var wdeTestLastTime; // When the test before was ready
 var wdeFeatureLibTestBu; // The library of the user, as long as wdeTestAll() runs
+
+// ----- Run the tests -----
 
 window.wdeTestForLargeGB = wdeTestForLargeGB;
 function wdeTestForLargeGB() {
+    // The button Test Seq Genebank: is the sequence in the editor still the large GenBank file? This is for the test
+    // of saving and loading by hand, because wdeTestAll() can not do this with a real file. The steps are in
+    // developers/notes/test_results.txt
     wdeTestOutput = "";
     wdeTestFailed = 0;
     wdeInTestRun = 1;   
@@ -77,6 +96,8 @@ function wdeTestForLargeGB() {
 
 window.wdeTestAll = wdeTestAll;
 function wdeTestAll() {
+    // Runs all tests, the comment above each one tells what it tests. The library of the user is kept aside and comes
+    // back at the end
     wdeFeatureLibTestBu = wdeFeatureLib;
     wdeFeatureLib = [];
     
@@ -98,10 +119,12 @@ function wdeTestAll() {
 
     wdeTestAddToOutput("\nVersion: " + wdeVVersion + "\n\nTest Main Functions:\n\n");
 
+    // The filter "HTML" of other tests: the attributes of every tag are sorted, also without quotes or with spaces
     testName = "wdeTestSortTagsHTML()";
     wdeTestAddToOutput(testName + " - ");
     wdeTestOutComp(wdeTestDataString_045(), wdeTestSortTagsHTML(wdeTestDataString_044()), "No", testName, downloadDiff);
 
+    // Reads a GenBank file and shows its sequence: lines of 80 bases in blocks of 10, numbered from 1
     testName = "wdeReadFile()";
     wdeTestAddToOutput(testName + " - ");
     wdeTGViewZeroOne(1,0);
@@ -109,16 +132,19 @@ function wdeTestAll() {
     wdeTestLoadSmallGeneBank();
     wdeTestOutComp(wdeTestDataString_001(), window.frames['WDE_RTF'].document.body.innerHTML, "No", testName, downloadDiff);
 
+    // The button 1 / 0: the lines are numbered from 0
     testName = "wdeTGViewZeroOne()";
     wdeTestAddToOutput(testName + " - ");
     wdeTGViewZeroOne(0,1);
     wdeTestOutComp(wdeTestDataString_002(), window.frames['WDE_RTF'].document.body.innerHTML, "No", testName, downloadDiff);
 
+    // The button Numbers: the sequence without numbers and gaps
     testName = "wdeTGViewNumbers()";
     wdeTestAddToOutput(testName + " - ");
     wdeTGViewNumbers(0,1);
     wdeTestOutComp(wdeTestDataString_003(), window.frames['WDE_RTF'].document.body.innerHTML, "No", testName, downloadDiff);
     
+    // Reverse Complement All: the main field shows the other strand
     testName = "wdeRComp()";
     wdeTestAddToOutput(testName + " - ");
     wdeTGViewZeroOne(1,0);
@@ -127,23 +153,27 @@ function wdeTestAll() {
     wdeRComp();
     wdeTestOutComp(wdeTestDataString_004(), window.frames['WDE_RTF'].document.body.innerHTML, "No", testName, downloadDiff);
     
+    // Save Fasta: the title and the sequence in lines of 70 bases
     testName = "wdeSaveFasta()";
     wdeTestAddToOutput(testName + " - ");
     wdeTestLoadSmallGeneBank();
     currentTestOut = wdeSaveFasta();
     wdeTestOutComp(wdeTestDataString_005(), currentTestOut[1], "No", testName, downloadDiff);
     
+    // Save GeneBank: the saved file is the same as the one that was read
     testName = "wdeSaveGenBank()";
     wdeTestAddToOutput(testName + " - ");
     currentTestOut = wdeSaveGenBank();
     wdeTestOutComp(wdeTestStringSmallGeneBank(), currentTestOut[1], "No", testName, downloadDiff);
 
+    // The same with a large file, 93912 bases and 41 features
     testName = "wdeTestLoadLargeGeneBank()";
     wdeTestAddToOutput(testName + " - ");
     wdeTestLoadLargeGeneBank();
     currentTestOut = wdeSaveGenBank();
     wdeTestOutComp(wdeTestStringLargeGeneBank(), currentTestOut[1], "No", testName, downloadDiff);
 
+    // UPPER -> lower: only the selected bases change
     testName = "wdeUpToLow()";
     wdeTestAddToOutput(testName + " - ");
     wdeTestLoadTinyGeneBank();
@@ -151,6 +181,7 @@ function wdeTestAll() {
     wdeUpToLow();
     wdeTestOutComp(wdeTestDataString_006(), window.frames['WDE_RTF'].document.body.innerHTML, "No", testName, downloadDiff);
     
+    // UPPER <-> lower: upper and lower case are exchanged in the selection
     testName = "wdeUpexLow()";
     wdeTestAddToOutput(testName + " - ");
     wdeTestLoadTinyGeneBank();
@@ -158,6 +189,7 @@ function wdeTestAll() {
     wdeUpexLow();
     wdeTestOutComp(wdeTestDataString_007(), window.frames['WDE_RTF'].document.body.innerHTML, "No", testName, downloadDiff);
     
+    // lower -> UPPER: only the selected bases change
     testName = "wdeLowToUp()";
     wdeTestAddToOutput(testName + " - ");
     wdeTestLoadTinyGeneBank();
@@ -165,6 +197,7 @@ function wdeTestAll() {
     wdeLowToUp();
     wdeTestOutComp(wdeTestDataString_008(), window.frames['WDE_RTF'].document.body.innerHTML, "No", testName, downloadDiff);
     
+    // Reverse Complement Selection: only the selected bases are turned
     testName = "wdeRCompSel()";
     wdeTestAddToOutput(testName + " - ");
     wdeTestLoadTinyGeneBank();
@@ -174,6 +207,7 @@ function wdeTestAll() {
 
     wdeTestAddToOutput("\nTest Enzyme Functions:\n\n");
     
+    // The table of all 248 enzymes with all columns before a search: nothing is found or selected
     testName = "wdePopulateEnzmes()";
     wdeSelREdeselect();
     wdeTestAddToOutput(testName + " - ");
@@ -182,10 +216,12 @@ function wdeTestAll() {
     // var myObj = JSON.parse(currentTestOut);
     wdeTestOutComp(wdeTestDataString_010(), currentTestOut, "No", testName, downloadDiff);
 
+    // The same table as the user sees it on the tab Restriction Sites
     testName = "wdeDrawEnzymes()";
     wdeTestAddToOutput(testName + " - ");
     wdeTestOutComp(wdeTestDataString_011(), document.getElementById("WDE_enzymes_spacer").innerHTML, "HTML", testName, downloadDiff);
 
+    // Find All Restriction Sites: number, places and cuts for every enzyme in a ring of 93912 bases
     testName = "wdeFindRE() on LargeGeneBank";
     wdeTestAddToOutput(testName + " - ");
     wdeTestLoadLargeGeneBank();
@@ -193,6 +229,7 @@ function wdeTestAll() {
     currentTestOut = JSON.stringify(wdeEnzy);
     wdeTestOutComp(wdeTestDataString_012(), currentTestOut, "No", testName, downloadDiff);
 
+    // The same in a ring of 3182 bases
     testName = "wdeFindRE() on SmallGeneBank";
     wdeTestAddToOutput(testName + " - ");
     wdeTestLoadSmallGeneBank();
@@ -200,6 +237,7 @@ function wdeTestAll() {
     currentTestOut = JSON.stringify(wdeEnzy);
     wdeTestOutComp(wdeTestDataString_013(), currentTestOut, "No", testName, downloadDiff);
     
+    // The same without Dam/Dcm methylation, then more sites can be cut
     testName = "wdeTGDamDcm() on SmallGeneBank";
     wdeTestAddToOutput(testName + " - ");
     wdeTGDamDcm(0);
@@ -208,6 +246,7 @@ function wdeTestAll() {
     wdeTestOutComp(wdeTestDataString_014(), currentTestOut, "No", testName, downloadDiff);
     wdeTGDamDcm(1);
     
+    // Absent: selects the enzymes without a site
     testName = "wdeSelREsel(ABSENT)";
     wdeTestAddToOutput(testName + " - ");
     wdeTestLoadSmallGeneBank();
@@ -216,12 +255,14 @@ function wdeTestAll() {
     currentTestOut = JSON.stringify(wdeEnzy);
     wdeTestOutComp(wdeTestDataString_015(), currentTestOut, "No", testName, downloadDiff);
 
+    // Deselect All: the table is the same as after the search
     testName = "wdeSelREdeselect()";
     wdeTestAddToOutput(testName + " - ");
     wdeSelREdeselect();
     currentTestOut = JSON.stringify(wdeEnzy);
     wdeTestOutComp(wdeTestDataString_013(), currentTestOut, "No", testName, downloadDiff);
     
+    // Select by Number, More: the enzymes with more than 2 sites
     testName = "wdeSelREselMLE(MORE)";
     wdeTestAddToOutput(testName + " - ");
     wdeSelREdeselect();
@@ -229,6 +270,7 @@ function wdeTestAll() {
     currentTestOut = JSON.stringify(wdeEnzy);
     wdeTestOutComp(wdeTestDataString_016(), currentTestOut, "No", testName, downloadDiff);
 
+    // Exact: the enzymes with 2 sites
     testName = "wdeSelREselMLE(EXACT)";
     wdeTestAddToOutput(testName + " - ");
     wdeSelREdeselect();
@@ -236,6 +278,7 @@ function wdeTestAll() {
     currentTestOut = JSON.stringify(wdeEnzy);
     wdeTestOutComp(wdeTestDataString_017(), currentTestOut, "No", testName, downloadDiff);
 
+    // Less: the enzymes with 1 site or none
     testName = "wdeSelREselMLE(LESS)";
     wdeTestAddToOutput(testName + " - ");
     wdeSelREdeselect();
@@ -243,6 +286,7 @@ function wdeTestAll() {
     currentTestOut = JSON.stringify(wdeEnzy);
     wdeTestOutComp(wdeTestDataString_018(), currentTestOut, "No", testName, downloadDiff);
     
+    // Select by List: the enzymes named in the text field
     testName = "wdeSelREListDS()";
     wdeTestAddToOutput(testName + " - ");
     wdeSelREdeselect();
@@ -252,6 +296,7 @@ function wdeTestAll() {
     wdeTestOutComp(wdeTestDataString_019(), currentTestOut, "No", testName, downloadDiff);
     document.getElementById('RESTRICTION_LIST').value = "KpnI, BstBI, HindIII, BamHI";
 
+    // Unique: the enzymes with 1 site. They stay selected for the next tests
     testName = "wdeSelREsel(UNIQUE)";
     wdeTestAddToOutput(testName + " - ");
     wdeSelREdeselect();
@@ -259,6 +304,7 @@ function wdeTestAll() {
     currentTestOut = JSON.stringify(wdeEnzy);
     wdeTestOutComp(wdeTestDataString_020(), currentTestOut, "No", testName, downloadDiff);
 
+    // Highlight Selected Restriction Sites: the sites are red in the main field
     testName = "wdeHighlight()";
     wdeTestAddToOutput(testName + " - ");
     wdeHighlight();
@@ -268,17 +314,20 @@ function wdeTestAll() {
 
     wdeTestAddToOutput("\nTest Digest Functions:\n\n");
     
+    // Map: the tab Digest shows the round map as an image, the SVG is its address
     testName = "wdeDigMapDis()";
     wdeTestAddToOutput(testName + " - ");
     wdeDigMapDis('S');
     wdeTestOutComp(wdeTestDataString_022(), window.frames['WDE_DIGEST'].document.body.innerHTML, 
                    "HTML", testName, downloadDiff);
 
+    // The SVG of the round map with cuts and features
     testName = "wdeMapSVG() on circular";
     wdeTestAddToOutput(testName + " - ");
     currentTestOut = wdeMapSVG('S');
     wdeTestOutComp(wdeTestDataString_023(), currentTestOut[0], "No", testName, downloadDiff);
 
+    // The SVG of the linear map for the same sequence
     testName = "wdeMapSVG() on linear";
     wdeTestAddToOutput(testName + " - ");
     wdeTGCircularLinear(0);
@@ -286,6 +335,7 @@ function wdeTestAll() {
     wdeTestOutComp(wdeTestDataString_024(), currentTestOut[0], "No", testName, downloadDiff);
     wdeTGCircularLinear(1);
 
+    // Hide Features: the round map only has the cuts
     testName = "wdeTGDigShowFeatures()";
     wdeTestAddToOutput(testName + " - ");
     wdeTGDigShowFeatures(0,0);
@@ -293,165 +343,224 @@ function wdeTestAll() {
     wdeTestOutComp(wdeTestDataString_025(), currentTestOut[0], "No", testName, downloadDiff);
     wdeTGDigShowFeatures(1,0);
 
+    // Digest as List: the fragments of a ring with their enzymes, cuts and weights
     testName = "wdeDigList()";
     wdeTestAddToOutput(testName + " - ");
     wdeDigList();
     wdeTestOutComp(wdeTestDataString_026(), window.frames['WDE_DIGEST'].document.body.innerHTML, "No", testName, downloadDiff);
 
+    // Digest as Gel Picture: the more DNA a band has the darker it is
     testName = "wdeDigCreateSVG() with grey bands";
     wdeTestAddToOutput(testName + " - ");
     wdeTestOutComp(wdeTestDataString_027(), wdeDigCreateSVG(), "No", testName, downloadDiff);
  
+    // Draw Bands Black: all bands are black
     testName = "wdeDigCreateSVG() with black bands";
     wdeTestAddToOutput(testName + " - ");
     wdeTGDigGelBandBlack(1,0);
     wdeTestOutComp(wdeTestDataString_028(), wdeDigCreateSVG(), "No", testName, downloadDiff);
     wdeTGDigGelBandBlack(0,0);
 
+    // It does not matter where a ring starts: every base is the first one once, so sites and cuts also lie over the
+    // start. Cuts, fragments and marks have to stay the same. The enzymes cut inside, behind or on both sides of
+    // their site
     testName = "Sites and cuts over the start of a ring";
     wdeTestAddToOutput(testName + " - ");
     wdeTestOutComp(wdeTestDataString_063(), wdeTestTurnedRings(), "No", testName, downloadDiff);
 
+    // A site over the start of a ring is marked at both ends of the sequence. The index 0 or 1 does not move the
+    // marks, and a click on them shows the name of the site
     testName = "wdeHighlight() over the start and with both indices";
     wdeTestAddToOutput(testName + " - ");
     wdeTestOutComp(wdeTestDataString_064(), wdeTestMarkedSites(), "No", testName, downloadDiff);
 
+    // The fragments of a linear sequence: one cut, index 0, no cut, and cuts at or beside its ends
     testName = "wdeDigList() on linear";
     wdeTestAddToOutput(testName + " - ");
     wdeTestOutComp(wdeTestDataString_065(), wdeTestLinearDigest(), "No", testName, downloadDiff);
 
+    // The button Circular / Linear: only a ring has sites over its start, so what was found before is searched again
     testName = "wdeTGCircularLinear() searches again";
     wdeTestAddToOutput(testName + " - ");
     wdeTestOutComp(wdeTestDataString_066(), wdeTestCircularButton(), "No", testName, downloadDiff);
 
+    // No enzyme cuts the ring: the map has no cuts. List and gel only give a message, the tab still shows the map
     testName = "Digest without a cut";
     wdeTestAddToOutput(testName + " - ");
     wdeTestOutComp(wdeTestDataString_067(), wdeTestNoCuts(), "No", testName, downloadDiff);
 
+    // Three cuts close to the start of the ring: the names in front of the start are on the left side of the map, the
+    // one behind it on the right side, and they keep a distance of 50
     testName = "Labels at the start of the circular map";
     wdeTestAddToOutput(testName + " - ");
     wdeTestOutComp(wdeTestDataString_068(), wdeTestMapLabels(), "No", testName, downloadDiff);
 
+    // Find RS outside Selection: selects the enzymes that have sites, but no complete one in the selection. With
+    // sites that are half selected, over the start or methylated, in a ring and in a linear sequence
     testName = "wdeSelREOutsidesSel()";
     wdeTestAddToOutput(testName + " - ");
     wdeTestOutComp(wdeTestDataString_069(), wdeTestOutsides(), "No", testName, downloadDiff);
 
+    // The own sequence of the user is on the map like an enzyme: alone, with another one, without a hit
     testName = "Own sequence on the map";
     wdeTestAddToOutput(testName + " - ");
     wdeTestOutComp(wdeTestDataString_070(), wdeTestOwnOnMap(), "No", testName, downloadDiff);
 
+    // After an edit the sites are somewhere else, so they are forgotten. Map, list, gel and marks search again what
+    // is selected, but nothing else
     testName = "Sites after an edit";
     wdeTestAddToOutput(testName + " - ");
     wdeTestOutComp(wdeTestDataString_071(), wdeTestAfterEdits(), "No", testName, downloadDiff);
 
+    // Dam and Dcm methylation protects sites, also if the methylated bases lie over the start of a ring
     testName = "Methylation over the start of a ring";
     wdeTestAddToOutput(testName + " - ");
     wdeTestOutComp(wdeTestDataString_072(), wdeTestMethylation(), "No", testName, downloadDiff);
 
+    // The check box Dam/Dcm: what was found before is searched again and the marks go away
     testName = "wdeTGDamDcm() searches again";
     wdeTestAddToOutput(testName + " - ");
     wdeTestOutComp(wdeTestDataString_073(), wdeTestDamDcmBox(), "No", testName, downloadDiff);
 
+    // Highlight without a site to show: there is one message if nothing is selected and another one if nothing was
+    // found
     testName = "wdeHighlight() without a site";
     wdeTestAddToOutput(testName + " - ");
     wdeTestOutComp(wdeTestDataString_074(), wdeTestNoMarks(), "No", testName, downloadDiff);
 
+    // An n in the sequence can be any base, so it only fits an n of the site. A methylated base does not even fit
+    // that
     testName = "Unknown bases n in the sequence";
     wdeTestAddToOutput(testName + " - ");
     wdeTestOutComp(wdeTestDataString_075(), wdeTestUnknownBases(), "No", testName, downloadDiff);
 
+    // The program itself uses ; and , to divide texts, and < and & in HTML. In the name of the own sequence they have
+    // to stay as they are: in the list, on the maps and in the info field
     testName = "Special characters in the name of the own sequence";
     wdeTestAddToOutput(testName + " - ");
     wdeTestOutComp(wdeTestDataString_076(), wdeTestOwnName(), "No", testName, downloadDiff);
 
+    // Every letter for bases in the sequence against every letter in a site: it only fits if the site allows all
+    // bases that it stands for
     testName = "Ambiguous bases in the sequence";
     wdeTestAddToOutput(testName + " - ");
     wdeTestOutComp(wdeTestDataString_077(), wdeTestAmbiguousBases(), "No", testName, downloadDiff);
 
+    // A settings file with a = inside of a value: only the first one in the line divides
     testName = "wdeStringToSettings() with = in a value";
     wdeTestAddToOutput(testName + " - ");
     wdeTestOutComp(wdeTestDataString_078(), wdeTestSettingsText(), "No", testName, downloadDiff);
 
+    // Files with empty lines in front of LOCUS or > or with the line ends of Windows, for the editor and the library
     testName = "wdeLoadFile() with empty lines in front";
     wdeTestAddToOutput(testName + " - ");
     wdeTestOutComp(wdeTestDataString_079(), wdeTestFilesWithSpace(), "No", testName, downloadDiff);
 
+    // The selection in the main field is still there after a visit to another tab, and the view stays where it was
     testName = "Selection after a change of the tab";
     wdeTestAddToOutput(testName + " - ");
     wdeTestOutComp(wdeTestDataString_080(), wdeTestSelectionAfterTabs(), "No", testName, downloadDiff);
 
+    // Min ORF Length: a new value is stored for the next start and changes the list of the ORFs
     testName = "ORF minimum length is stored";
     wdeTestAddToOutput(testName + " - ");
     wdeTestOutComp(wdeTestDataString_081(), wdeTestOrfLengthStored(), "No", testName, downloadDiff);
 
+    // A name over two lines of a file is one name with a space, for features and library
     testName = "GenBank names over two lines";
     wdeTestAddToOutput(testName + " - ");
     wdeTestOutComp(wdeTestDataString_082(), wdeTestLongNames(), "No", testName, downloadDiff);
 
+    // The color f00 is the same as ff0000, alone and mixed with others (Transparent Features)
     testName = "Colors with three digits";
     wdeTestAddToOutput(testName + " - ");
     wdeTestOutComp(wdeTestDataString_083(), wdeTestShortColors(), "No", testName, downloadDiff);
 
+    // The ORFs are named after the Sequence Id: with _ for spaces, special characters as they are, ORF without an Id.
+    // The same names are in the saved file
     testName = "ORF names from the Sequence Id";
     wdeTestAddToOutput(testName + " - ");
     wdeTestOutComp(wdeTestDataString_084(), wdeTestOrfNames(), "No", testName, downloadDiff);
 
+    // The molecule type of a file like mRNA or ds-DNA is saved again. Without one, and after a FASTA file, it is DNA
     testName = "Molecule type in the LOCUS line";
     wdeTestAddToOutput(testName + " - ");
     wdeTestOutComp(wdeTestDataString_085(), wdeTestMoleculeType(), "No", testName, downloadDiff);
 
+    // A color that is none is left out when saving, it could break the note. For the GenBank file and the library
     testName = "Wrong colors are not saved";
     wdeTestAddToOutput(testName + " - ");
     wdeTestOutComp(wdeTestDataString_086(), wdeTestWrongColors(), "No", testName, downloadDiff);
 
+    // Names with ) or " or \ are the same after saving and reading, also in the library. Files of older versions,
+    // which did not protect these characters, can still be read
     testName = "Names with ) and \" in GenBank files";
     wdeTestAddToOutput(testName + " - ");
     wdeTestOutComp(wdeTestDataString_087(), wdeTestSpecialTags(), "No", testName, downloadDiff);
 
+    // Names and notes with $&, $' or $$ are the same after saving twice. In the replacement text of replace() they
+    // would have a meaning
     testName = "Names with $ in GenBank files";
     wdeTestAddToOutput(testName + " - ");
     wdeTestOutComp(wdeTestDataString_088(), wdeTestDollarNames(), "No", testName, downloadDiff);
 
+    // Real clicks on lines and check boxes in the lists of features, library and enzymes choose the right entry
     testName = "Clicks in the lists";
     wdeTestAddToOutput(testName + " - ");
     wdeTestOutComp(wdeTestDataString_089(), wdeTestListClicks(), "No", testName, downloadDiff);
 
+    // All settings are stored for the next start: from a settings file, after a change of a text field and after
+    // Reset Interface. The names in localStorage have to stay the same
     testName = "Settings are kept for the next start";
     wdeTestAddToOutput(testName + " - ");
     wdeTestOutComp(wdeTestDataString_090(), wdeTestSettingsKept(), "No", testName, downloadDiff);
 
+    // Features with only one base like 20, complement(20) or <20: they move, disappear and turn together with it
     testName = "Features with a single base";
     wdeTestAddToOutput(testName + " - ");
     wdeTestOutComp(wdeTestDataString_091(), wdeTestSingleBases(), "No", testName, downloadDiff);
 
+    // Linear map: long names at both ends are moved inward, the edge must not cut them off
     testName = "Names at the edges of the linear map";
     wdeTestAddToOutput(testName + " - ");
     wdeTestOutComp(wdeTestDataString_092(), wdeTestLineNames(), "No", testName, downloadDiff);
 
+    // Features and a site on the same bases: the complete site is red, also over the end of a line and the start of a
+    // ring
     testName = "Features and sites together in the sequence";
     wdeTestAddToOutput(testName + " - ");
     wdeTestOutComp(wdeTestDataString_093(), wdeTestViewColors(), "No", testName, downloadDiff);
 
+    // Uses every field and button of the tabs Features and Feature Library and shows lists, fields and saved features
     testName = "Fields and buttons of the feature tabs";
     wdeTestAddToOutput(testName + " - ");
     wdeTestOutComp(wdeTestDataString_094(), wdeTestFeatureTabs(), "No", testName, downloadDiff);
 
+    // Unusual files: without FEATURES, DEFINITION or title, with circular as part of the name, with lines like
+    // CONTIG. Title, file name, shape and features have to be right
     testName = "Files without title, table or ring";
     wdeTestAddToOutput(testName + " - ");
     wdeTestOutComp(wdeTestDataString_095(), wdeTestUnusualFiles(), "No", testName, downloadDiff);
 
+    // Locations with join() and order(), with parts on both strands or in other entries like J00194.1:100..202: after
+    // an insert and a turn, with Set Reverse, with index 0 and in the library
     testName = "Locations on both strands and in other entries";
     wdeTestAddToOutput(testName + " - ");
     wdeTestOutComp(wdeTestDataString_096(), wdeTestLocations(), "No", testName, downloadDiff);
 
+    // Several rules: the button Set Reverse and the color fields show what fits to the feature, nothing is saved
+    // without a location or a sequence, switches are stored after a click, and the library works over the start of a
+    // ring
     testName = "Saving features, switches and the library on a ring";
     wdeTestAddToOutput(testName + " - ");
     wdeTestOutComp(wdeTestDataString_097(), wdeTestLibraryRing(), "No", testName, downloadDiff);
 
+    // Round map: long names and titles are cut into lines and stay on the map. Linear map: no empty space above
     testName = "Long names and free space on the maps";
     wdeTestAddToOutput(testName + " - ");
     wdeTestOutComp(wdeTestDataString_098(), wdeTestMapNames(), "No", testName, downloadDiff);
 
+    // Round map: features like join(390..400,1..10) are drawn in one piece, with their name at the right place
     testName = "Features over the start of a ring on the map";
     wdeTestAddToOutput(testName + " - ");
     wdeTestOutComp(wdeTestDataString_099(), wdeTestMapOverStart(), "No", testName, downloadDiff);
@@ -461,12 +570,15 @@ function wdeTestAll() {
 
     wdeTestAddToOutput("\nTest Translate Functions:\n\n");
 
+    // Translate All: the six frames of a ring with three letters for each amino acid, starts, stops and ORFs are
+    // colored
     testName = "wdeTransInAll()";
     wdeTestAddToOutput(testName + " - ");
     wdeTestLoadSmallGeneBank();
     wdeTransInAll();
     wdeTestOutComp(wdeTestDataString_029(), window.frames['WDE_TRANS'].document.body.innerHTML, "No", testName, downloadDiff);
 
+    // The same with one letter, one frame and without the other strand
     testName = "wdeTransInAll() with one frame and letter";
     wdeTestAddToOutput(testName + " - ");
     wdeTGTransTreeOne(0,0);
@@ -478,11 +590,13 @@ function wdeTestAll() {
     wdeTGTransFrameNr(6,0);
     wdeTGTransRevComp(1,0);
 
+    // View ORF List: the proteins of all ORFs, the longest first
     testName = "wdeTGOrfView()";
     wdeTestAddToOutput(testName + " - ");
     wdeTGOrfView(1,1);
     wdeTestOutComp(wdeTestDataString_031(), window.frames['WDE_TRANS'].document.body.innerHTML, "No", testName, downloadDiff);
 
+    // Sort ORFs by Position: the same list from the start to the end, first the forward ones
     testName = "wdeTGOrfSort()";
     wdeTestAddToOutput(testName + " - ");
     wdeTGOrfSort(0,1);
@@ -492,16 +606,20 @@ function wdeTestAll() {
 
     wdeTestAddToOutput("\nTest Feature Functions:\n\n");
 
+    // The list on the tab Features for a new file
     testName = "wdeFeatFocUpdate() as TABLE";
     wdeTestAddToOutput(testName + " - ");
     wdeTestLoadSmallGeneBank();
     wdeTestOutComp(wdeTestDataString_033(), window.frames['WDE_FEAT_L'].document.body.innerHTML, "HTML", testName, downloadDiff);
   
+    // The same features with all columns
     testName = "wdeFeatFocUpdate() as JSON";
     wdeTestAddToOutput(testName + " - ");
     currentTestOut = JSON.stringify(wdeFeatures);
     wdeTestOutComp(wdeTestDataString_036(), currentTestOut, "No", testName, downloadDiff);
 
+    // New Feature from Selection: the location comes from the selection, name, colors, note and qualifiers from the
+    // fields
     testName = "wdeNewFeaturesFromSel() as JSON";
     wdeTestAddToOutput(testName + " - ");
     wdeTestLoadSmallGeneBank();
@@ -521,6 +639,7 @@ function wdeTestAll() {
     currentTestOut = JSON.stringify(wdeFeatures);
     wdeTestOutComp(wdeTestDataString_037(), currentTestOut, "No", testName, downloadDiff);
 
+    // Show Features: the main field shows the colors of the features, the shortest one covers the others
     testName = "wdeShowFeatures()";
     wdeTestAddToOutput(testName + " - ");
     wdeShowFeatures();
@@ -529,22 +648,26 @@ function wdeTestAll() {
   
     wdeTestAddToOutput("\nTest Feature Library Functions:\n\n");
 
+    // Add All Features to Library: the list on the tab Feature Library
     testName = "wdeAllAddLib() as TABLE";
     wdeTestAddToOutput(testName + " - ");
     wdeTestLoadLargeGeneBank();
     wdeAllAddLib();
     wdeTestOutComp(wdeTestDataString_040(), window.frames['WDE_LIB_L'].document.body.innerHTML, "No", testName, downloadDiff);
  
+    // The same library with all columns and sequences
     testName = "wdeAllAddLib() as JSON";
     wdeTestAddToOutput(testName + " - ");
     currentTestOut = JSON.stringify(wdeFeatureLib);
     wdeTestOutComp(wdeTestDataString_041(), currentTestOut, "No", testName, downloadDiff);
     
+    // Save Library: a GenBank file with the sequences of all features one behind the other
     testName = "wdeSaveLibFile()";
     wdeTestAddToOutput(testName + " - ");
     currentTestOut = wdeSaveLibFile();
     wdeTestOutComp(wdeTestDataString_042(), currentTestOut[1], "GB_No_Date", testName, downloadDiff);
     
+    // Reads this file into an empty library. Saved again it is still the same
     testName = "wdeReadLibFile()";
     wdeTestAddToOutput(testName + " - ");
     wdeDeleteLib();
@@ -553,6 +676,7 @@ function wdeTestAll() {
     currentTestOut = wdeSaveLibFile();
     wdeTestOutComp(wdeTestDataString_042(), currentTestOut[1], "GB_No_Date", testName, downloadDiff);
     
+    // Annotate Sequence: the same plasmid without features gets them back from the library
     testName = "wdeAnnotateSequence() as JSON";
     wdeTestAddToOutput(testName + " - ");
     wdeTestLoadLargeSeq();
@@ -562,6 +686,7 @@ function wdeTestAll() {
 
     wdeTestAddToOutput("\nTest Edit Functions:\n\n");
 
+    // Pastes bases into a feature: it is cut into the two parts in front of and behind them, everything behind moves
     testName = "wdePasteEvent() inside of a feature";
     wdeTestAddToOutput(testName + " - ");
     wdeTestLoadEditSeq();
@@ -569,6 +694,7 @@ function wdeTestAll() {
     wdePasteEvent(wdeTestEvent("CCATGG"));
     wdeTestOutComp(wdeTestDataString_046(), wdeTestShowEdit(), "No", testName, downloadDiff);
 
+    // Cuts out the last bases of a feature and some behind it: they are in the clipboard, the feature gets shorter
     testName = "wdeCutEvent() over the end of a feature";
     wdeTestAddToOutput(testName + " - ");
     wdeTestLoadEditSeq();
@@ -578,6 +704,8 @@ function wdeTestAll() {
     currentTestOut = "Clipboard: " + cutEvent.clipboardData.getData() + "\n" + wdeTestShowEdit();
     wdeTestOutComp(wdeTestDataString_047(), currentTestOut, "No", testName, downloadDiff);
 
+    // Backspace deletes the selected bases inside of a feature, then a letter is typed there: two parts of the
+    // feature stay
     testName = "wdeBeforeInputEvent() with Backspace and a letter";
     wdeTestAddToOutput(testName + " - ");
     wdeTestLoadEditSeq();
@@ -588,6 +716,8 @@ function wdeTestAll() {
     currentTestOut += "Letter:\n" + wdeTestShowEdit();
     wdeTestOutComp(wdeTestDataString_048(), currentTestOut, "No", testName, downloadDiff);
 
+    // Pastes a FASTA text without its title, only the first one of two entries, and a protein with a message about
+    // the letters that are no bases
     testName = "wdePasteEvent() with FASTA and protein";
     wdeTestAddToOutput(testName + " - ");
     currentTestOut = wdeTestPasteText(">first\nGGGGG\nCCCCC\n");
@@ -595,14 +725,19 @@ function wdeTestAll() {
     currentTestOut += wdeTestPasteText("MELVEE");
     wdeTestOutComp(wdeTestDataString_049(), currentTestOut, "No", testName, downloadDiff);
 
+    // Every way to change the sequence with keys, paste and cut: the sequence, the features, the cursor, and that the
+    // browser was stopped. Enter, bold and dragging with the mouse change nothing. The view follows the cursor
     testName = "Cursor and features after every kind of edit";
     wdeTestAddToOutput(testName + " - ");
     wdeTestOutComp(wdeTestDataString_056(), wdeTestAllEdits(), "No", testName, downloadDiff);
 
+    // An input aid and a Firefox that opens a closed tab again write into the main field themselves. The program
+    // finds the difference and takes it over
     testName = "Input that can not be stopped";
     wdeTestAddToOutput(testName + " - ");
     wdeTestOutComp(wdeTestDataString_057(), wdeTestNotStopped(), "No", testName, downloadDiff);
 
+    // Firefox can select several parts, only the first one changes
     testName = "wdeUpToLow() with two selected parts";
     wdeTestAddToOutput(testName + " - ");
     wdeTestLoadEditSeq();
@@ -611,24 +746,33 @@ function wdeTestAll() {
     wdeUpToLow();
     wdeTestOutComp(wdeTestDataString_058(), wdeTestShowEdit(), "No", testName, downloadDiff);
 
+    // Takes twelve different changes back and does them again, each time with the cursor and the right tab. Then the
+    // rules: where the keys work, not more than 200 steps, and nothing is left after a new file
     testName = "wdeUndo() and wdeRedo()";
     wdeTestAddToOutput(testName + " - ");
     wdeTestOutComp(wdeTestDataString_059(), wdeTestUndoAll() + wdeTestUndoRules(), "No", testName, downloadDiff);
 
+    // The buttons for upper and lower case and reverse complement: the same bases stay selected, colors and view stay
+    // too. Without a selection nothing happens
     testName = "Selection and view after the buttons";
     wdeTestAddToOutput(testName + " - ");
     wdeTestOutComp(wdeTestDataString_060(), wdeTestButtons(), "No", testName, downloadDiff);
 
+    // New Feature from Selection: the location for one part, for several parts, for a cursor and without a selection
     testName = "wdeNewFeaturesFromSel() with several parts";
     wdeTestAddToOutput(testName + " - ");
     wdeTestOutComp(wdeTestDataString_061(), wdeTestNewFeatures(), "No", testName, downloadDiff);
 
+    // The colors in the main field after every change of the features: delete, new, check boxes, library, undo, and
+    // that a FASTA file empties the list
     testName = "Colors and list follow the features";
     wdeTestAddToOutput(testName + " - ");
     wdeTestOutComp(wdeTestDataString_062(), wdeTestFeatureColors(), "No", testName, downloadDiff);
 
     wdeTestAddToOutput("\nTest Special Cases:\n\n");
 
+    // GenBank files without the end mark, with two entries and without a sequence, for the editor and the library.
+    // Then name and date from different LOCUS lines
     testName = "wdeReadFile() on unusual GenBank";
     wdeTestAddToOutput(testName + " - ");
     var miniFile = wdeTestStringMiniGeneBank("MINI       12 bp    DNA     circular 22-JUL-2017");
@@ -653,6 +797,8 @@ function wdeTestAll() {
     }
     wdeTestOutComp(wdeTestDataString_050(), currentTestOut, "No", testName, downloadDiff);
 
+    // A FASTA file after a GenBank file: nothing of the first one, like its header or features, is saved with the
+    // second
     testName = "wdeSaveGenBank() after FASTA";
     wdeTestAddToOutput(testName + " - ");
     wdeTestReadFile(miniFile);
@@ -660,11 +806,14 @@ function wdeTestAll() {
     currentTestOut = wdeSaveGenBank()[1] + fastaMessages;
     wdeTestOutComp(wdeTestDataString_051(), currentTestOut, "GB_No_Date", testName, downloadDiff);
 
+    // Names with &, <, > and " are shown as they are on maps and in lists. A wrong color becomes the one of the type
     testName = "Special characters in names and colors";
     wdeTestAddToOutput(testName + " - ");
     currentTestOut = wdeTestSpecialNames();
     wdeTestOutComp(wdeTestDataString_052(), currentTestOut, "No", testName, downloadDiff);
 
+    // ORFs that go over the start of a ring, on both strands. The length is divisible by 3, so every frame goes on in
+    // itself
     testName = "wdeTransInAll() on a ring of 27 bp";
     wdeTestAddToOutput(testName + " - ");
     // The ORFs span the origin and the length is divisible by 3
@@ -683,6 +832,8 @@ function wdeTestAll() {
     wdeTGOrfView(0,0);
     wdeTestOutComp(wdeTestDataString_053(), currentTestOut, "No", testName, downloadDiff);
 
+    // Translate Selection works from the tab Translate too, although the main field is hidden there. Without a
+    // selection there is a message
     testName = "wdeTransInSel() from the translate tab";
     wdeTestAddToOutput(testName + " - ");
     wdeTestSelectOrfs();
@@ -698,6 +849,8 @@ function wdeTestAll() {
     currentTestOut += "Nothing selected:\n" + wdeTestCatchAlerts(wdeTransInSel);
     wdeTestOutComp(wdeTestDataString_054(), currentTestOut, "No", testName, downloadDiff);
 
+    // Sequence Start: the numbers of the lines and in the names of the ORFs count like in the whole sequence, from 0
+    // or from 1
     testName = "wdeTGTransOrfStart() with Seq, 0 and 1";
     wdeTestAddToOutput(testName + " - ");
     wdeTestSelectOrfs();
@@ -716,6 +869,7 @@ function wdeTestAll() {
     wdeTestOutComp(wdeTestDataString_055(), currentTestOut, "No", testName, downloadDiff);
  
 
+ // To look at a result or to get a new expected text, take the // away in front of one of these lines
  // alert(wdeTestPRString);
  // alert(window.frames['WDE_RTF'].document.body.innerHTML);
  // wdeTestPRString = currentTestOut;
@@ -746,8 +900,12 @@ function wdeTestAll() {
     wdeLibFocRepaint();
 }
 
+// ----- Select, compare and show the results -----
+
 window.wdeTestSimulateSelection = wdeTestSimulateSelection;
 function wdeTestSimulateSelection(start, end) {
+    // Selects a part of the main field without colors. start and end count the characters of its text, together with
+    // numbers and spaces. For bases there is wdeTestSelectBases()
     var range = window.frames['WDE_RTF'].document.createRange();
     var referenceNode = window.frames['WDE_RTF'].document.getElementById("wdeStartNode").firstChild;
     range.setStart(referenceNode, start);
@@ -760,6 +918,7 @@ function wdeTestSimulateSelection(start, end) {
 
 window.wdeTestLeadingZero = wdeTestLeadingZero;
 function wdeTestLeadingZero(num) {
+    // Two digits for the time
     if (num < 10) {
         return  '0' + num.toString();
     } else {
@@ -769,10 +928,14 @@ function wdeTestLeadingZero(num) {
 
 window.wdeTestOutComp = wdeTestOutComp;
 function wdeTestOutComp(a, b, filter, testName, downloadDiff) {
+    // Compares the expected text a with the current text b and writes the result behind the name of the test. filter
+    // is "No" or takes out differences that do not matter: "HTML" the order of the attributes in tags, "GB_No_Date"
+    // the date of a GenBank file. With downloadDiff = 1 both texts of a failed test are saved as files, with 2 those
+    // of every test
     var aLib = a;
     var bCurr = b;
     
-    // Function to modify tests
+    // Function to modify tests: saves the current text of one test as code for its function wdeTestDataString_NNN()
     // Work with ''
     if (0) { // Set to 1 and modify test name below 
         if (testName == "wdeDigMapDis()") {
@@ -870,6 +1033,7 @@ function wdeTestOutComp(a, b, filter, testName, downloadDiff) {
 
 window.wdeTestRemoveDateGenbank = wdeTestRemoveDateGenbank;
 function wdeTestRemoveDateGenbank(txt) {
+    // Takes the date out of the LOCUS line, it is the last word of the first line
     var retTxt = "";
     var firstLine = 1;
     for (var i = 0 ; i < txt.length ; i++) {
@@ -885,6 +1049,9 @@ function wdeTestRemoveDateGenbank(txt) {
 
 window.wdeTestSortTagsHTML = wdeTestSortTagsHTML;
 function wdeTestSortTagsHTML(txt) {
+    // Sorts the attributes in every HTML tag, because browsers write them in a different order. Goes through the text
+    // letter by letter: firstTag = 1 up to the first attribute, eqalDetect = 1 behind a = and 2 when its value has
+    // begun
     var retTxt = "";
     var tagInfo = "";
     var inTag = 0;
@@ -985,6 +1152,7 @@ function wdeTestSortTagsHTML(txt) {
 
 window.wdeTestAddToOutput = wdeTestAddToOutput;
 function wdeTestAddToOutput(toAdd) {
+    // Adds a text to the frame Test Output and shows it
     wdeTestOutput += toAdd;
     window.frames['WDE_TEST_OUT'].document.body.innerHTML = "<pre>\n" + wdeTestOutput + "\n</pre>";
     browseTabFunctionality('WDE_settings');
@@ -992,6 +1160,8 @@ function wdeTestAddToOutput(toAdd) {
 
 window.wdeTestPRStringAsFunction = wdeTestPRStringAsFunction;
 function wdeTestPRStringAsFunction() {
+    // Shows wdeTestPRString as the code of a function like wdeTestDataString_000(), to be copied into this file. The
+    // text is in double quotes. It must not have a \
     if (wdeTestPRString == "") {
         return;
     }
@@ -1029,6 +1199,7 @@ function wdeTestPRStringAsFunction() {
 
 window.wdeTestPRStringAsFunction2 = wdeTestPRStringAsFunction2;
 function wdeTestPRStringAsFunction2() {
+    // The same in single quotes for JSON, every [] gets its own line
     if (wdeTestPRString == "") {
         return;
     }
@@ -1070,6 +1241,7 @@ function wdeTestPRStringAsFunction2() {
 
 window.wdeTestPRStringAsFunction3 = wdeTestPRStringAsFunction3;
 function wdeTestPRStringAsFunction3() {
+    // The same in single quotes for all texts, also with a \
     if (wdeTestPRString == "") {
         return;
     }
@@ -1108,8 +1280,11 @@ function wdeTestPRStringAsFunction3() {
     browseTabFunctionality('WDE_settings');
 }
 
+// ----- Load sequences for the tests -----
+
 window.wdeTestLoadSmallSeq = wdeTestLoadSmallSeq;
 function wdeTestLoadSmallSeq() {
+    // The Hepatitis B Virus: 3182 bases without features
     var seq = wdeTestStringSmallSeq();
     document.getElementById('SEQUENCE_ID').value = "HBV Sequence";
     wdeSetSeq(seq);
@@ -1123,6 +1298,7 @@ function wdeTestLoadSmallSeq() {
 
 window.wdeTestLoadLargeSeq = wdeTestLoadLargeSeq;
 function wdeTestLoadLargeSeq() {
+    // The plasmid pHUGE-LjMtNFS: 93912 bases without features
     var seq = wdeTestStringLargeSeq();
     document.getElementById('SEQUENCE_ID').value = "JN874483.1 Cloning vector pHUGE-LjMtNFS, complete sequence";
     wdeSetSeq(seq);
@@ -1136,6 +1312,7 @@ function wdeTestLoadLargeSeq() {
 
 window.wdeTestLoadLargeGeneBank = wdeTestLoadLargeGeneBank;
 function wdeTestLoadLargeGeneBank() {
+    // The same plasmid as GenBank file with 41 features
     var seq = wdeTestStringLargeGeneBank();
     wdeSetSeq(wdeCleanSeq(wdeReadFile(seq, "pHUGE.gb")));
     browseTabFunctionality('WDE_main_tab');
@@ -1144,6 +1321,7 @@ function wdeTestLoadLargeGeneBank() {
 
 window.wdeTestLoadSmallGeneBank = wdeTestLoadSmallGeneBank;
 function wdeTestLoadSmallGeneBank() {
+    // The Hepatitis B Virus as GenBank file with 6 features
     var seq = wdeTestStringSmallGeneBank();
     wdeSetSeq(wdeCleanSeq(wdeReadFile(seq, "pHUGE.gb")));
     browseTabFunctionality('WDE_main_tab');
@@ -1152,6 +1330,7 @@ function wdeTestLoadSmallGeneBank() {
 
 window.wdeTestLoadTinyGeneBank = wdeTestLoadTinyGeneBank;
 function wdeTestLoadTinyGeneBank() {
+    // Its first 500 bases with 2 features
     var seq = wdeTestStringTinyGeneBank();
     wdeSetSeq(wdeCleanSeq(wdeReadFile(seq, "pHUGE.gb")));
     browseTabFunctionality('WDE_main_tab');
@@ -1160,6 +1339,7 @@ function wdeTestLoadTinyGeneBank() {
 
 window.wdeTestLoadSeq = wdeTestLoadSeq;
 function wdeTestLoadSeq(name, seq, features) {
+    // A sequence of the test itself with its name and features, like a new file
     document.getElementById('SEQUENCE_ID').value = name;
     wdeSetSeq(seq);
     // A new sequence has no selection yet, like in wdeReadFile()
@@ -1178,6 +1358,8 @@ function wdeTestLoadEditSeq() {
                     ["CDS","complement(41..50)","two","U","D","D","D","","",1]];
     wdeTestLoadSeq("Edit", seq, features);
 }
+
+// ----- The tests with a function of their own, and what they use together -----
 
 window.wdeTestBaseOffset = wdeTestBaseOffset;
 function wdeTestBaseOffset(text, base) {
@@ -1222,6 +1404,7 @@ function wdeTestAddSelection(start, end) {
 
 window.wdeTestOpenTab = wdeTestOpenTab;
 function wdeTestOpenTab(tab) {
+    // Opens a tab like a click
     browseTabFunctionality(tab);
     // Asking for the height makes the browser hide the other tabs at once
     return document.body.offsetHeight;
@@ -1294,6 +1477,8 @@ function wdeTestEdit(name, start, end, edit) {
 
 window.wdeTestAllEdits = wdeTestAllEdits;
 function wdeTestAllEdits() {
+    // One line of wdeTestEdit() for every way to change the sequence. The first word is true if the browser was
+    // stopped
     var out = "";
     out += wdeTestEdit("Backspace behind 20", 20, 20, function() { return wdeTestInput("deleteContentBackward", null); });
     out += wdeTestEdit("Delete behind 20", 20, 20, function() { return wdeTestInput("deleteContentForward", null); });
@@ -1354,6 +1539,7 @@ function wdeTestInputAid(text) {
 
 window.wdeTestNotStopped = wdeTestNotStopped;
 function wdeTestNotStopped() {
+    // The same for changes that the browser makes itself, see wdeInputEvent()
     var body = window.frames['WDE_RTF'].document.body;
     var out = "";
     out += wdeTestEdit("Input aid", 15, 15, function() { return wdeTestInputAid("acg"); });
@@ -1447,6 +1633,8 @@ function wdeTestUndoAll() {
 
 window.wdeTestUndoRules = wdeTestUndoRules;
 function wdeTestUndoRules() {
+    // Undo also forgets the found sites and the chosen feature, the colors stay. Then where the keys work and how
+    // many steps are kept
     var win = window.frames['WDE_RTF'];
     var body = win.document.body;
     wdeTestLoadEditSeq();
@@ -1481,6 +1669,7 @@ function wdeTestUndoRules() {
 
 window.wdeTestButtons = wdeTestButtons;
 function wdeTestButtons() {
+    // The buttons that change the selected bases, with a selection, without one and with a long sequence
     var win = window.frames['WDE_RTF'];
     var buttons = [["Lower case", wdeUpToLow],
                    ["Reverse complement of a selection", wdeRCompSel],
@@ -1537,6 +1726,7 @@ function wdeTestNewFeature(parts) {
 
 window.wdeTestNewFeatures = wdeTestNewFeatures;
 function wdeTestNewFeatures() {
+    // The location of a new feature for different selections
     var out = "One part: " + wdeTestNewFeature([[14, 35]]);
     out += "Two parts: " + wdeTestNewFeature([[5, 15], [40, 50]]);
     out += "One base and a cursor: " + wdeTestNewFeature([[14, 15], [20, 20]]);
@@ -1558,6 +1748,7 @@ function wdeTestShowColors() {
 
 window.wdeTestFeatureColors = wdeTestFeatureColors;
 function wdeTestFeatureColors() {
+    // The colored bases after each change of the features
     var body = window.frames['WDE_RTF'].document.body;
     var library = wdeFeatureLib;
     wdeFeatureLib = [["gene","1..6","lib","U","D","D","D","","",1,"TTTACA"]];
@@ -1636,6 +1827,7 @@ function wdeTestShowEdit() {
 
 window.wdeTestPasteText = wdeTestPasteText;
 function wdeTestPasteText(text) {
+    // Pastes a text behind base 20, returns the messages and the result
     wdeTestLoadEditSeq();
     wdeTestSelectBases(20, 20);
     var messages = wdeTestCatchAlerts(function() {
@@ -1827,6 +2019,7 @@ function wdeTestTurnedRing(ring, start) {
 
 window.wdeTestTurnedRings = wdeTestTurnedRings;
 function wdeTestTurnedRings() {
+    // Enzymes that cut in different ways. A site that is no palindrome is tested on both strands
     var out = "";
     out += wdeTestTurnRing("EcoRI", "acacacacacGAATTCacacacacacacac");
     // BsaI cuts 1 base behind GGTCTC and 5 bases in front of GAGACC
@@ -1860,6 +2053,7 @@ function wdeTestMarkedSites() {
 
 window.wdeTestLinearDigest = wdeTestLinearDigest;
 function wdeTestLinearDigest() {
+    // One table of fragments for each case of a linear sequence
     var out = "";
     wdeTGCircularLinear(0);
     wdeTestFindSites("acacacacacGAATTCacacacacacacac", ["EcoRI"]);
@@ -1940,6 +2134,7 @@ function wdeTestDrawMap(kind) {
 
 window.wdeTestNoCuts = wdeTestNoCuts;
 function wdeTestNoCuts() {
+    // NotI has no site in this ring
     var frame = window.frames['WDE_DIGEST'].document.body;
     wdeTestFindSites("acacacacacGAATTCacacacacacacac", ["NotI"]);
     var out = "Map:\n" + wdeTestDrawMap('S');
@@ -1984,6 +2179,7 @@ function wdeTestOutside(seq, start, end) {
 
 window.wdeTestOutsides = wdeTestOutsides;
 function wdeTestOutsides() {
+    // Different selections beside, inside and over a site, first in a ring and then linear
     var out = "";
     // First as ring, then linear
     for (var i = 1; i >= 0; i--) {
@@ -2011,6 +2207,7 @@ function wdeTestOutsides() {
 
 window.wdeTestOwnOnMap = wdeTestOwnOnMap;
 function wdeTestOwnOnMap() {
+    // The texts of the map and the hits, with the own sequence AGC^MGCT
     var out = "";
     wdeSelREdeselect();
     wdeTGUserSel(1);
@@ -2088,6 +2285,7 @@ function wdeTestMethylatedRing(name, seq) {
 
 window.wdeTestMethylation = wdeTestMethylation;
 function wdeTestMethylation() {
+    // The hits with and without methylation: ClaI is blocked by Dam, PspGI by Dcm
     var out = "";
     // Dam methylates gatc, Dcm methylates ccagg and cctgg
     out += wdeTestMethylatedRing("ClaI", "acacATCGATCacacac");
@@ -2133,6 +2331,7 @@ function wdeTestDamDcmBox() {
 
 window.wdeTestNoMarks = wdeTestNoMarks;
 function wdeTestNoMarks() {
+    // Four selections: an enzyme and the own sequence without a site, nothing, and one of two with a site
     var choices = [["NotI"], ["User_Seq"], [], ["NotI", "EcoRI"]];
     var out = "";
     for (var i = 0; i < choices.length; i++) {
@@ -2621,6 +2820,7 @@ function wdeTestShowStored() {
 
 window.wdeTestSettingsKept = wdeTestSettingsKept;
 function wdeTestSettingsKept() {
+    // Changes the settings in three ways and shows what is stored each time
     const fields = ["RESTRICTION_NR", "RESTRICTION_LIST", "WDE_USER_NAME", "WDE_USER_SEQ", "WDE_DIGEST_MARKER",
                     "WDE_DIGEST_AMOUNT", "ORF_AS_NR"];
     const before = wdeSettingsToString();
@@ -3046,6 +3246,7 @@ function wdeTestLocations() {
 
 window.wdeTestLibraryRing = wdeTestLibraryRing;
 function wdeTestLibraryRing() {
+    // Several rules of the feature tabs, each one is explained in front of its lines
     const library = wdeFeatureLib;
     const click = function(id) {
         document.getElementById(id).click();
@@ -3245,9 +3446,9 @@ function wdeTestMapOverStart() {
     return out;
 }
 
-////////////////////////////////////////////////////////
-/// The remaining functions only return test strings ///
-////////////////////////////////////////////////////////
+// ----- The remaining functions only return test strings -----
+// wdeTestDataString_NNN() is the expected text of the test that uses this number, wdeTestString...() at the end of
+// the file are the sequences and files that the tests load
 
 window.wdeTestDataString_001 = wdeTestDataString_001;
 function wdeTestDataString_001() {
@@ -25015,6 +25216,7 @@ function wdeTestStringSmallGeneBank() {
 
 window.wdeTestStringMiniGeneBank = wdeTestStringMiniGeneBank;
 function wdeTestStringMiniGeneBank(locus) {
+    // 12 bases with one feature, locus is what stands in the first line behind LOCUS
     var seq = "LOCUS       " + locus + "\n" +
     "DEFINITION  Mini\n" +
     "ACCESSION   M12345\n" +

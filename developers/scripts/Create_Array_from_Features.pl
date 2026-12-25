@@ -1,5 +1,10 @@
 #!/usr/local/bin/perl -w
 
+# Makes the functions wdePopulateFeatureColors() and wdePopulateFeatRegColors() of wilyDNAEditor.js, the colors of the
+# feature types. Reads array_features_curated.txt and writes array_features.txt, both in the current directory.
+# The columns are divided by tabs: key, forward color, reverse color and shape. The classes of the regulatory features
+# are in the table below. The order of the lines is also the order of the features in lists and files.
+
 use strict;
 use warnings;
 
