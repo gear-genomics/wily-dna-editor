@@ -143,8 +143,8 @@ let wdeFeatureLib = [];
 //           D = the user pressed "Set Default", the same as E
 // [][4] = forward color (D for default)
 // [][5] = reverse color (D for default)
-// [][6] = draw shape: arrow, box or D for default, that is an arrow
-// [][7] = Note with wde tags stripped, like /note="text"
+// [][6] = draw shape: arrow, box or D for default, then it is the shape of the type in wdeFeatColor
+// [][7] = Note with wde tags stripped, like /note="text". If the file has several notes, it is the first one
 // [][8] = all other qualifiers, the lines of the file with \n behind each. In a typed text the last \n can be missing
 // [][9] = 1 show feature / 0 hide feature
 // [][10] = sequence if used in library function
@@ -172,7 +172,7 @@ const wdeFeatColor = [];
 // [][0] = key
 // [][1] = forward color
 // [][2] = reverse color
-// [][3] = shape, not used: the map draws every feature without an own shape as arrow
+// [][3] = shape on the map, arrow or box
 const wdeFeatRegColor = [];
 // same as wdeFeatColor[] for the classes of regulatory features
 
@@ -1484,9 +1484,9 @@ function wdeProcessGenebank(feat) {
 
 window.wdeGenebankExtractNote = wdeGenebankExtractNote;
 function wdeGenebankExtractNote(featStr) {
-    // Takes the note out of the qualifiers of a feature and returns [note, qualifiers]. In the qualifiers a spacer
-    // keeps its place, wdeGenBankFeature() puts the note back there. Several notes become one, and "" inside of a
-    // note is a single "
+    // Takes the first note out of the qualifiers of a feature and returns [note, qualifiers]. In the qualifiers a
+    // spacer keeps its place, wdeGenBankFeature() puts the note back there. Other notes stay in the qualifiers as they
+    // are, SnapGene for example writes the color into a second one. "" inside of a note is a single "
     let retVal = "";
     let noteVal = "";
     let inNote = 0;
@@ -1509,13 +1509,11 @@ function wdeGenebankExtractNote(featStr) {
                 }
             }
         } else {    
-            if ((i < featStr.length - 7) && (featStr.substring(i,(i+7)) == "/note=\"")){
+            if (firstNote && (i < featStr.length - 7) && (featStr.substring(i,(i+7)) == "/note=\"")){
                 i += 6;
                 inNote = 1;
-                if (firstNote) {
-                    retVal += "/note=\"Spacer for note information\"";
-                    firstNote = 0;
-                }
+                retVal += "/note=\"Spacer for note information\"";
+                firstNote = 0;
             } else {
                 if (inNote == 0) {
                     retVal += featStr.charAt(i);
@@ -1644,14 +1642,15 @@ function wdeGenBankFeature(feature, location) {
     }
     const note = wdeGenBankNote(feature);
     let qualifiers = feature[8];
-    if (/note="/.test(qualifiers)) {
+    if (/\/note="Spacer for note information"/.test(qualifiers)) {
+        // Only the spacer is replaced, a feature can have other notes too
         if (note != '/note=""') {
             // The note through a function: in a text, replace() would read $& or $' as patterns
-            qualifiers = qualifiers.replace(/\/note="[^"]+"/g, function() {
+            qualifiers = qualifiers.replace(/\/note="Spacer for note information"/g, function() {
                 return note;
             });
         } else {
-            qualifiers = qualifiers.replace(/\/note="[^"]+"\s*/g, "");
+            qualifiers = qualifiers.replace(/\/note="Spacer for note information"\s*/g, "");
         }
     } else {
         if (note != '/note=""') {
@@ -2789,25 +2788,25 @@ function wdeFinFeatureColor(arr, feat){
 
 window.wdeFinFeatColSeg = wdeFinFeatColSeg;
 function wdeFinFeatColSeg(feat){
-    // The colors for the type of a feature as [type, forward color, reverse color]. A regulatory feature has those of
-    // its class like promoter. Unknown types are red
+    // The defaults for the type of a feature as [type, forward color, reverse color, shape on the map]. A regulatory
+    // feature has those of its class like promoter. Unknown types are red arrows
     if (feat[0] == "regulatory") {
         const classFound = /\/regulatory_class="([^"]+)"/.exec(feat[8]);
         if (classFound) {
             const regClass = classFound[1];
             for (let k = 0; k < wdeFeatRegColor.length; k++) {
                 if (wdeFeatRegColor[k][0] == regClass) {
-                    return [wdeFeatRegColor[k][0], wdeFeatRegColor[k][1], wdeFeatRegColor[k][2]];
+                    return [wdeFeatRegColor[k][0], wdeFeatRegColor[k][1], wdeFeatRegColor[k][2], wdeFeatRegColor[k][3]];
                 }
             }
         }
     }
     for (let k = 0; k < wdeFeatColor.length; k++) {
         if (wdeFeatColor[k][0] == feat[0]) {
-            return [wdeFeatColor[k][0], wdeFeatColor[k][1], wdeFeatColor[k][2]];
+            return [wdeFeatColor[k][0], wdeFeatColor[k][1], wdeFeatColor[k][2], wdeFeatColor[k][3]];
         }
     }
-    return ["No matching feature type found!", "#FF0000", "#FF0000"];
+    return ["No matching feature type found!", "#FF0000", "#FF0000", "arrow"];
 }
 
 window.wdeFeatInfoUpdate = wdeFeatInfoUpdate;
@@ -4416,6 +4415,11 @@ function wdeMapFeatures(features, seqLength, circular) {
         if (counted != features[k][1]) {
             lastInRing -= seqLength;
         }
+        let shape = features[k][6];
+        if (shape == "D") {
+            // Without an own shape the feature has the one of its type
+            shape = wdeFinFeatColSeg(features[k])[3];
+        }
         shown.push({
             name: features[k][2],
             parts: parts,
@@ -4424,7 +4428,7 @@ function wdeMapFeatures(features, seqLength, circular) {
             last: last,
             lastInRing: lastInRing,
             color: wdeFinFeatureColor(features, k)[0],
-            isBox: (features[k][6] == "box"),
+            isBox: (shape == "box"),
             isReverse: /complement\(.+\)/.test(features[k][1])
         });
     }
